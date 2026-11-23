@@ -45,6 +45,7 @@ import {
 import { format } from 'date-fns';
 import { parseDateSafe, isSameCalendarDay, formatTimeSafe, formatDateFullSafe, formatDateTimeWithSeconds, useUserTimeFormat } from '@/lib/dateUtils';
 import { PostPlatformCaptionsView } from './PostPlatformCaptionsView';
+import { DeletePostModal } from './DeletePostModal';
 
 interface PostsManagerProps {
   posts: Post[];
@@ -306,6 +307,7 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
 
   const activeMenuRef = useRef<HTMLDivElement>(null);
   const detailsModalRef = useRef<HTMLDivElement>(null);
+  const [postPendingDeleteId, setPostPendingDeleteId] = useState<string | null>(null);
 
   // Close open action menu on outside click or Escape key
   useClickOutside(activeMenuRef, () => setMenuOpenPostId(null), {
@@ -318,16 +320,26 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
   });
 
   const isPostFailed = (p: Post) => {
-    if (p.status === 'failed') return true;
-    if (p.results && Object.values(p.results).some((r) => r?.status === 'failed')) {
+    if (p.status === 'failed' || p.status === 'partially_published') return true;
+    if (p.results && Object.values(p.results).some((r) => r?.status === 'failed' || r?.status === 'action_required' || !!r?.errorMessage || !!(r as any)?.error)) {
       return true;
     }
     return false;
   };
 
   const isPostPublished = (p: Post) => {
+    // If it's a draft, scheduled, or failed, it cannot be in Published/Live
+    if (p.status === 'draft' || p.status === 'scheduled' || p.status === 'failed' || p.status === 'partially_published') {
+      return false;
+    }
+    // If it has any failed alerts or channels, it cannot be in Published/Live
+    if (isPostFailed(p)) {
+      return false;
+    }
+    // Must be marked 'published' or have at least one success with 0 failures
     if (p.status === 'published') return true;
-    if (p.results && Object.values(p.results).some((r) => r?.status === 'success')) {
+    const results = p.results ? Object.values(p.results) : [];
+    if (results.length > 0 && results.every((r) => r?.status === 'success')) {
       return true;
     }
     return false;
@@ -350,7 +362,7 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
       all: localPosts.length,
       published: localPosts.filter(isPostPublished).length,
       scheduled: localPosts.filter((p) => p.status === 'scheduled').length,
-      draft: localPosts.filter((p) => p.status === 'draft').length,
+      draft: localPosts.filter((p) => p.status === 'draft' && !isPostFailed(p)).length,
       failed: localPosts.filter(isPostFailed).length,
     };
   }, [localPosts]);
@@ -520,11 +532,13 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
   const filteredPosts = useMemo(() => {
     return localPosts
       .filter((post) => {
-        // Status filter: ensure posts with partial failures appear in both published and failed tabs
+        // Status filter: strict separation between Published / Live and Failed Alerts
         if (activeTab === 'failed') {
           if (!isPostFailed(post)) return false;
         } else if (activeTab === 'published') {
           if (!isPostPublished(post)) return false;
+        } else if (activeTab === 'draft') {
+          if (post.status !== 'draft' || isPostFailed(post)) return false;
         } else if (activeTab !== 'all' && post.status !== activeTab) {
           return false;
         }
@@ -937,11 +951,7 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
                               <FileEdit className="w-3.5 h-3.5" />
                             </button>
                             <button
-                              onClick={() => {
-                                if (window.confirm('Are you sure you want to delete this post? Note: deleting a post does not restore monthly quota allowance.')) {
-                                  onDeletePost(post.id);
-                                }
-                              }}
+                              onClick={() => setPostPendingDeleteId(post.id)}
                               className="p-1.5 rounded-lg hover:bg-rose-50 text-gray-400 hover:text-rose-600 transition-colors cursor-pointer"
                               title="Delete post"
                             >
@@ -1109,10 +1119,8 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
                                       </button>
                                       <button
                                         onClick={() => {
-                                          if (window.confirm('Are you sure you want to delete this post? Note: deleting a post does not restore monthly quota allowance.')) {
-                                            onDeletePost(post.id);
-                                            setMenuOpenPostId(null);
-                                          }
+                                          setPostPendingDeleteId(post.id);
+                                          setMenuOpenPostId(null);
                                         }}
                                         className="w-full text-left px-3.5 py-2 hover:bg-rose-50 text-rose-600 flex items-center space-x-2 cursor-pointer font-medium border-t border-gray-100"
                                       >
@@ -1829,6 +1837,18 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
             </div>
           </div>
         )}
+
+      {/* Modern In-App Delete Confirmation Modal (Matches Image 4) */}
+      <DeletePostModal
+        isOpen={postPendingDeleteId !== null}
+        onClose={() => setPostPendingDeleteId(null)}
+        onConfirm={() => {
+          if (postPendingDeleteId) {
+            onDeletePost(postPendingDeleteId);
+            setPostPendingDeleteId(null);
+          }
+        }}
+      />
     </div>
   );
 };

@@ -66,6 +66,7 @@ import {
 } from '@/lib/dateUtils';
 import { TimezoneSelectorModal } from './TimezoneSelectorModal';
 import { PostPlatformCaptionsView } from './PostPlatformCaptionsView';
+import { DeletePostModal } from './DeletePostModal';
 
 interface CalendarViewProps {
   posts: Post[];
@@ -211,6 +212,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   const [draggedPostId, setDraggedPostId] = useState<string | null>(null);
   const [dragOverDayIso, setDragOverDayIso] = useState<string | null>(null);
   const [isRescheduling, setIsRescheduling] = useState(false);
+  const [calendarPostPendingDeleteId, setCalendarPostPendingDeleteId] = useState<string | null>(null);
 
   // Dynamic User Timezone (Auto-detected from browser or user configured)
   const { timeZone, info: tzInfo } = useUserTimezone();
@@ -279,15 +281,19 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
     return posts.filter((p) => {
       // Status filter
       if (statusFilter !== 'all') {
+        const hasFailedChannel = Object.values(p.results || {}).some(
+          (r: any) => r?.status === 'failed' || r?.status === 'action_required' || r?.error || r?.errorMessage
+        );
         if (statusFilter === 'failed') {
           const isOverallFailed = p.status === 'failed';
           const isPartialFailed = p.status === 'partially_published';
-          const hasFailedChannel = Object.values(p.results || {}).some(
-            (r: any) => r?.status === 'failed' || r?.status === 'action_required' || r?.error || r?.errorMessage
-          );
           if (!isOverallFailed && !isPartialFailed && !hasFailedChannel) return false;
         } else if (statusFilter === 'partially_published') {
           if (p.status !== 'partially_published') return false;
+        } else if (statusFilter === 'published') {
+          if (hasFailedChannel || p.status !== 'published') return false;
+        } else if (statusFilter === 'draft') {
+          if (hasFailedChannel || p.status !== 'draft') return false;
         } else if (p.status !== statusFilter) {
           return false;
         }
@@ -567,7 +573,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
           e.stopPropagation();
           openPostModal(post);
         }}
-        className={`group/card bg-white border rounded-2xl p-3 sm:p-3.5 transition-all select-none relative shadow-xs hover:shadow-md cursor-pointer ${
+        className={`group/card bg-white border rounded-2xl p-3 sm:p-3.5 transition-colors duration-100 select-none relative shadow-xs hover:shadow-md cursor-pointer ${
           post.status === 'published'
             ? 'border-emerald-200/90 hover:border-emerald-400'
             : post.status === 'scheduled'
@@ -674,16 +680,15 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                     <img
                       src={ytThumb || media.thumbnailUrl}
                       alt={media.name || 'Video cover'}
+                      loading="lazy"
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <video
-                      src={`${media.url}#t=0.001`}
-                      preload="metadata"
-                      muted
-                      playsInline
-                      className="w-full h-full object-cover pointer-events-none"
-                    />
+                    <div className="w-full h-full bg-gradient-to-tr from-gray-950 via-gray-900 to-gray-800 flex items-center justify-center">
+                      <div className="w-7 h-7 rounded-full bg-white/20 backdrop-blur-xs flex items-center justify-center shadow-xs">
+                        <Play className="w-3.5 h-3.5 text-white fill-white ml-0.5" />
+                      </div>
+                    </div>
                   )}
                   <div className="absolute inset-0 bg-black/25 flex items-center justify-center pointer-events-none">
                     <div className="w-4 h-4 rounded-full bg-black/60 flex items-center justify-center shadow-xs">
@@ -695,6 +700,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                 <img
                   src={media.thumbnailUrl || media.url}
                   alt={media.name || 'Asset thumbnail'}
+                  loading="lazy"
                   className="w-full h-full object-cover group-hover/card:scale-105 transition-transform duration-200"
                 />
               )}
@@ -1287,7 +1293,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                       onDragLeave={() => handleDragLeaveDay(item.day)}
                       onDrop={(e) => handleDropOnDay(e, item.day)}
                       onClick={() => openDayModal(item.day)}
-                      className={`group relative p-2.5 flex flex-col justify-between transition-all min-h-[140px] sm:min-h-[160px] cursor-pointer ${
+                      className={`group relative p-2.5 flex flex-col justify-between transition-colors duration-100 min-h-[140px] sm:min-h-[160px] cursor-pointer ${
                         isDropTarget
                           ? 'bg-emerald-50/70 ring-2 ring-emerald-500 ring-inset'
                           : item.isCurrMonth
@@ -1683,13 +1689,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             <div className="pt-2 border-t border-gray-100 flex items-center justify-between">
               {onDeletePost && inspectedPost && (
                 <button
-                  onClick={() => {
-                    if (window.confirm('Are you sure you want to delete this post? Note: deleting a post does not restore monthly quota allowance.')) {
-                      const idToDelete = inspectedPost.id;
-                      closePostModal();
-                      onDeletePost(idToDelete);
-                    }
-                  }}
+                  onClick={() => setCalendarPostPendingDeleteId(inspectedPost.id)}
                   className="px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:text-rose-700 hover:bg-rose-50 transition-colors flex items-center space-x-1.5 cursor-pointer"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -1706,6 +1706,20 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
           </div>
         </div>
       )}
+
+      {/* In-App Delete Confirmation Modal (Matches Image 4) */}
+      <DeletePostModal
+        isOpen={calendarPostPendingDeleteId !== null}
+        onClose={() => setCalendarPostPendingDeleteId(null)}
+        onConfirm={() => {
+          if (calendarPostPendingDeleteId) {
+            const idToDelete = calendarPostPendingDeleteId;
+            setCalendarPostPendingDeleteId(null);
+            closePostModal();
+            onDeletePost?.(idToDelete);
+          }
+        }}
+      />
 
       {/* Global Timezone Switcher Modal */}
       <TimezoneSelectorModal

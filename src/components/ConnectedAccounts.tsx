@@ -1161,7 +1161,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
           });
 
           return (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 max-w-6xl">
               {validAccounts.map((account) => {
                   const config = PLATFORM_CONFIGS[account.platform];
                   const accUsage = monthlyUsage.accounts[account.id] || {
@@ -1176,7 +1176,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
                   return (
                     <div
                       key={account.id}
-                      className="bg-white border border-gray-200/90 hover:border-gray-300 rounded-2xl p-5 shadow-2xs hover:shadow-md transition-all flex flex-col justify-between group"
+                      className="bg-white border border-gray-200/90 hover:border-gray-300 rounded-2xl p-4 sm:p-4.5 shadow-2xs hover:shadow-md transition-all flex flex-col justify-between group"
                     >
                       {/* Top Row: Avatar with platform corner badge + Info + Status */}
                       <div>
