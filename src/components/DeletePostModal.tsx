@@ -30,7 +30,7 @@ export const DeletePostModal: React.FC<DeletePostModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[100] bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150"
+      className="fixed inset-0 z-[100] bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150"
       onClick={(e) => {
         if (e.target === e.currentTarget && !isDeleting) {
           onClose();
@@ -38,7 +38,7 @@ export const DeletePostModal: React.FC<DeletePostModalProps> = ({
       }}
     >
       <div
-        className="bg-[#18181b] border border-white/10 text-white rounded-3xl w-full max-w-[320px] overflow-hidden shadow-2xl text-center animate-in zoom-in-95 duration-150"
+        className="bg-white border border-gray-100 text-gray-900 rounded-3xl w-full max-w-[320px] overflow-hidden shadow-2xl text-center animate-in zoom-in-95 duration-150"
         role="dialog"
         aria-modal="true"
         aria-labelledby="delete-post-title"
@@ -46,22 +46,22 @@ export const DeletePostModal: React.FC<DeletePostModalProps> = ({
         <div className="p-6 pb-5 space-y-2">
           <h3
             id="delete-post-title"
-            className="text-base sm:text-lg font-bold text-white tracking-tight"
+            className="text-base sm:text-lg font-bold text-gray-900 tracking-tight"
           >
             Delete post?
           </h3>
-          <p className="text-xs text-gray-400 leading-relaxed">
+          <p className="text-xs text-gray-500 leading-relaxed">
             If you delete this post, you won&apos;t be able to restore it. Note: deleting does not restore monthly quota allowance.
           </p>
         </div>
 
         {/* Action Row: Cancel / Delete split buttons */}
-        <div className="grid grid-cols-2 divide-x divide-white/10 border-t border-white/10">
+        <div className="grid grid-cols-2 divide-x divide-gray-100 border-t border-gray-100">
           <button
             type="button"
             onClick={onClose}
             disabled={isDeleting}
-            className="py-3.5 text-sm font-semibold text-white/90 hover:text-white hover:bg-white/5 active:bg-white/10 transition-colors cursor-pointer disabled:opacity-50"
+            className="py-3.5 text-sm font-semibold text-gray-700 hover:text-gray-900 hover:bg-gray-50 active:bg-gray-100 transition-colors cursor-pointer disabled:opacity-50"
           >
             Cancel
           </button>
@@ -69,7 +69,7 @@ export const DeletePostModal: React.FC<DeletePostModalProps> = ({
             type="button"
             onClick={onConfirm}
             disabled={isDeleting}
-            className="py-3.5 text-sm font-bold text-rose-500 hover:text-rose-400 hover:bg-rose-500/10 active:bg-rose-500/20 transition-colors cursor-pointer disabled:opacity-50"
+            className="py-3.5 text-sm font-bold text-rose-600 hover:text-rose-700 hover:bg-rose-50 active:bg-rose-100 transition-colors cursor-pointer disabled:opacity-50"
           >
             {isDeleting ? 'Deleting...' : 'Delete'}
           </button>
