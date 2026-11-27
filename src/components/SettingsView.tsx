@@ -13,7 +13,6 @@ import {
   KeyRound,
   Eye,
   EyeOff,
-  Bell,
   Laptop,
   LogOut,
   Loader2,
@@ -47,7 +46,6 @@ interface SettingsViewProps {
 }
 
 const PROFILE_STORAGE_KEY = 'pb_user_profile_v1';
-const NOTIFICATIONS_STORAGE_KEY = 'pb_notification_prefs_v1';
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
   currentWorkspace,
@@ -72,11 +70,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   // Deletion Modals State
   const [channelToDelete, setChannelToDelete] = useState<SocialAccount | null>(null);
   const [isDeleteAccountModalOpen, setIsDeleteAccountModalOpen] = useState(false);
-
-  // Notifications preferences
-  const [notifyOnPublish, setNotifyOnPublish] = useState(true);
-  const [notifyOnFailure, setNotifyOnFailure] = useState(true);
-  const [notifyWeeklyDigest, setNotifyWeeklyDigest] = useState(false);
 
   // UI state
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -161,14 +154,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           if (parsed.email && !email) setEmail(parsed.email);
           if (parsed.backupEmail && !backupEmail) setBackupEmail(parsed.backupEmail);
           if (parsed.photoUrl && !photoUrl) setPhotoUrl(parsed.photoUrl);
-        }
-
-        const storedNotifs = localStorage.getItem(NOTIFICATIONS_STORAGE_KEY);
-        if (storedNotifs) {
-          const parsedNotifs = JSON.parse(storedNotifs);
-          if (typeof parsedNotifs.notifyOnPublish === 'boolean') setNotifyOnPublish(parsedNotifs.notifyOnPublish);
-          if (typeof parsedNotifs.notifyOnFailure === 'boolean') setNotifyOnFailure(parsedNotifs.notifyOnFailure);
-          if (typeof parsedNotifs.notifyWeeklyDigest === 'boolean') setNotifyWeeklyDigest(parsedNotifs.notifyWeeklyDigest);
         }
       } catch (e) {
         console.error('Error loading stored settings:', e);
@@ -370,33 +355,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       };
       reader.readAsDataURL(file);
     }
-  };
-
-  // Notification Preferences Persistence
-  const handleToggleNotification = (key: 'publish' | 'failure' | 'digest') => {
-    let nextPublish = notifyOnPublish;
-    let nextFailure = notifyOnFailure;
-    let nextDigest = notifyWeeklyDigest;
-
-    if (key === 'publish') nextPublish = !notifyOnPublish;
-    if (key === 'failure') nextFailure = !notifyOnFailure;
-    if (key === 'digest') nextDigest = !notifyWeeklyDigest;
-
-    setNotifyOnPublish(nextPublish);
-    setNotifyOnFailure(nextFailure);
-    setNotifyWeeklyDigest(nextDigest);
-
-    if (typeof window !== 'undefined') {
-      localStorage.setItem(
-        NOTIFICATIONS_STORAGE_KEY,
-        JSON.stringify({
-          notifyOnPublish: nextPublish,
-          notifyOnFailure: nextFailure,
-          notifyWeeklyDigest: nextDigest,
-        })
-      );
-    }
-    showToast('Notification preference updated');
   };
 
   // Calculate password strength
@@ -1176,57 +1134,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               })}
             </div>
           )}
-        </div>
-
-        {/* Divider */}
-        <div className="border-t border-gray-200/80 pt-2" />
-
-        {/* Notification Preferences Section */}
-        <div className="space-y-3">
-          <div className="flex items-center space-x-2">
-            <Bell className="w-4 h-4 text-gray-700" />
-            <h3 className="text-sm font-bold text-gray-900">Email & Alert Preferences</h3>
-          </div>
-          <div className="space-y-2.5 max-w-2xl text-xs">
-            <label className="flex items-center justify-between p-3 rounded-xl border border-gray-200 hover:bg-gray-50/60 transition-colors cursor-pointer">
-              <div className="space-y-0.5">
-                <span className="font-semibold text-gray-800 block">Post Publication Confirmations</span>
-                <span className="text-gray-500 text-[11px] block">Receive an email receipt whenever a post is published successfully.</span>
-              </div>
-              <input
-                type="checkbox"
-                checked={notifyOnPublish}
-                onChange={() => handleToggleNotification('publish')}
-                className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-gray-300 cursor-pointer"
-              />
-            </label>
-
-            <label className="flex items-center justify-between p-3 rounded-xl border border-gray-200 hover:bg-gray-50/60 transition-colors cursor-pointer">
-              <div className="space-y-0.5">
-                <span className="font-semibold text-gray-800 block">Publication Failure & Token Alerts</span>
-                <span className="text-gray-500 text-[11px] block">Immediate alerts if an API token expires or an Instagram/Facebook upload fails.</span>
-              </div>
-              <input
-                type="checkbox"
-                checked={notifyOnFailure}
-                onChange={() => handleToggleNotification('failure')}
-                className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-gray-300 cursor-pointer"
-              />
-            </label>
-
-            <label className="flex items-center justify-between p-3 rounded-xl border border-gray-200 hover:bg-gray-50/60 transition-colors cursor-pointer">
-              <div className="space-y-0.5">
-                <span className="font-semibold text-gray-800 block">Weekly Performance Summary</span>
-                <span className="text-gray-500 text-[11px] block">A weekly analytics digest of reach, impressions, and scheduled queue health.</span>
-              </div>
-              <input
-                type="checkbox"
-                checked={notifyWeeklyDigest}
-                onChange={() => handleToggleNotification('digest')}
-                className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-gray-300 cursor-pointer"
-              />
-            </label>
-          </div>
         </div>
 
         {/* Divider */}
