@@ -564,6 +564,108 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
       Boolean(media.thumbnailUrl) &&
       !/\.(mp4|webm|mov|m4v|avi|mkv)($|\?)/i.test(media.thumbnailUrl || '');
 
+    // High-performance compact card representation for Month and Week grid cells
+    if (options.compact) {
+      return (
+        <div
+          key={post.id}
+          draggable={isDraggable}
+          onDragStart={(e) => handleDragStart(e, post)}
+          onClick={(e) => {
+            e.stopPropagation();
+            openPostModal(post);
+          }}
+          className={`group/card bg-white border rounded-xl p-2 transition-all duration-150 select-none relative shadow-2xs hover:shadow-xs hover:border-emerald-400 cursor-pointer transform-gpu ${
+            post.status === 'published'
+              ? 'border-emerald-200/90 bg-emerald-50/20'
+              : post.status === 'scheduled'
+              ? 'border-gray-200/90 hover:border-emerald-400'
+              : post.status === 'draft'
+              ? 'border-amber-200/90 bg-amber-50/20'
+              : post.status === 'partially_published'
+              ? 'border-amber-300 bg-amber-50/30'
+              : 'border-rose-200/90 bg-rose-50/30'
+          }`}
+        >
+          {/* Top Row: Time, Period, Social icons, Status dot */}
+          <div className="flex items-center justify-between gap-1.5 mb-1 min-w-0">
+            <div className="flex items-center space-x-1 shrink-0">
+              <span className="text-[11px] font-extrabold text-gray-900 tracking-tight">
+                {timeStr}
+              </span>
+              <span className="text-[8.5px] font-bold text-emerald-800 bg-emerald-50 px-1 py-0.2 rounded capitalize">
+                {localParts.periodLabel}
+              </span>
+            </div>
+
+            <div className="flex items-center space-x-1 shrink-0">
+              {postAccounts.slice(0, 3).map((acc) => (
+                <div
+                  key={acc.id}
+                  className="w-4 h-4 rounded-full flex items-center justify-center p-0.5 bg-white border border-gray-200/90 shadow-2xs"
+                  title={`${acc.displayName || acc.platform}`}
+                >
+                  <PlatformLogo platform={acc.platform} className="w-2.5 h-2.5" />
+                </div>
+              ))}
+              <span
+                className={`w-2 h-2 rounded-full shrink-0 ml-0.5 ${
+                  post.status === 'published'
+                    ? 'bg-emerald-500'
+                    : post.status === 'scheduled'
+                    ? 'bg-sky-500'
+                    : post.status === 'draft'
+                    ? 'bg-amber-500'
+                    : post.status === 'partially_published'
+                    ? 'bg-amber-500 ring-1 ring-amber-200'
+                    : 'bg-rose-500 ring-1 ring-rose-200'
+                }`}
+                title={`Status: ${post.status}`}
+              />
+            </div>
+          </div>
+
+          {/* Bottom Row: 1-line caption truncate + 32x32 media thumbnail */}
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[11px] font-medium text-gray-800 line-clamp-1 leading-snug break-words flex-1 min-w-0">
+              {post.content || (
+                <span className="text-gray-400 italic font-normal">
+                  {post.media?.length ? '(Media asset)' : '(Empty post)'}
+                </span>
+              )}
+            </p>
+            {media && (
+              <div className="w-8 h-8 rounded-lg overflow-hidden shrink-0 bg-gray-950 border border-gray-200 relative">
+                {isVideo ? (
+                  <div className="w-full h-full flex items-center justify-center bg-gray-950">
+                    {ytThumb || hasRealImageThumb ? (
+                      <img
+                        src={ytThumb || media.thumbnailUrl}
+                        alt="Video"
+                        loading="lazy"
+                        decoding="async"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <Play className="w-3 h-3 text-white fill-white" />
+                    )}
+                  </div>
+                ) : (
+                  <img
+                    src={media.thumbnailUrl || media.url}
+                    alt="Media"
+                    loading="lazy"
+                    decoding="async"
+                    className="w-full h-full object-cover"
+                  />
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div
         key={post.id}
@@ -1024,7 +1126,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
       {/* VIEW 1: WEEK VIEW (High-Precision User Local Time Timeline Grid) */}
       {/* ========================================================================= */}
       {viewMode === 'week' && (
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-xs overflow-hidden">
+        <div className="bg-white rounded-2xl border border-gray-200 shadow-xs overflow-hidden animate-in fade-in-50 duration-150">
           <div className="overflow-x-auto">
             <div className="min-w-[960px] max-h-[840px] overflow-y-auto">
               {/* Single Unified CSS Grid for Header and all 24 Hour Rows — Guaranteed Pixel-Perfect Column Alignment */}
@@ -1176,7 +1278,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
       {/* VIEW 2: DAY VIEW (Expanded High-Resolution Timeline) */}
       {/* ========================================================================= */}
       {viewMode === 'day' && (
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-xs overflow-hidden">
+        <div className="bg-white rounded-2xl border border-gray-200 shadow-xs overflow-hidden animate-in fade-in-50 duration-150">
           {/* Day View Header */}
           <div className="p-4 border-b border-gray-200 bg-gray-50/80 flex items-center justify-between">
             <div className="flex items-center space-x-2">
@@ -1266,7 +1368,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
       {/* VIEW 3: MONTH VIEW (Full 7x5 Calendar Grid Matrix) */}
       {/* ========================================================================= */}
       {viewMode === 'month' && (
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-xs overflow-hidden">
+        <div className="bg-white rounded-2xl border border-gray-200 shadow-xs overflow-hidden animate-in fade-in-50 duration-150">
           <div className="overflow-x-auto">
             <div className="min-w-[860px]">
               {/* Days of week header */}
@@ -1293,7 +1395,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                       onDragLeave={() => handleDragLeaveDay(item.day)}
                       onDrop={(e) => handleDropOnDay(e, item.day)}
                       onClick={() => openDayModal(item.day)}
-                      className={`group relative p-2.5 flex flex-col justify-between transition-colors duration-100 min-h-[140px] sm:min-h-[160px] cursor-pointer ${
+                      style={{ contentVisibility: 'auto', containIntrinsicSize: '160px' }}
+                      className={`group relative p-2 sm:p-2.5 flex flex-col justify-between transition-colors duration-100 min-h-[140px] sm:min-h-[160px] cursor-pointer transform-gpu ${
                         isDropTarget
                           ? 'bg-emerald-50/70 ring-2 ring-emerald-500 ring-inset'
                           : item.isCurrMonth
@@ -1327,18 +1430,25 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                         </button>
                       </div>
 
-                      {/* Day's scheduled posts */}
-                      <div className="flex-1 space-y-2 overflow-y-auto max-h-48 scrollbar-none">
-                        {dayPosts.slice(0, 3).map((post) => (
+                      {/* Day's scheduled posts - overflow-hidden prevents scroll trapping & stutter */}
+                      <div className="flex-1 space-y-1.5 overflow-hidden">
+                        {dayPosts.slice(0, 2).map((post) => (
                           <div key={post.id} onClick={(e) => e.stopPropagation()}>
                             {renderPostCard(post, { compact: true })}
                           </div>
                         ))}
 
-                        {dayPosts.length > 3 && (
-                          <div className="text-[10px] font-bold text-emerald-700 bg-emerald-50/90 rounded-md py-1 text-center border border-emerald-200">
-                            +{dayPosts.length - 3} more posts
-                          </div>
+                        {dayPosts.length > 2 && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openDayModal(item.day);
+                            }}
+                            className="w-full text-[10px] font-bold text-emerald-700 bg-emerald-50/90 hover:bg-emerald-100 rounded-md py-1 text-center border border-emerald-200/80 transition-colors cursor-pointer"
+                          >
+                            +{dayPosts.length - 2} more posts
+                          </button>
                         )}
                       </div>
                     </div>
@@ -1354,7 +1464,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
       {/* VIEW 4: YEAR VIEW (12-Month Distribution Matrix) */}
       {/* ========================================================================= */}
       {viewMode === 'year' && (
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-xs p-6 space-y-6">
+        <div className="bg-white rounded-2xl border border-gray-200 shadow-xs p-6 space-y-6 animate-in fade-in-50 duration-150">
           <div className="flex items-center justify-between border-b border-gray-100 pb-4">
             <h3 className="text-base font-bold text-gray-900">
               {currentDate.getFullYear()} Social Content Pipeline

@@ -82,9 +82,26 @@ export const tabToPathMap: Record<ActiveTab, string> = {
   'calendar': '/calendar',
   'analytics': '/analytics',
   'insights': '/analytics',
-  'connections': '/channels',
+  'connections': '/connections',
   'settings': '/settings',
   'worker-console': '/dashboard',
+};
+
+// Canonical Buffer-style browser tab titles
+export const tabToTitleMap: Record<ActiveTab, string> = {
+  'new-post': 'Dashboard | Plan Poster',
+  'create-composer': 'Create Post | Plan Poster',
+  'posts-all': 'Posts Management | Plan Poster',
+  'posts-scheduled': 'Scheduled Posts | Plan Poster',
+  'posts-posted': 'Published Posts | Plan Poster',
+  'posts-drafts': 'Drafts | Plan Poster',
+  'posts-failed': 'Failed Alerts | Plan Poster',
+  'calendar': 'Content Calendar | Plan Poster',
+  'analytics': 'Analytics & Performance | Plan Poster',
+  'insights': 'Analytics & Insights | Plan Poster',
+  'connections': 'Connected Channels | Plan Poster',
+  'settings': 'Settings | Plan Poster',
+  'worker-console': 'Worker Console | Plan Poster',
 };
 
 export const pathToTabMap: Record<string, ActiveTab> = {
@@ -545,6 +562,20 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
     };
   }, []);
 
+  // Real-time Document Title & Browser Address Bar Synchronization
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      const pageTitle = tabToTitleMap[activeTab] || 'Plan Poster - Social Media Management & Intelligence';
+      document.title = pageTitle;
+    }
+    if (typeof window !== 'undefined') {
+      const targetPath = tabToPathMap[activeTab] || '/dashboard';
+      if (window.location.pathname !== targetPath) {
+        window.history.replaceState(null, '', targetPath);
+      }
+    }
+  }, [activeTab]);
+
   // Centralized tab changer: Synchronizes clean Buffer-style URL and localStorage across refresh
   const handleTabChange = (tab: ActiveTab) => {
     if (activeTab !== tab) {
@@ -557,6 +588,9 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
     }
     setActiveTab(tab);
 
+    const targetPath = tabToPathMap[tab] || '/dashboard';
+    const pageTitle = tabToTitleMap[tab] || 'Plan Poster - Social Media Management & Intelligence';
+
     try {
       localStorage.setItem('postingtube_active_tab', tab);
       sessionStorage.setItem('postingtube_active_tab', tab);
@@ -567,8 +601,8 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
     } catch (e) {}
 
     if (typeof window !== 'undefined') {
-      const targetPath = tabToPathMap[tab] || '/dashboard';
       window.history.pushState(null, '', targetPath);
+      document.title = pageTitle;
     }
   };
 
@@ -588,6 +622,7 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
 
     if (typeof window !== 'undefined') {
       window.history.pushState(null, '', '/dashboard');
+      document.title = tabToTitleMap['new-post'];
     }
   };
 

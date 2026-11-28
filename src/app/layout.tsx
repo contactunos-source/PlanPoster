@@ -19,7 +19,10 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Plan Poster - Social Media Management & Intelligence",
+  title: {
+    default: "Plan Poster - Social Media Management & Intelligence",
+    template: "%s",
+  },
   description: "Enterprise multi-platform social media publishing, scheduling, and intelligence with Plan Poster",
   icons: {
     icon: "/plan-poster-bird.svg",
