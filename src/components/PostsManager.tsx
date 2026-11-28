@@ -35,7 +35,6 @@ import {
   Sparkles,
   BarChart3,
   Heart,
-  ShieldCheck,
   RefreshCw,
   TrendingUp,
   LayoutGrid,
@@ -1249,10 +1248,6 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
                                   <div className="flex items-center space-x-2">
                                     <BarChart3 className="w-3.5 h-3.5 text-emerald-600" />
                                     <span className="font-bold text-gray-800">Verified Platform Analytics</span>
-                                    <span className="text-[10px] bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full font-bold border border-emerald-200/70 flex items-center space-x-1">
-                                      <ShieldCheck className="w-3 h-3 text-emerald-600" />
-                                      <span>Official API</span>
-                                    </span>
                                   </div>
 
                                   <div className="flex items-center space-x-2">
