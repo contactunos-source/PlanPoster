@@ -1623,33 +1623,6 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
                   </button>
                 </div>
 
-                {/* Direct Facebook Page linked alternative */}
-                <div className="pt-2.5 text-center">
-                  <button
-                    type="button"
-                    disabled={redirectingPlatform !== null}
-                    onClick={() => {
-                      handleOAuthRedirect(
-                        'instagram-fb',
-                        `/api/auth/instagram?workspace_id=${encodeURIComponent(currentWorkspaceId || "")}&user_id=${encodeURIComponent(authUser?.id || "")}&mode=facebook`
-                      );
-                    }}
-                    className="text-[11px] text-gray-500 hover:text-emerald-700 font-medium transition-colors cursor-pointer inline-flex items-center gap-1 disabled:opacity-60"
-                  >
-                    {redirectingPlatform === 'instagram-fb' ? (
-                      <>
-                        <Loader2 className="w-3 h-3 animate-spin text-emerald-600" />
-                        <span>Redirecting to Meta...</span>
-                      </>
-                    ) : (
-                      <>
-                        <span>Have Instagram linked to your Facebook Page? Connect via Facebook</span>
-                        <ArrowUpRight className="w-3 h-3" />
-                      </>
-                    )}
-                  </button>
-                </div>
-
                 {/* Collapsible Help Guide */}
                 {showHelp && (
                   <div className="mt-3 p-4 rounded-xl bg-gray-50 border border-gray-200 text-xs text-gray-700 space-y-2 animate-in fade-in duration-150">
