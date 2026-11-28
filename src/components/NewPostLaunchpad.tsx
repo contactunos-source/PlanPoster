@@ -1,20 +1,18 @@
 'use client';
 
 import React from 'react';
-import { Type, Image as ImageIcon, Video as VideoIcon, ArrowRight, Sparkles } from 'lucide-react';
+import { Type, Image as ImageIcon, Video as VideoIcon } from 'lucide-react';
 import { PlatformLogo } from './SocialIcons';
 import { SocialPlatform } from '@/types/social';
 
 interface NewPostLaunchpadProps {
   onSelectType: (type: 'text' | 'image' | 'video') => void;
-  onGoToConnections: () => void;
-  connectedCount: number;
+  onGoToConnections?: () => void;
+  connectedCount?: number;
 }
 
 export const NewPostLaunchpad: React.FC<NewPostLaunchpadProps> = ({
   onSelectType,
-  onGoToConnections,
-  connectedCount,
 }) => {
   const textPlatforms: SocialPlatform[] = ['facebook', 'linkedin', 'threads'];
   const imagePlatforms: SocialPlatform[] = ['facebook', 'instagram', 'linkedin', 'threads'];
@@ -98,29 +96,6 @@ export const NewPostLaunchpad: React.FC<NewPostLaunchpadProps> = ({
             ))}
           </div>
         </div>
-      </div>
-
-      {/* Connection notice link */}
-      <div className="mt-8 flex items-center justify-between p-4 bg-emerald-50/60 rounded-xl border border-emerald-100">
-        <div className="flex items-center space-x-2 text-xs text-emerald-800">
-          <Sparkles className="w-4 h-4 text-emerald-600 shrink-0" />
-          <span>
-            {connectedCount === 0 ? (
-              <span>No channels connected yet. Link your social accounts to start publishing.</span>
-            ) : (
-              <span>
-                You have <strong className="font-semibold">{connectedCount} social {connectedCount === 1 ? 'channel' : 'channels'}</strong> connected.
-              </span>
-            )}
-          </span>
-        </div>
-        <button
-          onClick={onGoToConnections}
-          className="text-xs font-bold text-emerald-700 hover:text-emerald-900 flex items-center space-x-1 cursor-pointer"
-        >
-          <span>{connectedCount === 0 ? 'Connect channels' : 'Manage accounts'}</span>
-          <ArrowRight className="w-3.5 h-3.5" />
-        </button>
       </div>
     </div>
   );
