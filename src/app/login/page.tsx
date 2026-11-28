@@ -452,13 +452,6 @@ function LoginContent() {
           <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-1" />
           <span>Back to Plan Poster</span>
         </Link>
-
-        <div className="flex items-center space-x-2">
-          <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></div>
-          <span className="text-[11px] font-semibold text-gray-600">
-            System Online • Meta Graph v20
-          </span>
-        </div>
       </header>
 
       {/* Center Auth Card */}
