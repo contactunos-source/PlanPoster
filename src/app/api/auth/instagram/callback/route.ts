@@ -45,6 +45,7 @@ export async function GET(req: NextRequest) {
   let workspaceId = '';
   let userId = '';
   let authMode: 'direct' | 'facebook' = 'direct';
+  let scopeMode = 'full';
   let returnBaseUrl = defaultBaseUrl;
   let activeRedirectUri = `${defaultBaseUrl}/api/auth/instagram/callback`;
 
@@ -57,6 +58,9 @@ export async function GET(req: NextRequest) {
         authMode = 'direct';
       } else if (parsed.mode === 'facebook') {
         authMode = 'facebook';
+      }
+      if (parsed.scopeMode) {
+        scopeMode = parsed.scopeMode;
       }
       if (parsed.returnUrl) {
         returnBaseUrl = parsed.returnUrl;
@@ -85,6 +89,15 @@ export async function GET(req: NextRequest) {
       return makeRedirect({
         error: 'Instagram authorization was cancelled or denied by user.',
       });
+    }
+
+    if ((error === 'invalid_scope' || errorDescription?.includes('Invalid Scopes')) && scopeMode !== 'core') {
+      const fallbackUrl = new URL('/api/auth/instagram', returnBaseUrl);
+      if (workspaceId) fallbackUrl.searchParams.set('workspace_id', workspaceId);
+      if (userId) fallbackUrl.searchParams.set('user_id', userId);
+      fallbackUrl.searchParams.set('mode', authMode);
+      fallbackUrl.searchParams.set('scope_mode', 'core');
+      return NextResponse.redirect(fallbackUrl.toString());
     }
 
     return makeRedirect({

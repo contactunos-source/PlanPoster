@@ -28,8 +28,12 @@ const META_GRAPH_IG_SCOPES = [
 const DIRECT_IG_SCOPES = [
   'instagram_business_basic',
   'instagram_business_content_publish',
-  'instagram_business_manage_messages',
-  'instagram_business_manage_comments',
+  'instagram_business_manage_insights',
+];
+
+const CORE_DIRECT_IG_SCOPES = [
+  'instagram_business_basic',
+  'instagram_business_content_publish',
 ];
 
 export async function GET(req: NextRequest) {
@@ -38,6 +42,7 @@ export async function GET(req: NextRequest) {
   const workspaceId = req.nextUrl.searchParams.get('workspace_id') || '';
   const userId = req.nextUrl.searchParams.get('user_id') || '';
   const requestedMode = req.nextUrl.searchParams.get('mode'); // 'direct' | 'facebook'
+  const scopeMode = req.nextUrl.searchParams.get('scope_mode') === 'core' ? 'core' : 'full';
 
   // Detect incoming request host and protocol dynamically
   const host = req.headers.get('x-forwarded-host') || req.headers.get('host') || '';
@@ -65,16 +70,18 @@ export async function GET(req: NextRequest) {
   const useDirect = requestedMode !== 'facebook';
 
   if (useDirect) {
+    const activeDirectScopes = scopeMode === 'core' ? CORE_DIRECT_IG_SCOPES : DIRECT_IG_SCOPES;
     const stateObj = {
       workspaceId,
       userId,
       platform: 'instagram',
       mode: 'direct',
+      scopeMode,
       returnUrl: requestOrigin,
       usedRedirectUri: redirectUri,
     };
     const state = encodeURIComponent(JSON.stringify(stateObj));
-    const scopes = DIRECT_IG_SCOPES.join(',');
+    const scopes = activeDirectScopes.join(',');
 
     const directUrl = `https://www.instagram.com/oauth/authorize?enable_fb_login=0&client_id=${encodeURIComponent(
       igAppId

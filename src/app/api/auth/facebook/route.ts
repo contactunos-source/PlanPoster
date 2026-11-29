@@ -1,14 +1,28 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 /**
- * Official Meta OAuth Scopes for Facebook Pages & Publishing:
+ * Official Meta OAuth Scopes for Facebook Pages, Business Portfolios & Insights:
  * - public_profile: Basic profile identity
+ * - email: User account email address
  * - pages_show_list: Discovers all Facebook Pages the user manages
  * - pages_read_engagement: Reads Page engagement, published status, and verification
  * - pages_manage_posts: Creates, manages, and publishes content, reels, and photos
+ * - read_insights: Reads Facebook Page & post/video performance insights
+ * - business_management: Discovers Facebook Pages owned inside Meta Business Portfolios
  */
-const FACEBOOK_SCOPES = [
+const FULL_FACEBOOK_SCOPES = [
   'public_profile',
+  'email',
+  'pages_show_list',
+  'pages_read_engagement',
+  'pages_manage_posts',
+  'read_insights',
+  'business_management',
+];
+
+const CORE_FACEBOOK_SCOPES = [
+  'public_profile',
+  'email',
   'pages_show_list',
   'pages_read_engagement',
   'pages_manage_posts',
@@ -16,6 +30,8 @@ const FACEBOOK_SCOPES = [
 
 export async function GET(req: NextRequest) {
   const appId = process.env.FACEBOOK_APP_ID || process.env.NEXT_PUBLIC_FACEBOOK_APP_ID;
+  const scopeMode = req.nextUrl.searchParams.get('scope_mode') === 'core' ? 'core' : 'full';
+  const activeScopes = scopeMode === 'core' ? CORE_FACEBOOK_SCOPES : FULL_FACEBOOK_SCOPES;
   
   const host = req.headers.get('x-forwarded-host') || req.headers.get('host') || '';
   const proto = req.headers.get('x-forwarded-proto') || (host && !host.includes('localhost') ? 'https' : 'http');
@@ -39,12 +55,13 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  const scopes = FACEBOOK_SCOPES.join(',');
+  const scopes = activeScopes.join(',');
 
   const stateObj = {
     workspaceId,
     userId,
     platform: 'facebook',
+    scopeMode,
     returnUrl: requestOrigin,
     usedRedirectUri: redirectUri,
   };

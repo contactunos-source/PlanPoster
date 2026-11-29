@@ -1,5 +1,6 @@
 import { Post, SocialAccount, SocialPlatform, PlatformPostMetrics } from '@/types/social';
 import { supabase } from '@/lib/supabase';
+import { getSafeAccessToken } from '@/lib/encryption';
 
 /**
  * Refresh Google / YouTube OAuth access token using refresh_token
@@ -87,12 +88,7 @@ async function refreshYouTubeToken(account: SocialAccount): Promise<string | nul
  * Persists the refreshed token and new 60-day expiry to Supabase.
  */
 async function refreshInstagramToken(account: SocialAccount): Promise<string | null> {
-  let token = account.accessToken || '';
-  if (token.startsWith('{')) {
-    try {
-      token = JSON.parse(token).access_token || '';
-    } catch {}
-  }
+  const token = getSafeAccessToken(account.accessToken);
 
   if (!token || !token.startsWith('IGAA')) return null;
 
@@ -275,12 +271,7 @@ export async function fetchInstagramMetrics(
   const cleanId = mediaId.trim();
   const now = new Date().toISOString();
 
-  let accessToken = account.accessToken || '';
-  if (accessToken.startsWith('{')) {
-    try {
-      accessToken = JSON.parse(accessToken).access_token || '';
-    } catch {}
-  }
+  const accessToken = getSafeAccessToken(account.accessToken);
 
   // Check for fallback Facebook Page token if account token is empty or invalid
   const fallbackPageToken = process.env.FACEBOOK_PAGE_ACCESS_TOKEN || '';
@@ -440,24 +431,45 @@ export async function fetchInstagramMetrics(
     let views: number | null = null;
     let shares: number | null = null;
 
-    // 2. Fetch Insights (reach, saved, views, shares, total_interactions) using verified metrics
-    const tokenForInsights = fallbackPageToken || successfulToken;
-    if (tokenForInsights && successfulDomain === 'facebook') {
-      try {
-        const metricNames = isVideoOrReel
-          ? 'views,reach,saved,shares,total_interactions'
-          : 'reach,saved,total_interactions';
+    // 2. Fetch Insights (views, reach, saved, shares, total_interactions)
+    // Supports BOTH Direct Instagram Login (graph.instagram.com + instagram_business_manage_insights)
+    // and Page-linked Instagram tokens (graph.facebook.com).
+    const resolvedMediaId = String(baseData.id || cleanId);
+    const tokenForInsights =
+      successfulDomain === 'instagram' ? successfulToken : fallbackPageToken || successfulToken;
+    const insightsBaseUrl =
+      successfulDomain === 'instagram'
+        ? 'https://graph.instagram.com/v20.0'
+        : 'https://graph.facebook.com/v20.0';
 
-        const insightsRes = await fetch(
-          `https://graph.facebook.com/v20.0/${encodeURIComponent(cleanId)}/insights?metric=${metricNames}&access_token=${tokenForInsights}`
+    if (tokenForInsights) {
+      try {
+        const primaryMetrics = isVideoOrReel
+          ? 'views,reach,saved,shares,total_interactions'
+          : 'views,reach,saved,total_interactions';
+
+        let insightsRes = await fetch(
+          `${insightsBaseUrl}/${encodeURIComponent(resolvedMediaId)}/insights?metric=${primaryMetrics}&access_token=${encodeURIComponent(
+            tokenForInsights
+          )}`
         );
+
+        // Fallback to minimal universal metrics if batch contains an unsupported metric for older media
+        if (!insightsRes.ok) {
+          insightsRes = await fetch(
+            `${insightsBaseUrl}/${encodeURIComponent(resolvedMediaId)}/insights?metric=reach,saved&access_token=${encodeURIComponent(
+              tokenForInsights
+            )}`
+          );
+        }
 
         if (insightsRes.ok) {
           const insightsData = await insightsRes.json();
           const metricsList = insightsData?.data || [];
 
           for (const item of metricsList) {
-            const val = item.values?.[0]?.value ?? 0;
+            const rawVal = item.total_value?.value ?? item.values?.[0]?.value;
+            const val = typeof rawVal === 'number' ? rawVal : Number(rawVal) || 0;
             if (item.name === 'views') views = val;
             if (item.name === 'reach') reach = val;
             if (item.name === 'saved') saved = val;
@@ -480,7 +492,7 @@ export async function fetchInstagramMetrics(
       platform: 'instagram',
       externalPostId: cleanId,
       views,
-      impressions: reach,
+      impressions: views ?? reach,
       reach,
       likes,
       comments,
@@ -520,12 +532,7 @@ export async function fetchFacebookMetrics(
   const compoundId = cleanId.includes('_') ? cleanId : `${pageId}_${cleanId}`;
   const now = new Date().toISOString();
 
-  let accessToken = account.accessToken || process.env.FACEBOOK_PAGE_ACCESS_TOKEN || '';
-  if (accessToken.startsWith('{')) {
-    try {
-      accessToken = JSON.parse(accessToken).access_token;
-    } catch {}
-  }
+  const accessToken = getSafeAccessToken(account.accessToken) || process.env.FACEBOOK_PAGE_ACCESS_TOKEN || '';
 
   if (!accessToken) {
     return {
@@ -617,17 +624,53 @@ export async function fetchFacebookMetrics(
       } catch {}
     }
 
+    // Check Page Post Insights using read_insights permission (non-blocking fallback)
+    let impressions: number | null = null;
+    let reach: number | null = null;
+    const insightObjectId = data.id || compoundId;
+    if (insightObjectId) {
+      try {
+        let pInsightsRes = await fetch(
+          `https://graph.facebook.com/v20.0/${encodeURIComponent(insightObjectId)}/insights?metric=post_impressions_unique,post_media_view&access_token=${encodeURIComponent(
+            accessToken
+          )}`
+        );
+        if (!pInsightsRes.ok) {
+          pInsightsRes = await fetch(
+            `https://graph.facebook.com/v20.0/${encodeURIComponent(insightObjectId)}/insights?metric=post_impressions_unique,post_impressions&access_token=${encodeURIComponent(
+              accessToken
+            )}`
+          );
+        }
+        if (pInsightsRes.ok) {
+          const pData = await pInsightsRes.json();
+          for (const item of pData?.data || []) {
+            const rawVal = item.values?.[0]?.value;
+            const numericVal = typeof rawVal === 'number' ? rawVal : null;
+            if (item.name === 'post_impressions_unique' && numericVal !== null) {
+              reach = numericVal;
+            }
+            if ((item.name === 'post_media_view' || item.name === 'post_impressions') && numericVal !== null) {
+              impressions = numericVal;
+              if (views === null) views = numericVal;
+            }
+          }
+        }
+      } catch {}
+    }
+
     const totalInteractions = likes + comments + shares;
-    const engagementRate = views && views > 0
-      ? parseFloat(((totalInteractions / views) * 100).toFixed(2))
+    const denominator = views || impressions || reach;
+    const engagementRate = denominator && denominator > 0
+      ? parseFloat(((totalInteractions / denominator) * 100).toFixed(2))
       : null;
 
     return {
       platform: 'facebook',
       externalPostId: cleanId,
       views,
-      impressions: null,
-      reach: null,
+      impressions,
+      reach,
       likes,
       comments,
       shares,

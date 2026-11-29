@@ -34,6 +34,7 @@ export async function GET(req: NextRequest) {
 
   let workspaceId = '';
   let userId = '';
+  let scopeMode = 'full';
   let returnBaseUrl = defaultBaseUrl;
 
   if (stateRaw) {
@@ -41,6 +42,7 @@ export async function GET(req: NextRequest) {
       const parsed = JSON.parse(decodeURIComponent(stateRaw));
       workspaceId = parsed.workspaceId || '';
       userId = parsed.userId || '';
+      if (parsed.scopeMode) scopeMode = parsed.scopeMode;
       if (parsed.returnUrl) returnBaseUrl = parsed.returnUrl;
       if (parsed.usedRedirectUri) redirectUri = parsed.usedRedirectUri;
     } catch {
@@ -69,10 +71,11 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    if (error === 'invalid_scope' || errorDescription?.includes('Invalid Scopes')) {
+    if ((error === 'invalid_scope' || errorDescription?.includes('Invalid Scopes')) && scopeMode !== 'core') {
       const fallbackUrl = new URL('/api/auth/facebook', returnBaseUrl);
       if (workspaceId) fallbackUrl.searchParams.set('workspace_id', workspaceId);
       if (userId) fallbackUrl.searchParams.set('user_id', userId);
+      fallbackUrl.searchParams.set('scope_mode', 'core');
       return NextResponse.redirect(fallbackUrl.toString());
     }
 
@@ -126,7 +129,28 @@ export async function GET(req: NextRequest) {
       platform: 'facebook';
     }
 
-    let detectedChannels: DetectedChannel[] = [];
+    interface GraphPageNode {
+      id?: string;
+      name?: string;
+      picture?: { data?: { url?: string } };
+      access_token?: string;
+    }
+
+    const channelMap = new Map<string, DetectedChannel>();
+    const addPageChannel = (page: GraphPageNode) => {
+      if (!page?.id || !page?.name) return;
+      const existing = channelMap.get(page.id);
+      const nextToken = page.access_token || userToken;
+      // Preserve an existing Page Access Token if already discovered
+      if (existing && existing.accessToken !== userToken && !page.access_token) return;
+      channelMap.set(page.id, {
+        id: page.id,
+        name: page.name,
+        avatarUrl: page.picture?.data?.url || existing?.avatarUrl || '',
+        accessToken: nextToken,
+        platform: 'facebook',
+      });
+    };
 
     try {
       const pagesUrl = `https://graph.facebook.com/v20.0/me/accounts?fields=id,name,picture.type(large),access_token&access_token=${encodeURIComponent(
@@ -135,20 +159,36 @@ export async function GET(req: NextRequest) {
       const pagesRes = await fetch(pagesUrl);
       const pagesData = await pagesRes.json();
 
-      if (pagesData && Array.isArray(pagesData.data) && pagesData.data.length > 0) {
-        for (const p of pagesData.data) {
-          detectedChannels.push({
-            id: p.id,
-            name: p.name,
-            avatarUrl: p.picture?.data?.url || '',
-            accessToken: p.access_token || userToken,
-            platform: 'facebook',
-          });
-        }
+      if (pagesData && Array.isArray(pagesData.data)) {
+        pagesData.data.forEach(addPageChannel);
       }
     } catch (e) {
       console.warn('Error fetching /me/accounts for Facebook:', e);
     }
+
+    // 3b. Business Portfolio Asset Discovery (exercises business_management permission cleanly)
+    try {
+      const bizUrl = `https://graph.facebook.com/v20.0/me/businesses?fields=id,name,owned_pages{id,name,picture.type(large),access_token},client_pages{id,name,picture.type(large),access_token}&access_token=${encodeURIComponent(
+        userToken
+      )}`;
+      const bizRes = await fetch(bizUrl);
+      const bizData = await bizRes.json();
+
+      if (bizData && Array.isArray(bizData.data)) {
+        for (const biz of bizData.data) {
+          if (Array.isArray(biz?.owned_pages?.data)) {
+            biz.owned_pages.data.forEach(addPageChannel);
+          }
+          if (Array.isArray(biz?.client_pages?.data)) {
+            biz.client_pages.data.forEach(addPageChannel);
+          }
+        }
+      }
+    } catch (e) {
+      console.warn('Notice querying /me/businesses for Business Portfolio pages:', e);
+    }
+
+    const detectedChannels: DetectedChannel[] = Array.from(channelMap.values());
 
     // 4. Fallback to configured target Page if accounts list was empty
     const targetPageId = process.env.FACEBOOK_PAGE_ID || '868941086292404';
