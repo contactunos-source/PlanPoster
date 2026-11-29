@@ -1,4 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getSafeAccessToken } from '@/lib/encryption';
+
+export const maxDuration = 60;
 
 /**
  * LinkedIn Official REST Posts API Publisher
@@ -90,7 +93,7 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const {
       authorUrn,
-      accessToken,
+      accessToken: rawAccessToken,
       message,
       mediaUrl,
       mediaUrls: rawMediaUrls,
@@ -98,6 +101,7 @@ export async function POST(req: NextRequest) {
       title,
     } = body;
 
+    const accessToken = getSafeAccessToken(rawAccessToken);
     const mediaUrls: string[] = Array.isArray(rawMediaUrls) && rawMediaUrls.length > 0
       ? rawMediaUrls
       : mediaUrl ? [mediaUrl] : [];

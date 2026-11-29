@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { readFile } from 'fs/promises';
 import path from 'path';
 import { supabase } from '@/lib/supabase';
+import { getSafeAccessToken, decryptToken, encryptToken } from '@/lib/encryption';
+
+export const maxDuration = 60;
 
 /**
  * YouTube Video Publishing Endpoint using YouTube Data API v3
@@ -94,18 +97,20 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 2. Token Extraction & Unpacking
-    let currentToken = accessToken;
-    let currentRefreshToken = refreshToken;
+    // 2. Token Extraction, Decryption & Unpacking
+    let currentToken = getSafeAccessToken(accessToken);
+    let currentRefreshToken = refreshToken ? decryptToken(String(refreshToken).trim()) : undefined;
 
-    if (currentToken && currentToken.startsWith('{')) {
-      try {
-        const parsed = JSON.parse(currentToken);
-        currentToken = parsed.access_token || currentToken;
-        if (!currentRefreshToken && parsed.refresh_token) {
-          currentRefreshToken = parsed.refresh_token;
-        }
-      } catch {}
+    if (!currentRefreshToken && accessToken) {
+      const decryptedRaw = decryptToken(String(accessToken).trim());
+      if (decryptedRaw.startsWith('{')) {
+        try {
+          const parsed = JSON.parse(decryptedRaw);
+          if (parsed.refresh_token) {
+            currentRefreshToken = parsed.refresh_token;
+          }
+        } catch {}
+      }
     }
 
     if (!currentToken) {
@@ -353,12 +358,15 @@ export async function POST(req: NextRequest) {
             .maybeSingle();
 
           if (dbAcc?.refresh_token) {
-            currentRefreshToken = dbAcc.refresh_token;
-          } else if (dbAcc?.access_token && dbAcc.access_token.includes('refresh_token')) {
-            try {
-              const parsed = JSON.parse(dbAcc.access_token);
-              currentRefreshToken = parsed.refresh_token;
-            } catch {}
+            currentRefreshToken = decryptToken(dbAcc.refresh_token);
+          } else if (dbAcc?.access_token) {
+            const decAcc = decryptToken(dbAcc.access_token);
+            if (decAcc.includes('refresh_token')) {
+              try {
+                const parsed = JSON.parse(decAcc);
+                currentRefreshToken = parsed.refresh_token;
+              } catch {}
+            }
           }
         } catch (dbErr) {
           console.warn('[YouTube Publish] Failed to fetch refresh token from DB:', dbErr);
@@ -371,16 +379,21 @@ export async function POST(req: NextRequest) {
           currentToken = newToken;
           result = await executeUpload(newToken);
 
-          // Persist fresh access token to Supabase connected_accounts
+          // Persist encrypted fresh access token to Supabase connected_accounts
           if (supabase && channelId) {
             try {
+              const tokenBundle = JSON.stringify({
+                access_token: newToken,
+                refresh_token: currentRefreshToken,
+                expires_at: new Date(Date.now() + 3600 * 1000).toISOString(),
+              });
               await supabase
                 .from('connected_accounts')
                 .update({
-                  access_token: newToken,
+                  access_token: encryptToken(tokenBundle),
                   token_expires_at: new Date(Date.now() + 3600 * 1000).toISOString(),
                 })
-                .or(`id.eq.${channelId},external_id.eq.${channelId},page_id.eq.${channelId}`);
+                .or(`id.eq.${channelId},page_id.eq.${channelId}`);
             } catch (saveErr) {
               console.warn('[YouTube Publish] Failed to persist refreshed token:', saveErr);
             }

@@ -490,41 +490,52 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
     };
   }, [authUser?.id]);
 
-  // Active Publishing Daemon for Scheduled Posts
+  // Active Publishing Daemon for Scheduled Posts & Stale-Lock Recovery
   // Track in-flight post IDs to prevent concurrent executions
   const publishingPostIdsRef = React.useRef<Set<string>>(new Set());
 
-  // Automatically monitors and publishes due posts every second with exact time adherence and duplicate prevention
+  // Automatically monitors due scheduled posts (exact second) & recovers any stale 'publishing' posts via durable server dispatch
   useEffect(() => {
     if (!isLoaded || accounts.length === 0) return;
 
     let isExecuting = false;
+    const STALE_CLIENT_RECOVERY_MS = 90 * 1000;
 
-    const schedulerTimer = setInterval(async () => {
+    const checkAndDispatchPosts = async () => {
       if (isExecuting) return;
-      const now = new Date();
-      const duePosts = posts.filter((p) => {
-        if (p.status !== 'scheduled' || !p.scheduledFor) return false;
-        const targetDate = new Date(p.scheduledFor);
-        // Strictly avoid early publishing: must be <= current exact epoch timestamp
-        return targetDate.getTime() <= now.getTime() && !publishingPostIdsRef.current.has(p.id);
+      const nowMs = Date.now();
+      const dueOrStalePosts = posts.filter((p) => {
+        if (publishingPostIdsRef.current.has(p.id)) return false;
+        if (p.status === 'scheduled' && p.scheduledFor) {
+          const targetMs = new Date(p.scheduledFor).getTime();
+          return !Number.isNaN(targetMs) && targetMs <= nowMs;
+        }
+        if (p.status === 'publishing' && p.updatedAt) {
+          const updatedMs = new Date(p.updatedAt).getTime();
+          return !Number.isNaN(updatedMs) && nowMs - updatedMs >= STALE_CLIENT_RECOVERY_MS;
+        }
+        return false;
       });
 
-      if (duePosts.length === 0) return;
+      if (dueOrStalePosts.length === 0) return;
 
       isExecuting = true;
       try {
         await Promise.allSettled(
-          duePosts.map(async (duePost) => {
-            if (!publishingPostIdsRef.current.has(duePost.id)) {
-              await handlePublishNow(duePost);
+          dueOrStalePosts.map(async (targetPost) => {
+            if (!publishingPostIdsRef.current.has(targetPost.id)) {
+              await handlePublishNow(targetPost, { isAutoSchedule: true });
             }
           })
         );
       } finally {
         isExecuting = false;
       }
-    }, 1000);
+    };
+
+    const schedulerTimer = setInterval(checkAndDispatchPosts, 1000);
+    // Run an immediate check as soon as posts/accounts finish loading so overdue posts fire right away
+    checkAndDispatchPosts();
 
     return () => clearInterval(schedulerTimer);
   }, [isLoaded, posts, accounts]);
@@ -847,7 +858,10 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
     await DatabaseService.deletePost(id, authUser?.id, currentWorkspaceId);
   };
 
-  const handlePublishNow = async (post: Post) => {
+  const handlePublishNow = async (
+    post: Post,
+    options?: { isAutoSchedule?: boolean; force?: boolean }
+  ) => {
     // 1. Idempotency lock: avoid duplicate execution in current browser session
     if (publishingPostIdsRef.current.has(post.id)) {
       console.warn(`[Duplicate Prevention] Post ${post.id} is already publishing. Skipping duplicate call.`);
@@ -855,56 +869,57 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
     }
     publishingPostIdsRef.current.add(post.id);
 
-    // 2. If Supabase is connected, attempt atomic database lock to prevent collision with server cron or other tabs
-    if (supabase && post.status === 'scheduled') {
-      try {
-        const { data: locked, error: lockErr } = await supabase
-          .from('posts')
-          .update({ status: 'publishing', updated_at: new Date().toISOString() })
-          .eq('id', post.id)
-          .eq('status', 'scheduled')
-          .select('id');
-
-        if (lockErr || !locked || locked.length === 0) {
-          // If the post was already claimed by server cron or another tab, skip execution
-          console.info(`[Distributed Lock] Post ${post.id} claimed by server cron or another tab. Skipping duplicate.`);
-          publishingPostIdsRef.current.delete(post.id);
-          return;
-        }
-      } catch (dbErr) {
-        console.warn('Database lock check bypassed:', dbErr);
-      }
-    }
-
-    // Atomically transition status to 'publishing' immediately in React state & DB
+    // 2. Show immediate optimistic 'publishing' badge in React state without mutating DB lock ahead of server
     const inProgressPost: Post = {
       ...post,
       status: 'publishing',
       updatedAt: new Date().toISOString(),
     };
     setPosts((prev) => prev.map((p) => (p.id === post.id ? inProgressPost : p)));
-    await DatabaseService.savePost(inProgressPost, authUser?.id, currentWorkspaceId);
 
     try {
-      const summary = await executePostPublish(post, accounts);
-      const updated: Post = {
-        ...post,
-        status: summary.overallStatus,
-        publishedAt: summary.overallStatus === 'published' ? new Date().toISOString() : undefined,
-        results: summary.results,
-        updatedAt: new Date().toISOString(),
-      };
-      setPosts((prev) => prev.map((p) => (p.id === post.id ? updated : p)));
-      await DatabaseService.savePost(updated, authUser?.id, currentWorkspaceId);
+      // 3. Hand execution off to durable server endpoint (keepalive ensures browser reload/close never aborts publish)
+      const shouldForce =
+        options?.force ?? (!options?.isAutoSchedule && post.status !== 'scheduled');
+
+      const res = await fetch('/api/posts/dispatch', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        keepalive: true,
+        body: JSON.stringify({
+          postId: post.id,
+          force: shouldForce,
+          ignoreScheduleTime: !options?.isAutoSchedule,
+        }),
+      });
+
+      const data = await res.json().catch(() => null);
+      if (data?.mappedPost) {
+        const updated = data.mappedPost as Post;
+        setPosts((prev) => {
+          const next = prev.map((p) => (p.id === post.id ? updated : p));
+          if (authUser?.id) {
+            StorageService.savePosts(next, authUser.id);
+          }
+          return next;
+        });
+        return;
+      }
+
+      // Sync from database if server deferred to an already-active worker or skipped
+      if (authUser?.id) {
+        const refreshed = await DatabaseService.getPosts(authUser.id, currentWorkspaceId);
+        setPosts(refreshed);
+      }
     } catch (err) {
-      console.error('[Publish Error]', err);
-      const failedPost: Post = {
-        ...post,
-        status: 'failed',
-        updatedAt: new Date().toISOString(),
-      };
-      setPosts((prev) => prev.map((p) => (p.id === post.id ? failedPost : p)));
-      await DatabaseService.savePost(failedPost, authUser?.id, currentWorkspaceId);
+      console.error('[Server Dispatch Error]', err);
+      // Do not falsely mark 'failed' if server took over; refresh authoritative state from Supabase
+      if (authUser?.id) {
+        try {
+          const refreshed = await DatabaseService.getPosts(authUser.id, currentWorkspaceId);
+          setPosts(refreshed);
+        } catch {}
+      }
     } finally {
       publishingPostIdsRef.current.delete(post.id);
     }
@@ -935,7 +950,7 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
   };
 
   const handleRetryPost = async (post: Post) => {
-    await handlePublishNow(post);
+    await handlePublishNow(post, { force: true });
   };
 
   const handleAddAccount = async (account: SocialAccount): Promise<{ success: boolean; isDuplicate?: boolean; message?: string }> => {
@@ -1174,6 +1189,8 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
             workspaceName="Plan Poster"
             onSelectPost={handleEditExistingPost}
             onReschedulePost={handleReschedulePost}
+            onPublishNow={(post) => handlePublishNow(post, { force: true })}
+            onRetryPost={handleRetryPost}
             onNavigateToTab={(tab) => handleTabChange(tab as any)}
             openCreateModal={() => handleOpenCreateModal('image')}
             onRefreshData={handleRefreshUserData}

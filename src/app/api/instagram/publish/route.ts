@@ -3,6 +3,8 @@ import { readFile } from 'fs/promises';
 import path from 'path';
 import { getSafeAccessToken } from '@/lib/encryption';
 
+export const maxDuration = 60;
+
 /**
  * Publishes photos, carousels, and reels to an Instagram Professional (Business/Creator) account
  * via official Meta Graph API v20.0.
@@ -275,15 +277,6 @@ export async function POST(req: NextRequest) {
           initParams.append('collaborators', JSON.stringify(list.slice(0, 5)));
         }
       }
-      if (isAiGenerated) initParams.append('is_ai_generated', 'true');
-      if (collaborators) {
-        const list = Array.isArray(collaborators)
-          ? collaborators.map((c) => String(c).trim().replace(/^@/, '')).filter(Boolean)
-          : String(collaborators).split(',').map((c) => c.trim().replace(/^@/, '')).filter(Boolean);
-        if (list.length > 0) {
-          initParams.append('collaborators', JSON.stringify(list.slice(0, 5)));
-        }
-      }
 
       const initRes = await fetch(`${apiHost}/${encodeURIComponent(cleanIgUserId)}/media`, {
         method: 'POST',
@@ -430,15 +423,6 @@ export async function POST(req: NextRequest) {
           containerParams.append('collaborators', JSON.stringify(list.slice(0, 5)));
         }
       }
-      if (isAiGenerated) containerParams.append('is_ai_generated', 'true');
-      if (collaborators) {
-        const list = Array.isArray(collaborators)
-          ? collaborators.map((c) => String(c).trim().replace(/^@/, '')).filter(Boolean)
-          : String(collaborators).split(',').map((c) => c.trim().replace(/^@/, '')).filter(Boolean);
-        if (list.length > 0) {
-          containerParams.append('collaborators', JSON.stringify(list.slice(0, 5)));
-        }
-      }
 
       if (isVideo) {
         containerParams.append('media_type', 'REELS');
@@ -506,7 +490,9 @@ export async function POST(req: NextRequest) {
         }
       }
 
-      creationId = containerData.id;
+      if (!creationId) {
+        creationId = containerData.id;
+      }
     }
 
     if (!creationId) {

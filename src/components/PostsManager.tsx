@@ -282,9 +282,13 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
   const [isRefreshingAll, setIsRefreshingAll] = useState(false);
   const [lastAnalyticsRefresh, setLastAnalyticsRefresh] = useState<Date | null>(null);
 
-  // Sync prop changes
+  // Sync prop changes and keep open details modal reactive to live updates
   useEffect(() => {
     setLocalPosts(posts);
+    setSelectedPostForDetails((prev) => {
+      if (!prev) return null;
+      return posts.find((p) => p.id === prev.id) || prev;
+    });
   }, [posts]);
 
   const localPostsRef = useRef(localPosts);
@@ -327,8 +331,8 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
   };
 
   const isPostPublished = (p: Post) => {
-    // If it's a draft, scheduled, or failed, it cannot be in Published/Live
-    if (p.status === 'draft' || p.status === 'scheduled' || p.status === 'failed' || p.status === 'partially_published') {
+    // If it's a draft, scheduled, publishing, or failed, it cannot be in Published/Live
+    if (p.status === 'draft' || p.status === 'scheduled' || p.status === 'publishing' || p.status === 'failed' || p.status === 'partially_published') {
       return false;
     }
     // If it has any failed alerts or channels, it cannot be in Published/Live
@@ -360,7 +364,7 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
     return {
       all: localPosts.length,
       published: localPosts.filter(isPostPublished).length,
-      scheduled: localPosts.filter((p) => p.status === 'scheduled').length,
+      scheduled: localPosts.filter((p) => p.status === 'scheduled' || p.status === 'publishing').length,
       draft: localPosts.filter((p) => p.status === 'draft' && !isPostFailed(p)).length,
       failed: localPosts.filter(isPostFailed).length,
     };
@@ -538,6 +542,8 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
           if (!isPostPublished(post)) return false;
         } else if (activeTab === 'draft') {
           if (post.status !== 'draft' || isPostFailed(post)) return false;
+        } else if (activeTab === 'scheduled') {
+          if (post.status !== 'scheduled' && post.status !== 'publishing') return false;
         } else if (activeTab !== 'all' && post.status !== activeTab) {
           return false;
         }
@@ -907,6 +913,11 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
                                 <CheckCircle2 className="w-3 h-3 text-emerald-600" />
                                 <span>Live</span>
                               </span>
+                            ) : post.status === 'publishing' ? (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold text-amber-800 bg-amber-50 border border-amber-200 animate-pulse">
+                                <RefreshCw className="w-3 h-3 text-amber-600 animate-spin" />
+                                <span>Publishing</span>
+                              </span>
                             ) : post.status === 'scheduled' ? (
                               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold text-sky-700 bg-sky-50 border border-sky-200">
                                 <Clock className="w-3 h-3 text-sky-600" />
@@ -1002,6 +1013,16 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
                                   <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200/90 shadow-2xs">
                                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                                     <span>Published & Live</span>
+                                  </span>
+                                ) : post.status === 'publishing' ? (
+                                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200/90 shadow-2xs animate-pulse">
+                                    <RefreshCw className="w-3.5 h-3.5 text-amber-600 animate-spin" />
+                                    <span>Publishing...</span>
+                                  </span>
+                                ) : post.status === 'partially_published' ? (
+                                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200/90 shadow-2xs">
+                                    <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
+                                    <span>Partially Published</span>
                                   </span>
                                 ) : post.status === 'scheduled' ? (
                                   <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold text-sky-800 bg-sky-50 border border-sky-200/90 shadow-2xs">
@@ -1408,8 +1429,12 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
                                   </button>
                                 )}
 
-                                {/* Retry Failed */}
+                                {/* Retry Failed or Stale Publishing */}
                                 {(post.status === 'failed' ||
+                                  post.status === 'partially_published' ||
+                                  (post.status === 'publishing' &&
+                                    Boolean(post.updatedAt) &&
+                                    Date.now() - new Date(post.updatedAt as string).getTime() >= 45 * 1000) ||
                                   (post.status === 'published' &&
                                     postAccounts.some((a) => {
                                       const r = post.results?.[a.id] || post.results?.[a.platform];
@@ -1418,10 +1443,10 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
                                   <button
                                     onClick={() => onRetryPost(post)}
                                     className="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center space-x-1.5 transition-colors cursor-pointer"
-                                    title="Retry failed destinations"
+                                    title="Retry publishing destinations"
                                   >
                                     <RotateCcw className="w-3 h-3" />
-                                    <span>Retry Failed</span>
+                                    <span>{post.status === 'publishing' ? 'Resume Publish' : 'Retry Failed'}</span>
                                   </button>
                                 )}
 
@@ -1515,6 +1540,8 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
                     className={`text-xs px-2.5 py-0.5 rounded-full font-bold ${
                       selectedPostForDetails.status === 'published'
                         ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                        : selectedPostForDetails.status === 'publishing' || selectedPostForDetails.status === 'partially_published'
+                        ? 'bg-amber-50 text-amber-800 border border-amber-200'
                         : selectedPostForDetails.status === 'scheduled'
                         ? 'bg-sky-50 text-sky-700 border border-sky-200'
                         : selectedPostForDetails.status === 'failed'

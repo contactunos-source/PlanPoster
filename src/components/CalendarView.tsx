@@ -29,6 +29,7 @@ import {
   List as ListIcon,
   Sparkles,
   RotateCw,
+  Send,
   Trash2,
 } from 'lucide-react';
 import {
@@ -75,6 +76,8 @@ interface CalendarViewProps {
   onSelectPost: (post: Post) => void;
   onCreateAtDate: (date: Date) => void;
   onReschedulePost?: (postId: string, newScheduledFor: string) => Promise<boolean>;
+  onPublishNow?: (post: Post) => void;
+  onRetryPost?: (post: Post) => void;
   openCreateModal?: () => void;
   onNavigateToTab?: (tab: string) => void;
   onRefreshData?: () => Promise<void> | void;
@@ -90,6 +93,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   onSelectPost,
   onCreateAtDate,
   onReschedulePost,
+  onPublishNow,
+  onRetryPost,
   openCreateModal,
   onNavigateToTab,
   onRefreshData,
@@ -116,6 +121,14 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   const [isNoDateDrawerOpen, setIsNoDateDrawerOpen] = useState(false);
   const [selectedDayForModal, setSelectedDayForModal] = useState<Date | null>(null);
   const [inspectedPost, setInspectedPost] = useState<Post | null>(null);
+
+  // Keep inspected post synced with real-time status updates
+  useEffect(() => {
+    setInspectedPost((prev) => {
+      if (!prev) return null;
+      return posts.find((p) => p.id === prev.id) || prev;
+    });
+  }, [posts]);
 
   // Dropdown States
   const [isViewMenuOpen, setIsViewMenuOpen] = useState(false);
@@ -1796,7 +1809,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             />
 
             {/* Footer Actions */}
-            <div className="pt-2 border-t border-gray-100 flex items-center justify-between">
+            <div className="pt-2 border-t border-gray-100 flex flex-wrap items-center justify-between gap-2">
               {onDeletePost && inspectedPost && (
                 <button
                   onClick={() => setCalendarPostPendingDeleteId(inspectedPost.id)}
@@ -1806,12 +1819,38 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   <span>Delete Post</span>
                 </button>
               )}
-              <button
-                onClick={() => closePostModal()}
-                className="px-4 py-2 rounded-xl text-xs font-semibold text-gray-700 hover:text-gray-900 bg-gray-100 hover:bg-gray-200 transition-colors cursor-pointer ml-auto"
-              >
-                Close
-              </button>
+              <div className="flex items-center space-x-2 ml-auto">
+                {inspectedPost && inspectedPost.status === 'scheduled' && onPublishNow && (
+                  <button
+                    onClick={() => onPublishNow(inspectedPost)}
+                    className="px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors flex items-center space-x-1.5 cursor-pointer shadow-2xs"
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                    <span>Publish Now</span>
+                  </button>
+                )}
+                {inspectedPost &&
+                  onRetryPost &&
+                  (inspectedPost.status === 'failed' ||
+                    inspectedPost.status === 'partially_published' ||
+                    (inspectedPost.status === 'publishing' &&
+                      Boolean(inspectedPost.updatedAt) &&
+                      Date.now() - new Date(inspectedPost.updatedAt as string).getTime() >= 45 * 1000)) && (
+                    <button
+                      onClick={() => onRetryPost(inspectedPost)}
+                      className="px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-amber-600 hover:bg-amber-700 transition-colors flex items-center space-x-1.5 cursor-pointer shadow-2xs"
+                    >
+                      <RotateCw className="w-3.5 h-3.5" />
+                      <span>{inspectedPost.status === 'publishing' ? 'Resume Publish' : 'Retry'}</span>
+                    </button>
+                  )}
+                <button
+                  onClick={() => closePostModal()}
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-gray-700 hover:text-gray-900 bg-gray-100 hover:bg-gray-200 transition-colors cursor-pointer"
+                >
+                  Close
+                </button>
+              </div>
             </div>
           </div>
         </div>

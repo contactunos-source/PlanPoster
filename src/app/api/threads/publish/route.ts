@@ -1,4 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getSafeAccessToken } from '@/lib/encryption';
+
+export const maxDuration = 60;
 
 /**
  * Publishes content to Meta Threads using the official Meta Threads API.
@@ -47,12 +50,15 @@ export async function POST(req: NextRequest) {
     }
 
     const cleanUserId = threadsUserId.trim().replace(/^th_/, '');
-    let token = accessToken.trim();
-    if (token.startsWith('{')) {
-      try {
-        const parsed = JSON.parse(token);
-        if (parsed.access_token) token = parsed.access_token;
-      } catch {}
+    const token = getSafeAccessToken(accessToken);
+    if (!token) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Missing Threads Access Token. Please reconnect Threads in Connections.',
+        },
+        { status: 400 }
+      );
     }
 
     // Idempotency: prevent accidental duplicate API dispatches within 30s

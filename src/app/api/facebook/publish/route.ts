@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { readFile } from 'fs/promises';
 import path from 'path';
+import { getSafeAccessToken } from '@/lib/encryption';
+
+export const maxDuration = 60;
 
 /**
  * Publishes text, photos, and reels/videos to a Facebook Page via Meta Graph API v20.0
@@ -52,7 +55,16 @@ export async function POST(req: NextRequest) {
     }
 
     const cleanPageId = pageId.trim();
-    let currentToken = accessToken.trim();
+    let currentToken = getSafeAccessToken(accessToken);
+    if (!currentToken) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Missing or undecryptable Facebook Page Access Token. Please reconnect Facebook in Connections.',
+        },
+        { status: 400 }
+      );
+    }
 
     // Idempotency: prevent duplicate API requests for the same content within 30 seconds
     const idempotencyKey = `${cleanPageId}:${(message || '').trim()}:${mediaUrl || ''}`;
