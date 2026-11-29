@@ -59,7 +59,7 @@ interface InsightsViewProps {
 
 type DateRangeFilter = '7d' | '30d' | 'mtd' | 'custom';
 type ChartMetricType = 'views' | 'engagement' | 'posts';
-type TableSortType = 'top' | 'views' | 'engagement' | 'recent';
+type TableSortType = 'recent' | 'top' | 'views' | 'engagement';
 
 function formatRelativeTime(date: Date | null): string {
   if (!date) return 'never';
@@ -183,9 +183,9 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
   const [chartMetric, setChartMetric] = useState<ChartMetricType>('views');
   const [hoveredChartPoint, setHoveredChartPoint] = useState<any | null>(null);
 
-  // Table states
+  // Table states — default to Most Recent so latest published posts always appear first
   const [tableSearch, setTableSearch] = useState<string>('');
-  const [tableSort, setTableSort] = useState<TableSortType>('top');
+  const [tableSort, setTableSort] = useState<TableSortType>('recent');
   const [inspectedPost, setInspectedPost] = useState<Post | null>(null);
 
   // Refresh states
@@ -218,6 +218,7 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
     } else {
       start = parseISO(customStartDate) || subDays(now, 30);
       end = parseISO(customEndDate) || now;
+      end.setHours(23, 59, 59, 999);
       if (start > end) {
         start = subDays(end, 30);
       }
@@ -245,16 +246,20 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
         if (!matchesTarget && !matchesResults) return false;
       }
 
-      // Filter by date interval
+      // Filter by date interval (rolling ranges include newly published posts immediately)
       const postDate = parseDateSafe(p.publishedAt || p.scheduledFor || p.createdAt);
       if (!postDate) return false;
 
-      return isWithinInterval(postDate, {
-        start: currentInterval.start,
-        end: currentInterval.end,
-      });
+      if (dateRange === 'custom') {
+        return isWithinInterval(postDate, {
+          start: currentInterval.start,
+          end: currentInterval.end,
+        });
+      }
+
+      return postDate >= currentInterval.start;
     });
-  }, [posts, selectedAccountId, currentInterval]);
+  }, [posts, selectedAccountId, currentInterval, dateRange]);
 
   // Posts in the previous interval for trend comparisons
   const previousPeriodPosts = useMemo(() => {
@@ -482,7 +487,7 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
     };
   }, []);
 
-  // Sort and Filter Table Posts
+  // Sort and Filter Table Posts (precomputing metrics & timestamps for deterministic sorting)
   const sortedTablePosts = useMemo(() => {
     let list = [...publishedPosts];
 
@@ -491,35 +496,45 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
       list = list.filter((p) => p.content.toLowerCase().includes(q));
     }
 
+    const metricsById = new Map<string, { views: number; engagement: number; rate: number; time: number }>();
+    for (const post of list) {
+      let v = 0;
+      let eng = 0;
+      const res = post.results ? Object.entries(post.results) : [];
+      for (const [accId, r] of res) {
+        if (selectedAccountId !== 'all' && accId !== selectedAccountId) continue;
+        const m = r.analytics || (post.analytics ? post.analytics[accId] : undefined);
+        if (m) {
+          if (typeof m.views === 'number') v += m.views;
+          if (typeof m.likes === 'number') eng += m.likes;
+          if (typeof m.comments === 'number') eng += m.comments;
+          if (typeof m.shares === 'number') eng += m.shares;
+        }
+      }
+      const rate = v > 0 ? (eng / v) * 100 : eng;
+      const time = parseDateSafe(post.publishedAt || post.scheduledFor || post.createdAt)?.getTime() || 0;
+      metricsById.set(post.id, { views: v, engagement: eng, rate, time });
+    }
+
     list.sort((a, b) => {
-      const getMetrics = (post: Post) => {
-        let v = 0;
-        let eng = 0;
-        const res = post.results ? Object.entries(post.results) : [];
-        res.forEach(([accId, r]) => {
-          if (selectedAccountId !== 'all' && accId !== selectedAccountId) return;
-          const m = r.analytics || (post.analytics ? post.analytics[accId] : undefined);
-          if (m) {
-            if (typeof m.views === 'number') v += m.views;
-            if (typeof m.likes === 'number') eng += m.likes;
-            if (typeof m.comments === 'number') eng += m.comments;
-            if (typeof m.shares === 'number') eng += m.shares;
-          }
-        });
-        const rate = v > 0 ? (eng / v) * 100 : eng;
-        return { views: v, engagement: eng, rate };
-      };
+      const mA = metricsById.get(a.id)!;
+      const mB = metricsById.get(b.id)!;
 
-      const mA = getMetrics(a);
-      const mB = getMetrics(b);
+      if (tableSort === 'views') {
+        const diff = mB.views - mA.views;
+        if (diff !== 0) return diff;
+      } else if (tableSort === 'engagement') {
+        const diff = mB.engagement - mA.engagement;
+        if (diff !== 0) return diff;
+      } else if (tableSort === 'top') {
+        const rateDiff = mB.rate - mA.rate;
+        if (rateDiff !== 0) return rateDiff;
+        const engDiff = mB.engagement - mA.engagement;
+        if (engDiff !== 0) return engDiff;
+      }
 
-      if (tableSort === 'views') return mB.views - mA.views;
-      if (tableSort === 'engagement') return mB.engagement - mA.engagement;
-      if (tableSort === 'top') return mB.rate - mA.rate;
-      // 'recent'
-      const dateA = new Date(a.publishedAt || a.createdAt).getTime();
-      const dateB = new Date(b.publishedAt || b.createdAt).getTime();
-      return dateB - dateA;
+      // Always default / break ties with most recent post first
+      return mB.time - mA.time;
     });
 
     return list;
@@ -979,10 +994,10 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
               onChange={(e) => setTableSort(e.target.value as TableSortType)}
               className="px-3 py-1.5 text-xs font-semibold text-gray-700 border border-gray-200 rounded-xl bg-gray-50 focus:outline-hidden focus:border-emerald-500 cursor-pointer"
             >
+              <option value="recent">Most Recent</option>
               <option value="top">Top Performing</option>
               <option value="views">Most Views</option>
               <option value="engagement">Most Engagement</option>
-              <option value="recent">Most Recent</option>
             </select>
           </div>
         </div>
@@ -1104,7 +1119,12 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
 
                       {/* Published At */}
                       <td className="py-3 text-gray-500 whitespace-nowrap">
-                        {formatDateFullSafe(post.publishedAt || post.createdAt)}
+                        <div className="font-medium text-gray-700">
+                          {formatDateFullSafe(post.publishedAt || post.scheduledFor || post.createdAt)}
+                        </div>
+                        <div className="text-[11px] text-gray-400">
+                          {formatTimeSafe(post.publishedAt || post.scheduledFor || post.createdAt)}
+                        </div>
                       </td>
 
                       {/* Views */}

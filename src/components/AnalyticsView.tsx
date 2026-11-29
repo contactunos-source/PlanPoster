@@ -48,11 +48,17 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
   const [refreshError, setRefreshError] = useState<string | null>(null);
 
   const totalFollowers = accounts.reduce((acc, a) => acc + (a.followersCount || 0), 0);
-  const publishedPosts = posts.filter(
-    (p) =>
-      p.status === 'published' ||
-      (p.results && Object.values(p.results).some((r) => r?.status === 'success'))
-  );
+  const publishedPosts = posts
+    .filter(
+      (p) =>
+        p.status === 'published' ||
+        (p.results && Object.values(p.results).some((r) => r?.status === 'success'))
+    )
+    .sort((a, b) => {
+      const timeA = new Date(a.publishedAt || a.scheduledFor || a.createdAt).getTime() || 0;
+      const timeB = new Date(b.publishedAt || b.scheduledFor || b.createdAt).getTime() || 0;
+      return timeB - timeA;
+    });
   const publishedCount = publishedPosts.length;
   const scheduledCount = posts.filter((p) => p.status === 'scheduled').length;
 
