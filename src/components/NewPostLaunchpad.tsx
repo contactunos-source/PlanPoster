@@ -54,13 +54,13 @@ export const NewPostLaunchpad: React.FC<NewPostLaunchpadProps> = ({
           aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
           className={`w-9 h-9 rounded-full flex items-center justify-center border transition-all duration-200 cursor-pointer shrink-0 select-none ${
             theme === 'dark'
-              ? 'bg-zinc-900 border-zinc-700 text-white hover:bg-zinc-800 shadow-[0_0_16px_rgba(255,255,255,0.12)]'
-              : 'bg-zinc-100 border-zinc-200 text-zinc-800 hover:bg-zinc-200 shadow-2xs'
+              ? 'bg-[#03045E] border-[#0077B6] text-[#CAF0F8] hover:bg-[#0077B6] shadow-[0_0_18px_rgba(0,180,216,0.35)]'
+              : 'bg-[#CAF0F8]/70 border-[#90E0EF] text-[#03045E] hover:bg-[#90E0EF]/70 shadow-2xs'
           }`}
         >
           <Lightbulb
             className={`w-4 h-4 transition-transform duration-200 ${
-              theme === 'dark' ? 'fill-white text-white scale-105' : 'text-zinc-800'
+              theme === 'dark' ? 'fill-[#00B4D8] text-[#CAF0F8] scale-105' : 'text-[#03045E]'
             }`}
           />
         </button>
@@ -71,12 +71,12 @@ export const NewPostLaunchpad: React.FC<NewPostLaunchpadProps> = ({
         {/* Text Post */}
         <div
           onClick={() => onSelectType('text')}
-          className="group relative flex flex-col items-center justify-center p-8 bg-white border border-gray-200 rounded-2xl hover:border-zinc-900 dark:hover:border-white hover:shadow-md transition-all cursor-pointer text-center min-h-[260px]"
+          className="group relative flex flex-col items-center justify-center p-8 bg-white border border-gray-200 rounded-2xl hover:border-[#0077B6] dark:hover:border-[#00B4D8] hover:shadow-md transition-all cursor-pointer text-center min-h-[260px]"
         >
-          <div className="w-16 h-16 rounded-2xl bg-zinc-100 group-hover:bg-zinc-900 dark:group-hover:bg-white flex items-center justify-center text-zinc-600 group-hover:text-white dark:group-hover:text-zinc-950 transition-colors mb-4">
+          <div className="w-16 h-16 rounded-2xl bg-[#CAF0F8]/65 group-hover:bg-[#03045E] dark:bg-[#03045E]/60 dark:group-hover:bg-[#00B4D8] flex items-center justify-center text-[#03045E] dark:text-[#90E0EF] group-hover:text-white dark:group-hover:text-[#03045E] transition-colors mb-4">
             <Type className="w-8 h-8" />
           </div>
-          <h3 className="text-base font-bold text-gray-900 transition-colors">
+          <h3 className="text-base font-bold text-gray-900 group-hover:text-[#03045E] dark:group-hover:text-[#CAF0F8] transition-colors">
             Text Post
           </h3>
           <p className="text-xs text-gray-500 mt-1 mb-6">Short updates, questions, links and thoughts</p>
@@ -94,12 +94,12 @@ export const NewPostLaunchpad: React.FC<NewPostLaunchpadProps> = ({
         {/* Image Post */}
         <div
           onClick={() => onSelectType('image')}
-          className="group relative flex flex-col items-center justify-center p-8 bg-white border border-gray-200 rounded-2xl hover:border-zinc-900 dark:hover:border-white hover:shadow-md transition-all cursor-pointer text-center min-h-[260px]"
+          className="group relative flex flex-col items-center justify-center p-8 bg-white border border-gray-200 rounded-2xl hover:border-[#0077B6] dark:hover:border-[#00B4D8] hover:shadow-md transition-all cursor-pointer text-center min-h-[260px]"
         >
-          <div className="w-16 h-16 rounded-2xl bg-zinc-100 group-hover:bg-zinc-900 dark:group-hover:bg-white flex items-center justify-center text-zinc-600 group-hover:text-white dark:group-hover:text-zinc-950 transition-colors mb-4">
+          <div className="w-16 h-16 rounded-2xl bg-[#CAF0F8]/65 group-hover:bg-[#03045E] dark:bg-[#03045E]/60 dark:group-hover:bg-[#00B4D8] flex items-center justify-center text-[#03045E] dark:text-[#90E0EF] group-hover:text-white dark:group-hover:text-[#03045E] transition-colors mb-4">
             <ImageIcon className="w-8 h-8" />
           </div>
-          <h3 className="text-base font-bold text-gray-900 transition-colors">
+          <h3 className="text-base font-bold text-gray-900 group-hover:text-[#03045E] dark:group-hover:text-[#CAF0F8] transition-colors">
             Image Post
           </h3>
           <p className="text-xs text-gray-500 mt-1 mb-6">Photos, graphics, infographics and carousels</p>
@@ -116,12 +116,12 @@ export const NewPostLaunchpad: React.FC<NewPostLaunchpadProps> = ({
         {/* Video Post */}
         <div
           onClick={() => onSelectType('video')}
-          className="group relative flex flex-col items-center justify-center p-8 bg-white border border-gray-200 rounded-2xl hover:border-zinc-900 dark:hover:border-white hover:shadow-md transition-all cursor-pointer text-center min-h-[260px]"
+          className="group relative flex flex-col items-center justify-center p-8 bg-white border border-gray-200 rounded-2xl hover:border-[#0077B6] dark:hover:border-[#00B4D8] hover:shadow-md transition-all cursor-pointer text-center min-h-[260px]"
         >
-          <div className="w-16 h-16 rounded-2xl bg-zinc-100 group-hover:bg-zinc-900 dark:group-hover:bg-white flex items-center justify-center text-zinc-600 group-hover:text-white dark:group-hover:text-zinc-950 transition-colors mb-4">
+          <div className="w-16 h-16 rounded-2xl bg-[#CAF0F8]/65 group-hover:bg-[#03045E] dark:bg-[#03045E]/60 dark:group-hover:bg-[#00B4D8] flex items-center justify-center text-[#03045E] dark:text-[#90E0EF] group-hover:text-white dark:group-hover:text-[#03045E] transition-colors mb-4">
             <VideoIcon className="w-8 h-8" />
           </div>
-          <h3 className="text-base font-bold text-gray-900 transition-colors">
+          <h3 className="text-base font-bold text-gray-900 group-hover:text-[#03045E] dark:group-hover:text-[#CAF0F8] transition-colors">
             Video Post
           </h3>
           <p className="text-xs text-gray-500 mt-1 mb-6">Reels, Shorts, and widescreen HD videos</p>

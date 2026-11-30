@@ -43,7 +43,7 @@ export default function RootErrorBoundary({
                 reset();
               }
             }}
-            className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-zinc-900 hover:bg-black text-white font-bold text-xs sm:text-sm transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-[#03045E] hover:bg-[#0077B6] text-white font-bold text-xs sm:text-sm transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer"
           >
             <RefreshCw className="w-4 h-4" />
             <span>Reload Page</span>

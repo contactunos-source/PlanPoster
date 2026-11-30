@@ -27,7 +27,7 @@ export const DashboardSkeletonLoader: React.FC<DashboardSkeletonLoaderProps> = (
         </div>
         <div className="flex items-center space-x-3 shrink-0">
           <div className="h-9 w-24 rounded-xl skeleton-shimmer" />
-          <div className="h-9 w-32 rounded-xl skeleton-shimmer bg-zinc-200/60" />
+          <div className="h-9 w-32 rounded-xl skeleton-shimmer bg-gray-200/60" />
         </div>
       </div>
 
@@ -105,7 +105,7 @@ export const DashboardSkeletonLoader: React.FC<DashboardSkeletonLoaderProps> = (
         <div className="space-y-6">
           {/* Logo & Brand Skeleton */}
           <div className="flex items-center space-x-3 px-2 pt-2">
-            <div className="w-9 h-9 rounded-xl skeleton-shimmer bg-zinc-200/70" />
+            <div className="w-9 h-9 rounded-xl skeleton-shimmer bg-gray-200/70" />
             <div className="space-y-1.5">
               <div className="h-4 w-24 rounded-md skeleton-shimmer" />
               <div className="h-2.5 w-16 rounded skeleton-shimmer" />
@@ -113,7 +113,7 @@ export const DashboardSkeletonLoader: React.FC<DashboardSkeletonLoaderProps> = (
           </div>
 
           {/* Action Button Skeleton */}
-          <div className="h-10 w-full rounded-xl skeleton-shimmer bg-zinc-200/60" />
+          <div className="h-10 w-full rounded-xl skeleton-shimmer bg-gray-200/60" />
 
           {/* Nav Items Skeleton */}
           <div className="space-y-1.5 pt-2">
@@ -177,7 +177,7 @@ export const DashboardSkeletonLoader: React.FC<DashboardSkeletonLoaderProps> = (
       {/* Subtle Toast Pill at bottom center */}
       {message && (
         <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center space-x-2 px-4 py-2 rounded-full bg-white/95 backdrop-blur-md border border-gray-200/90 shadow-lg text-xs font-semibold text-gray-700 animate-fade-in">
-          <span className="w-2 h-2 rounded-full bg-zinc-900 animate-ping" />
+          <span className="w-2 h-2 rounded-full bg-[#03045E] animate-ping" />
           <span>{message}</span>
         </div>
       )}

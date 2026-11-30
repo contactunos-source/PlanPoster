@@ -80,7 +80,7 @@ export const UserDetailModal: React.FC<UserDetailModalProps> = ({
                 <span
                   className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
                     user.status === 'active'
-                      ? 'bg-zinc-100 text-zinc-800 border border-zinc-200'
+                      ? 'bg-[#CAF0F8]/75 text-[#03045E] border border-[#90E0EF]'
                       : 'bg-rose-50 text-rose-700 border border-rose-200'
                   }`}
                 >
@@ -102,7 +102,7 @@ export const UserDetailModal: React.FC<UserDetailModalProps> = ({
                 className="p-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 transition-colors cursor-pointer shadow-2xs"
                 title="Refresh customer profile & statistics"
               >
-                <RefreshCw className="w-4 h-4 text-zinc-900" />
+                <RefreshCw className="w-4 h-4 text-[#03045E]" />
               </button>
             )}
 
@@ -113,7 +113,7 @@ export const UserDetailModal: React.FC<UserDetailModalProps> = ({
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer border ${
                 user.status === 'active'
                   ? 'bg-white hover:bg-rose-50 text-rose-600 border-rose-200'
-                  : 'bg-zinc-900 hover:bg-black text-white border-transparent'
+                  : 'bg-[#03045E] hover:bg-[#0077B6] text-white border-transparent'
               }`}
             >
               {user.status === 'active' ? 'Suspend Account' : 'Reactivate Account'}
@@ -180,7 +180,7 @@ export const UserDetailModal: React.FC<UserDetailModalProps> = ({
                     </div>
                     <div className="flex justify-between py-1">
                       <span className="text-gray-500">Account Status</span>
-                      <span className="font-bold capitalize text-zinc-900">{user.status}</span>
+                      <span className="font-bold capitalize text-[#03045E]">{user.status}</span>
                     </div>
                   </div>
                 </div>
@@ -244,7 +244,7 @@ export const UserDetailModal: React.FC<UserDetailModalProps> = ({
                         <span
                           className={`text-[9px] font-bold px-2 py-0.5 rounded-full uppercase ${
                             acc.status === 'connected'
-                              ? 'bg-zinc-100 text-zinc-800 border border-zinc-200'
+                              ? 'bg-[#CAF0F8]/75 text-[#03045E] border border-[#90E0EF]'
                               : 'bg-rose-50 text-rose-700 border border-rose-200'
                           }`}
                         >
@@ -271,9 +271,9 @@ export const UserDetailModal: React.FC<UserDetailModalProps> = ({
                   <div className="text-xs text-gray-500">Total</div>
                   <div className="text-lg font-black text-gray-900">{user.postsCount.total}</div>
                 </div>
-                <div className="p-3 bg-zinc-100 rounded-xl border border-zinc-200">
-                  <div className="text-xs text-zinc-800">Published</div>
-                  <div className="text-lg font-black text-zinc-800">{user.postsCount.published}</div>
+                <div className="p-3 bg-[#CAF0F8]/75 rounded-xl border border-[#90E0EF]">
+                  <div className="text-xs text-[#03045E]">Published</div>
+                  <div className="text-lg font-black text-[#03045E]">{user.postsCount.published}</div>
                 </div>
                 <div className="p-3 bg-blue-50 rounded-xl border border-blue-100">
                   <div className="text-xs text-blue-700">Scheduled</div>
@@ -303,7 +303,7 @@ export const UserDetailModal: React.FC<UserDetailModalProps> = ({
                         <span
                           className={`text-[9px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider shrink-0 ${
                             post.status === 'published'
-                              ? 'bg-zinc-100 text-zinc-800 border border-zinc-200'
+                              ? 'bg-[#CAF0F8]/75 text-[#03045E] border border-[#90E0EF]'
                               : post.status === 'scheduled'
                               ? 'bg-blue-50 text-blue-700 border border-blue-200'
                               : post.status === 'failed'
@@ -337,7 +337,7 @@ export const UserDetailModal: React.FC<UserDetailModalProps> = ({
                       {user.subscription ? `₹${user.subscription.amount}` : (user.plan === 'agency' || user.plan === 'agency_scale' ? '₹5,999' : user.plan === 'growth' ? '₹2,999' : user.plan === 'pro' || user.plan === 'creator_pro' ? '₹1,999' : user.plan === 'starter' ? '₹999' : '₹0')}
                       <span className="text-xs font-normal text-gray-500">/{user.billingCycle}</span>
                     </div>
-                    <span className="text-[10px] font-semibold text-zinc-900 capitalize">{user.paymentStatus}</span>
+                    <span className="text-[10px] font-semibold text-[#03045E] capitalize">{user.paymentStatus}</span>
                   </div>
                 </div>
 
@@ -358,7 +358,7 @@ export const UserDetailModal: React.FC<UserDetailModalProps> = ({
                       <p className="text-[11px] text-gray-500">Assign or upgrade this customer's plan in Supabase.</p>
                     </div>
                     {planSuccessMsg && (
-                      <span className="text-xs font-semibold text-zinc-900 animate-fade-in">{planSuccessMsg}</span>
+                      <span className="text-xs font-semibold text-[#03045E] animate-fade-in">{planSuccessMsg}</span>
                     )}
                   </div>
 
@@ -404,7 +404,7 @@ export const UserDetailModal: React.FC<UserDetailModalProps> = ({
                           setIsPlanUpdating(false);
                         }
                       }}
-                      className="px-4 py-2 rounded-xl bg-gray-900 hover:bg-black text-white text-xs font-bold transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                      className="px-4 py-2 rounded-xl bg-[#03045E] hover:bg-[#0077B6] text-white text-xs font-bold transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                     >
                       {isPlanUpdating ? 'Updating Plan...' : 'Save Plan Changes'}
                     </button>

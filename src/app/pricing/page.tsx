@@ -151,7 +151,7 @@ export default function PricingPage() {
           email: effectiveEmail,
         },
         theme: {
-          color: '#18181b',
+          color: '#03045E',
         },
         handler: async function (response: any) {
           if (safetyTimeoutRef.current) clearTimeout(safetyTimeoutRef.current);
@@ -223,7 +223,7 @@ export default function PricingPage() {
   const isYearly = billingInterval === 'yearly';
 
   return (
-    <div className="min-h-screen bg-[#fafbfc] text-gray-900 font-sans antialiased selection:bg-zinc-200 selection:text-zinc-900">
+    <div className="min-h-screen bg-[#fafbfc] text-gray-900 font-sans antialiased selection:bg-[#CAF0F8] selection:text-[#03045E]">
       {/* Navigation Header */}
       <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-gray-200/80">
         <div className="w-full max-w-[1920px] mx-auto px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 2xl:px-16 h-16 flex items-center justify-between">
@@ -254,14 +254,14 @@ export default function PricingPage() {
       <main className="w-full max-w-[1920px] mx-auto px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 2xl:px-16 pt-10 pb-20 space-y-10">
         {/* Title & Benefit-focused Headline */}
         <div className="text-center max-w-3xl mx-auto space-y-3">
-          <div className="inline-flex items-center space-x-1.5 bg-zinc-100 border border-zinc-200 text-zinc-800 text-[11px] font-bold px-3.5 py-1 rounded-full uppercase tracking-wider">
-            <Sparkles className="w-3.5 h-3.5 text-zinc-900" />
+          <div className="inline-flex items-center space-x-1.5 bg-[#CAF0F8]/75 border border-[#90E0EF] text-[#03045E] text-[11px] font-bold px-3.5 py-1 rounded-full uppercase tracking-wider">
+            <Sparkles className="w-3.5 h-3.5 text-[#03045E]" />
             <span>Official Plan Poster Plans</span>
           </div>
 
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-gray-950 tracking-tight">
             Choose the right plan. <br className="hidden sm:inline" />
-            <span className="text-zinc-900">Grow without limits.</span>
+            <span className="text-[#03045E]">Grow without limits.</span>
           </h1>
 
           <p className="text-sm sm:text-base text-gray-600 max-w-2xl mx-auto font-medium">
@@ -302,7 +302,7 @@ export default function PricingPage() {
               onClick={() => handleToggleInterval('yearly')}
               className={`px-5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                 billingInterval === 'yearly'
-                  ? 'bg-zinc-900 text-white shadow-xs'
+                  ? 'bg-[#03045E] text-white shadow-xs'
                   : 'text-gray-600 hover:text-gray-950'
               }`}
             >
@@ -313,7 +313,7 @@ export default function PricingPage() {
           {/* Confirmation Toast near Billing Toggle when Yearly Selected */}
           {showYearlyToast && (
             <div className="bg-gray-900 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-xl flex items-center space-x-2 animate-in fade-in slide-in-from-top-1 duration-200 whitespace-nowrap">
-              <CheckCircle2 className="w-4 h-4 text-zinc-300 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-[#00B4D8] shrink-0" />
               <span>Your yearly discount has been applied!</span>
               <button
                 type="button"
@@ -348,21 +348,21 @@ export default function PricingPage() {
                 }}
                 className={`relative flex flex-col justify-between bg-white rounded-3xl transition-all duration-200 ${
                   isPro
-                    ? 'border-2 border-zinc-900 shadow-xl ring-4 ring-zinc-900/10 scale-[1.02] z-10'
+                    ? 'border-2 border-[#03045E] shadow-xl ring-4 ring-[#00B4D8]/15 scale-[1.02] z-10'
                     : isGrowth
-                    ? 'border-2 border-zinc-500 shadow-xl ring-4 ring-zinc-500/10 scale-[1.01] z-10'
+                    ? 'border-2 border-[#0077B6] shadow-xl ring-4 ring-[#00B4D8]/15 scale-[1.01] z-10'
                     : 'border border-gray-200/90 shadow-xs hover:shadow-md hover:border-gray-300'
                 } p-5 sm:p-6 lg:p-6 xl:p-7`}
               >
                 {/* Badges */}
                 {isPro && (
-                  <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-zinc-900 text-white text-[10px] font-black tracking-wider uppercase px-3.5 py-1 rounded-full shadow-md flex items-center space-x-1 whitespace-nowrap">
+                  <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-[#03045E] text-white text-[10px] font-black tracking-wider uppercase px-3.5 py-1 rounded-full shadow-md flex items-center space-x-1 whitespace-nowrap">
                     <Sparkles className="w-3 h-3" />
                     <span>MOST POPULAR</span>
                   </div>
                 )}
                 {isGrowth && (
-                  <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-zinc-700 text-white text-[10px] font-black tracking-wider uppercase px-3.5 py-1 rounded-full shadow-md flex items-center space-x-1 whitespace-nowrap">
+                  <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-[#0077B6] text-white text-[10px] font-black tracking-wider uppercase px-3.5 py-1 rounded-full shadow-md flex items-center space-x-1 whitespace-nowrap">
                     <Zap className="w-3 h-3 fill-white" />
                     <span>BEST VALUE</span>
                   </div>
@@ -394,7 +394,7 @@ export default function PricingPage() {
                     {/* Actual Yearly Savings Badge */}
                     {isYearly && plan.id !== 'free' && (
                       <div className="mt-1.5">
-                        <span className="inline-flex items-center text-[10px] font-black px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-800 border border-zinc-200">
+                        <span className="inline-flex items-center text-[10px] font-black px-2 py-0.5 rounded-full bg-[#CAF0F8]/75 text-[#03045E] border border-[#90E0EF]">
                           Save ₹{plan.yearlySavingsInr.toLocaleString('en-IN')} yearly
                         </span>
                       </div>
@@ -427,7 +427,7 @@ export default function PricingPage() {
                       <div className="mt-0.5">
                         <div
                           className={`text-sm font-black ${
-                            plan.id === 'free' ? 'text-gray-950' : 'text-zinc-800 font-extrabold'
+                            plan.id === 'free' ? 'text-gray-950' : 'text-[#03045E] font-extrabold'
                           }`}
                         >
                           {plan.id === 'free' ? '30 posts / month' : 'Unlimited posts'}
@@ -446,7 +446,7 @@ export default function PricingPage() {
                       {plan.features.map((feat, idx) => (
                         <li key={idx} className="flex items-start text-xs sm:text-[13px] text-gray-700 leading-normal">
                           <Check className={`w-4 h-4 mr-2.5 shrink-0 mt-0.5 ${
-                            isPro ? 'text-zinc-900' : isGrowth ? 'text-zinc-700' : 'text-gray-700'
+                            isPro ? 'text-[#03045E]' : isGrowth ? 'text-[#0077B6]' : 'text-gray-700'
                           }`} />
                           <span className="break-normal">{feat}</span>
                         </li>
@@ -465,12 +465,12 @@ export default function PricingPage() {
                       isCurrent
                         ? 'bg-gray-100 text-gray-500 border border-gray-200'
                         : isPro
-                        ? 'bg-zinc-900 hover:bg-black text-white shadow-zinc-900/20 shadow-md'
+                        ? 'bg-[#03045E] hover:bg-[#0077B6] text-white shadow-[#03045E]/20 shadow-md'
                         : isGrowth
-                        ? 'bg-zinc-800 hover:bg-zinc-950 text-white shadow-zinc-900/15 shadow-md'
+                        ? 'bg-[#0077B6] hover:bg-[#03045E] text-white shadow-[#03045E]/15 shadow-md'
                         : plan.id === 'free'
                         ? 'bg-white hover:bg-gray-50 text-gray-900 border border-gray-300'
-                        : 'bg-gray-900 hover:bg-black text-white'
+                        : 'bg-[#03045E] hover:bg-[#0077B6] text-white'
                     }`}
                   >
                     {isLoading ? (
@@ -515,7 +515,7 @@ export default function PricingPage() {
         <div className="max-w-6xl mx-auto pt-8 border-t border-gray-200/80">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 text-center">
             <div className="flex flex-col items-center space-y-2 p-4 rounded-2xl bg-white border border-gray-100 shadow-2xs">
-              <div className="w-10 h-10 rounded-xl bg-zinc-100 text-zinc-900 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-xl bg-[#CAF0F8]/75 text-[#03045E] flex items-center justify-center">
                 <ShieldCheck className="w-5 h-5" />
               </div>
               <h4 className="text-xs font-bold text-gray-900">Official Platform APIs</h4>
@@ -525,7 +525,7 @@ export default function PricingPage() {
             </div>
 
             <div className="flex flex-col items-center space-y-2 p-4 rounded-2xl bg-white border border-gray-100 shadow-2xs">
-              <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-xl bg-[#CAF0F8] text-[#0077B6] flex items-center justify-center">
                 <Lock className="w-5 h-5" />
               </div>
               <h4 className="text-xs font-bold text-gray-900">100% Secure Encrypted Payments</h4>
@@ -535,7 +535,7 @@ export default function PricingPage() {
             </div>
 
             <div className="flex flex-col items-center space-y-2 p-4 rounded-2xl bg-white border border-gray-100 shadow-2xs">
-              <div className="w-10 h-10 rounded-xl bg-zinc-100 text-zinc-900 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-xl bg-[#CAF0F8]/75 text-[#03045E] flex items-center justify-center">
                 <Users className="w-5 h-5" />
               </div>
               <h4 className="text-xs font-bold text-gray-900">Cancel Anytime</h4>

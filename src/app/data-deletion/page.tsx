@@ -7,7 +7,7 @@ import { PlanPosterLogo } from '@/components/PlanPosterLogo';
 
 export default function DataDeletionPage() {
   return (
-    <div className="min-h-screen bg-white text-gray-900 font-sans selection:bg-gray-900 selection:text-white">
+    <div className="min-h-screen bg-white text-gray-900 font-sans selection:bg-[#CAF0F8] selection:text-[#03045E]">
       {/* Top Header */}
       <header className="border-b border-gray-100 bg-white/80 backdrop-blur-md sticky top-0 z-50">
         <div className="max-w-4xl mx-auto px-6 h-16 flex items-center justify-between">

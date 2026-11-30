@@ -70,7 +70,7 @@ export const DevicesView: React.FC<DevicesViewProps> = ({
         {/* Panel 1: Geographical Distribution */}
         <div className="bg-white p-5 rounded-2xl border border-gray-200/90 shadow-xs space-y-4">
           <div className="flex items-center space-x-2 border-b border-gray-100 pb-3">
-            <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-xl bg-[#CAF0F8] text-[#0077B6] flex items-center justify-center">
               <Globe className="w-4 h-4" />
             </div>
             <div>
@@ -95,7 +95,7 @@ export const DevicesView: React.FC<DevicesViewProps> = ({
         {/* Panel 2: Device Categories */}
         <div className="bg-white p-5 rounded-2xl border border-gray-200/90 shadow-xs space-y-4">
           <div className="flex items-center space-x-2 border-b border-gray-100 pb-3">
-            <div className="w-8 h-8 rounded-xl bg-zinc-100 text-zinc-900 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-xl bg-[#CAF0F8]/75 text-[#03045E] flex items-center justify-center">
               <Laptop className="w-4 h-4" />
             </div>
             <div>
@@ -120,7 +120,7 @@ export const DevicesView: React.FC<DevicesViewProps> = ({
         {/* Panel 3: Web Browsers */}
         <div className="bg-white p-5 rounded-2xl border border-gray-200/90 shadow-xs space-y-4">
           <div className="flex items-center space-x-2 border-b border-gray-100 pb-3">
-            <div className="w-8 h-8 rounded-xl bg-zinc-100 text-zinc-900 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-xl bg-[#CAF0F8]/75 text-[#03045E] flex items-center justify-center">
               <Compass className="w-4 h-4" />
             </div>
             <div>
@@ -136,7 +136,7 @@ export const DevicesView: React.FC<DevicesViewProps> = ({
                 label={b.name}
                 value={b.count}
                 total={totalSessions}
-                color="#52525b"
+                color="#0077B6"
               />
             ))}
           </div>
@@ -170,7 +170,7 @@ export const DevicesView: React.FC<DevicesViewProps> = ({
 
       {/* Privacy Notice */}
       <div className="p-4 bg-gray-50 rounded-2xl border border-gray-200/80 text-xs text-gray-600 flex items-center space-x-2.5">
-        <ShieldCheck className="w-5 h-5 text-zinc-900 shrink-0" />
+        <ShieldCheck className="w-5 h-5 text-[#03045E] shrink-0" />
         <span>
           <strong>Privacy Compliance:</strong> Telemetry records aggregated country and device metrics strictly for performance optimization. Precise GPS location tracking is not collected.
         </span>

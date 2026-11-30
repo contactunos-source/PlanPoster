@@ -14,7 +14,7 @@ export const InteractiveAreaChart: React.FC<{
   height?: number;
 }> = ({
   data,
-  color = '#18181b',
+  color = '#0077B6',
   fillColor = 'rgba(24, 24, 27, 0.12)',
   valuePrefix = '',
   valueSuffix = '',
@@ -229,7 +229,7 @@ export const HorizontalComparisonBar: React.FC<{
   total: number;
   color?: string;
   icon?: React.ReactNode;
-}> = ({ label, value, total, color = '#18181b', icon }) => {
+}> = ({ label, value, total, color = '#0077B6', icon }) => {
   const pct = Math.min(100, Math.round(((value || 0) / Math.max(1, total)) * 100));
 
   return (

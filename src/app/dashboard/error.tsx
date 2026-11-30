@@ -44,7 +44,7 @@ export default function DashboardErrorBoundary({
                 reset();
               }
             }}
-            className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-zinc-900 hover:bg-black active:bg-zinc-800 text-white font-bold text-xs sm:text-sm transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-[#03045E] hover:bg-[#0077B6] active:bg-[#0077B6] text-white font-bold text-xs sm:text-sm transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer"
           >
             <RefreshCw className="w-4 h-4" />
             <span>Reload Connections</span>
@@ -60,7 +60,7 @@ export default function DashboardErrorBoundary({
         </div>
 
         <div className="pt-4 border-t border-gray-100 flex items-center justify-center gap-1.5 text-xs text-gray-400">
-          <ShieldCheck className="w-3.5 h-3.5 text-zinc-900" />
+          <ShieldCheck className="w-3.5 h-3.5 text-[#03045E]" />
           <span>PlanPoster Secure Dashboard Recovery</span>
         </div>
       </div>

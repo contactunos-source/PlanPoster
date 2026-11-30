@@ -437,7 +437,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       {/* Toast Alert */}
       {toastMessage && (
         <div className="fixed bottom-6 right-6 bg-gray-900 text-white px-4 py-3 rounded-xl shadow-xl flex items-center space-x-2.5 text-xs z-50 animate-fade-in border border-gray-800">
-          <CheckCircle2 className="w-4 h-4 text-zinc-300 shrink-0" />
+          <CheckCircle2 className="w-4 h-4 text-[#00B4D8] shrink-0" />
           <span className="font-medium">{toastMessage}</span>
         </div>
       )}
@@ -462,7 +462,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           onClick={() => setActiveSettingsTab('billing')}
           className={`flex items-center space-x-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
             activeSettingsTab === 'billing'
-              ? 'bg-zinc-900 text-white shadow-xs'
+              ? 'bg-[#03045E] text-white shadow-xs'
               : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
           }`}
         >
@@ -471,7 +471,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <span
             className={`text-[10px] px-2 py-0.5 rounded-full font-extrabold uppercase ${
               isProPlan
-                ? 'bg-zinc-200 text-zinc-800'
+                ? 'bg-[#CAF0F8] text-[#03045E]'
                 : 'bg-gray-100 text-gray-600'
             }`}
           >
@@ -494,7 +494,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   <span
                     className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${
                       isProPlan
-                        ? 'bg-zinc-200 text-zinc-800 border border-zinc-200'
+                        ? 'bg-[#CAF0F8] text-[#03045E] border border-[#90E0EF]'
                         : 'bg-gray-100 text-gray-700'
                     }`}
                   >
@@ -511,7 +511,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setIsUpgradeModalOpen(true)}
-                    className="px-5 py-2.5 rounded-xl bg-zinc-900 hover:bg-black text-white font-bold text-xs flex items-center space-x-1.5 shadow-sm transition-all cursor-pointer"
+                    className="px-5 py-2.5 rounded-xl bg-[#03045E] hover:bg-[#0077B6] text-white font-bold text-xs flex items-center space-x-1.5 shadow-sm transition-all cursor-pointer"
                   >
                     <Zap className="w-3.5 h-3.5 fill-white" />
                     <span>Upgrade Plan</span>
@@ -579,7 +579,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider block">
                   Monthly Total
                 </span>
-                <div className="text-2xl font-black text-zinc-800">
+                <div className="text-2xl font-black text-[#03045E]">
                   {isProPlan ? `${currencySymbol}${totalAmount}` : `${currencySymbol}0`}
                   <span className="text-xs text-gray-400 font-normal"> / mo</span>
                 </div>
@@ -601,7 +601,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   {Object.entries(usageData.scheduledPosts.byChannel).map(([accId, item]: any) => (
                     <div key={accId} className="p-2.5 bg-white rounded-lg border border-amber-200 text-xs flex items-center justify-between">
                       <span className="font-semibold text-gray-800 truncate mr-2">{item.name}</span>
-                      <span className={`px-2 py-0.5 rounded text-[11px] font-bold ${item.scheduledCount >= 5 ? 'bg-rose-100 text-rose-700' : 'bg-zinc-200 text-zinc-800'}`}>
+                      <span className={`px-2 py-0.5 rounded text-[11px] font-bold ${item.scheduledCount >= 5 ? 'bg-rose-100 text-rose-700' : 'bg-[#CAF0F8] text-[#03045E]'}`}>
                         {item.scheduledCount} posts
                       </span>
                     </div>
@@ -620,7 +620,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       Add or remove connected channels anytime. Your total updates automatically.
                     </p>
                   </div>
-                  <span className="text-xs font-bold text-zinc-800 bg-white px-3 py-1 rounded-lg border border-gray-200">
+                  <span className="text-xs font-bold text-[#03045E] bg-white px-3 py-1 rounded-lg border border-gray-200">
                     {currencySymbol}{pricePerChannel} × {channelsAdjustCount} = {currencySymbol}{channelsAdjustCount * pricePerChannel}/mo
                   </span>
                 </div>
@@ -643,7 +643,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     type="button"
                     onClick={() => setChannelsAdjustCount((c) => Math.min(100, c + 1))}
                     disabled={channelsAdjustCount >= 100}
-                    className="w-10 h-10 rounded-xl border border-zinc-900 bg-zinc-900 hover:bg-black disabled:opacity-40 text-white flex items-center justify-center transition-all cursor-pointer shadow-xs"
+                    className="w-10 h-10 rounded-xl border border-[#03045E] bg-[#03045E] hover:bg-[#0077B6] disabled:opacity-40 text-white flex items-center justify-center transition-all cursor-pointer shadow-xs"
                   >
                     <Plus className="w-4 h-4 stroke-[2.5]" />
                   </button>
@@ -652,7 +652,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     type="button"
                     onClick={handleUpdateChannelCapacity}
                     disabled={isUpdatingChannels || channelsAdjustCount === subscriptionData?.channelsCount}
-                    className="px-4 py-2.5 rounded-xl bg-gray-900 hover:bg-black text-white font-bold text-xs transition-colors cursor-pointer disabled:opacity-50 shrink-0"
+                    className="px-4 py-2.5 rounded-xl bg-[#03045E] hover:bg-[#0077B6] text-white font-bold text-xs transition-colors cursor-pointer disabled:opacity-50 shrink-0"
                   >
                     {isUpdatingChannels ? 'Saving...' : 'Apply Changes'}
                   </button>
@@ -706,7 +706,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                         <td className="py-3 px-3 capitalize">{t.provider}</td>
                         <td className="py-3 px-3 font-mono text-[11px] text-gray-500">{t.providerPaymentId}</td>
                         <td className="py-3 px-3 text-right">
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-zinc-200 text-zinc-800">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#CAF0F8] text-[#03045E]">
                             {t.status.toUpperCase()}
                           </span>
                         </td>
@@ -756,7 +756,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="text-xs text-blue-600 hover:text-blue-700 font-medium pt-1 inline-block cursor-pointer"
+              className="text-xs text-[#0077B6] hover:text-[#03045E] font-medium pt-1 inline-block cursor-pointer"
             >
               Upload new photo
             </button>
@@ -781,7 +781,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Your Name"
-                className="flex-1 px-3.5 py-2 text-xs rounded-xl border border-gray-200 focus:outline-hidden focus:border-blue-500 text-gray-800 bg-white shadow-2xs font-medium"
+                className="flex-1 px-3.5 py-2 text-xs rounded-xl border border-gray-200 focus:outline-hidden focus:border-[#0077B6] text-gray-800 bg-white shadow-2xs font-medium"
               />
               <button
                 type="button"
@@ -814,7 +814,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="your.email@example.com"
-                  className="w-full px-3.5 py-2 pr-9 text-xs rounded-xl border border-gray-200 focus:outline-hidden focus:border-blue-500 text-gray-800 bg-white shadow-2xs font-medium"
+                  className="w-full px-3.5 py-2 pr-9 text-xs rounded-xl border border-gray-200 focus:outline-hidden focus:border-[#0077B6] text-gray-800 bg-white shadow-2xs font-medium"
                 />
                 <AlertTriangle className="w-4 h-4 text-amber-500 absolute right-3 shrink-0 pointer-events-none" />
               </div>
@@ -856,7 +856,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 value={backupEmail}
                 onChange={(e) => setBackupEmail(e.target.value)}
                 placeholder="backup.recovery@example.com"
-                className="flex-1 px-3.5 py-2 text-xs rounded-xl border border-gray-200 focus:outline-hidden focus:border-blue-500 text-gray-800 bg-white shadow-2xs font-medium"
+                className="flex-1 px-3.5 py-2 text-xs rounded-xl border border-gray-200 focus:outline-hidden focus:border-[#0077B6] text-gray-800 bg-white shadow-2xs font-medium"
               />
               <button
                 type="button"
@@ -886,7 +886,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <button
                 type="button"
                 onClick={handleSendResetEmail}
-                className="text-[11px] text-blue-600 hover:text-blue-700 font-medium cursor-pointer"
+                className="text-[11px] text-[#0077B6] hover:text-[#03045E] font-medium cursor-pointer"
               >
                 Send Password Reset Email
               </button>
@@ -898,7 +898,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="New password (min 8 characters)"
-                  className="w-full px-3.5 py-2 pr-9 text-xs rounded-xl border border-gray-200 focus:outline-hidden focus:border-blue-500 text-gray-800 bg-white shadow-2xs font-medium"
+                  className="w-full px-3.5 py-2 pr-9 text-xs rounded-xl border border-gray-200 focus:outline-hidden focus:border-[#0077B6] text-gray-800 bg-white shadow-2xs font-medium"
                 />
                 <button
                   type="button"
@@ -941,12 +941,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   />
                   <div
                     className={`h-full flex-1 rounded-full ${
-                      passwordStrength >= 3 ? 'bg-blue-500' : 'bg-gray-200'
+                      passwordStrength >= 3 ? 'bg-[#00B4D8]' : 'bg-gray-200'
                     }`}
                   />
                   <div
                     className={`h-full flex-1 rounded-full ${
-                      passwordStrength >= 4 ? 'bg-zinc-900' : 'bg-gray-200'
+                      passwordStrength >= 4 ? 'bg-[#03045E]' : 'bg-gray-200'
                     }`}
                   />
                 </div>
@@ -973,7 +973,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <div className="flex items-center justify-between">
             <div>
               <div className="flex items-center space-x-2">
-                <Globe className="w-4 h-4 text-zinc-900" />
+                <Globe className="w-4 h-4 text-[#03045E]" />
                 <h3 className="text-sm font-bold text-gray-900">Timezone & Regional Localization</h3>
               </div>
               <p className="text-xs text-gray-500 mt-0.5">
@@ -989,7 +989,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <span
                   className={`px-2 py-0.5 text-[10px] font-bold rounded-md ${
                     tzInfo.isAutoDetected
-                      ? 'bg-zinc-200 text-zinc-800'
+                      ? 'bg-[#CAF0F8] text-[#03045E]'
                       : 'bg-blue-100 text-blue-800'
                   }`}
                 >
@@ -998,7 +998,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </div>
               <div className="text-[11px] text-gray-500 flex items-center space-x-2">
                 <span>Current Local Time:</span>
-                <span className="font-mono font-bold text-zinc-800">
+                <span className="font-mono font-bold text-[#03045E]">
                   {formatTimeSafe(new Date(), '', timeZone)}
                 </span>
                 <span>• Offset: {tzInfo.offsetStr}</span>
@@ -1021,7 +1021,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <button
                 type="button"
                 onClick={() => setIsTimezoneModalOpen(true)}
-                className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-zinc-900 hover:bg-black text-white transition-colors cursor-pointer shadow-2xs flex items-center space-x-1.5"
+                className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[#03045E] hover:bg-[#0077B6] text-white transition-colors cursor-pointer shadow-2xs flex items-center space-x-1.5"
               >
                 <Globe className="w-3.5 h-3.5" />
                 <span>Change Timezone</span>
@@ -1045,7 +1045,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   setTimeFormat(val);
                   showToast(`Time format updated to ${val}`);
                 }}
-                className="appearance-none bg-white border border-gray-200 hover:border-gray-300 text-gray-900 text-xs font-semibold rounded-xl py-2 pl-3.5 pr-8 focus:outline-hidden focus:ring-2 focus:ring-zinc-900/15 focus:border-zinc-900 cursor-pointer shadow-2xs transition-colors"
+                className="appearance-none bg-white border border-gray-200 hover:border-gray-300 text-gray-900 text-xs font-semibold rounded-xl py-2 pl-3.5 pr-8 focus:outline-hidden focus:ring-2 focus:ring-[#00B4D8]/20 focus:border-[#0077B6] cursor-pointer shadow-2xs transition-colors"
               >
                 <option value="12-hour">12-hour</option>
                 <option value="24-hour">24-hour</option>
@@ -1115,7 +1115,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                             {acc.platform}
                           </span>
                           <span>•</span>
-                          <span className="text-zinc-900 font-medium">Connected</span>
+                          <span className="text-[#03045E] font-medium">Connected</span>
                         </div>
                       </div>
                     </div>
@@ -1149,7 +1149,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <div className="space-y-1">
               <div className="font-semibold text-gray-800 flex items-center space-x-2">
                 <span>Current Web Session</span>
-                <span className="px-1.5 py-0.5 text-[10px] bg-zinc-200 text-zinc-800 rounded font-bold">
+                <span className="px-1.5 py-0.5 text-[10px] bg-[#CAF0F8] text-[#03045E] rounded font-bold">
                   Active
                 </span>
               </div>

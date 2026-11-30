@@ -91,9 +91,9 @@ export const TimezoneSelectorModal: React.FC<TimezoneSelectorModalProps> = ({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-200">
       <div className="bg-white rounded-2xl shadow-2xl border border-gray-200 w-full max-w-lg overflow-hidden flex flex-col max-h-[85vh]">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-gradient-to-r from-zinc-100/70 to-white">
+        <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-gradient-to-r from-[#CAF0F8]/70 to-white">
           <div className="flex items-center space-x-2.5">
-            <div className="w-9 h-9 rounded-xl bg-zinc-900 text-white flex items-center justify-center shadow-xs">
+            <div className="w-9 h-9 rounded-xl bg-[#03045E] text-white flex items-center justify-center shadow-xs">
               <Globe className="w-5 h-5" />
             </div>
             <div>
@@ -114,13 +114,13 @@ export const TimezoneSelectorModal: React.FC<TimezoneSelectorModalProps> = ({
         {/* Current Active Banner */}
         <div className="px-6 py-3 bg-gray-50 border-b border-gray-100 flex items-center justify-between text-xs">
           <div className="flex items-center space-x-2 min-w-0">
-            <MapPin className="w-4 h-4 text-zinc-900 shrink-0" />
+            <MapPin className="w-4 h-4 text-[#03045E] shrink-0" />
             <div className="truncate">
               <span className="text-gray-500">Current: </span>
               <span className="font-bold text-gray-800">{activeTzInfo.label}</span>
             </div>
           </div>
-          <div className="flex items-center space-x-1 font-mono text-zinc-800 font-bold shrink-0">
+          <div className="flex items-center space-x-1 font-mono text-[#03045E] font-bold shrink-0">
             <Clock className="w-3.5 h-3.5" />
             <span>{formatTimeSafe(now)}</span>
           </div>
@@ -135,7 +135,7 @@ export const TimezoneSelectorModal: React.FC<TimezoneSelectorModalProps> = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search country, city, or timezone (e.g. New York, London, Tokyo, IST)..."
-              className="w-full pl-9 pr-3.5 py-2 text-xs rounded-xl border border-gray-200 focus:outline-hidden focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900"
+              className="w-full pl-9 pr-3.5 py-2 text-xs rounded-xl border border-gray-200 focus:outline-hidden focus:border-[#0077B6] focus:ring-1 focus:ring-[#00B4D8]"
               autoFocus
             />
           </div>
@@ -145,12 +145,12 @@ export const TimezoneSelectorModal: React.FC<TimezoneSelectorModalProps> = ({
             onClick={handleAutoDetect}
             className={`w-full flex items-center justify-between p-2.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
               activeTzInfo.isAutoDetected
-                ? 'bg-zinc-100/80 border-zinc-300 text-zinc-900'
+                ? 'bg-[#CAF0F8]/80 border-[#90E0EF] text-[#03045E]'
                 : 'bg-white border-gray-200 text-gray-700 hover:bg-gray-50'
             }`}
           >
             <div className="flex items-center space-x-2">
-              <Sparkles className="w-4 h-4 text-zinc-900" />
+              <Sparkles className="w-4 h-4 text-[#03045E]" />
               <div className="text-left">
                 <span className="block font-bold">Use Device Timezone (Recommended)</span>
                 <span className="text-[11px] text-gray-500 font-normal">
@@ -159,7 +159,7 @@ export const TimezoneSelectorModal: React.FC<TimezoneSelectorModalProps> = ({
               </div>
             </div>
             {activeTzInfo.isAutoDetected && (
-              <span className="flex items-center space-x-1 text-[11px] font-bold text-zinc-800 bg-zinc-200/80 px-2 py-0.5 rounded-md">
+              <span className="flex items-center space-x-1 text-[11px] font-bold text-[#03045E] bg-[#CAF0F8] px-2 py-0.5 rounded-md">
                 <Check className="w-3 h-3" />
                 <span>Active</span>
               </span>
@@ -190,7 +190,7 @@ export const TimezoneSelectorModal: React.FC<TimezoneSelectorModalProps> = ({
                       onClick={() => handleSelect(tz)}
                       className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs transition-colors cursor-pointer ${
                         isSelected
-                          ? 'bg-zinc-100 text-zinc-900 font-bold border border-zinc-200'
+                          ? 'bg-[#CAF0F8]/75 text-[#03045E] font-bold border border-[#90E0EF]'
                           : 'hover:bg-gray-50 text-gray-700 border border-transparent'
                       }`}
                     >
@@ -202,7 +202,7 @@ export const TimezoneSelectorModal: React.FC<TimezoneSelectorModalProps> = ({
                         <span className="text-[11px] font-mono text-gray-400">
                           {formatTimeSafe(now, '', tz)}
                         </span>
-                        {isSelected && <Check className="w-4 h-4 text-zinc-900" />}
+                        {isSelected && <Check className="w-4 h-4 text-[#03045E]" />}
                       </div>
                     </button>
                   );
@@ -231,7 +231,7 @@ export const TimezoneSelectorModal: React.FC<TimezoneSelectorModalProps> = ({
                               onClick={() => handleSelect(item.tz)}
                               className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs transition-colors cursor-pointer ${
                                 isSelected
-                                  ? 'bg-zinc-100 text-zinc-900 font-bold border border-zinc-200'
+                                  ? 'bg-[#CAF0F8]/75 text-[#03045E] font-bold border border-[#90E0EF]'
                                   : 'hover:bg-gray-50 text-gray-700 border border-transparent'
                               }`}
                             >
@@ -246,7 +246,7 @@ export const TimezoneSelectorModal: React.FC<TimezoneSelectorModalProps> = ({
                                 <span className="text-[11px] font-mono text-gray-400">
                                   {formatTimeSafe(now, '', item.tz)}
                                 </span>
-                                {isSelected && <Check className="w-4 h-4 text-zinc-900" />}
+                                {isSelected && <Check className="w-4 h-4 text-[#03045E]" />}
                               </div>
                             </button>
                           );

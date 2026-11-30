@@ -86,7 +86,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                 <Crown className="w-3.5 h-3.5 text-amber-500 fill-amber-500 shrink-0" />
                 <span className="text-xs font-black text-gray-900 tracking-tight">Super Admin</span>
               </div>
-              <span className="text-[10px] text-zinc-900 font-bold uppercase tracking-wider block">
+              <span className="text-[10px] text-[#03045E] font-bold uppercase tracking-wider block">
                 Owner Control
               </span>
             </div>
@@ -113,8 +113,8 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
               onClick={() => onTabChange(item.id)}
               className={`w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                 isActive
-                  ? 'bg-gray-900 text-white shadow-xs font-bold'
-                  : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+                  ? 'bg-[#03045E] text-white shadow-xs font-bold'
+                  : 'text-gray-600 hover:text-[#03045E] hover:bg-[#CAF0F8]/50'
               }`}
               title={item.label}
             >
@@ -127,7 +127,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                 <div className="flex-1 flex items-center justify-between min-w-0 text-left">
                   <span className="truncate">{item.label}</span>
                   {item.badge && (
-                    <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-zinc-100 text-zinc-900 font-bold border border-zinc-200">
+                    <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-[#CAF0F8]/75 text-[#03045E] font-bold border border-[#90E0EF]">
                       {item.badge}
                     </span>
                   )}

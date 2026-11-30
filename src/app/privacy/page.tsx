@@ -34,7 +34,7 @@ export default function PrivacyPolicyPage() {
           </div>
           <Link
             href="/security"
-            className="shrink-0 text-xs font-semibold text-zinc-800 hover:text-zinc-800 underline"
+            className="shrink-0 text-xs font-semibold text-[#03045E] hover:text-[#0077B6] underline"
           >
             Review Security Architecture &rarr;
           </Link>
@@ -43,11 +43,11 @@ export default function PrivacyPolicyPage() {
         {/* 1. Information We Collect */}
         <section id="collection" className="space-y-4">
           <div className="flex items-center space-x-2 text-gray-900">
-            <span className="font-mono text-xs font-bold text-zinc-900">01</span>
+            <span className="font-mono text-xs font-bold text-[#03045E]">01</span>
             <h2 className="text-xl font-bold">Information We Collect</h2>
           </div>
 
-          <div className="p-4 rounded-2xl bg-zinc-100/60 border border-zinc-200 text-xs text-zinc-950">
+          <div className="p-4 rounded-2xl bg-[#CAF0F8]/60 border border-[#90E0EF] text-xs text-[#03045E]">
             <strong className="block font-bold mb-1">Summary in Plain English:</strong>
             We collect the basic information you give us (like your email address and name) and the social channel tokens you authorize so we can schedule posts on your behalf.
           </div>
@@ -83,11 +83,11 @@ export default function PrivacyPolicyPage() {
         {/* 2. Connected Social Media Accounts */}
         <section id="social-data" className="space-y-4">
           <div className="flex items-center space-x-2 text-gray-900">
-            <span className="font-mono text-xs font-bold text-zinc-900">02</span>
+            <span className="font-mono text-xs font-bold text-[#03045E]">02</span>
             <h2 className="text-xl font-bold">Connected Social Media Accounts &amp; Platform APIs</h2>
           </div>
 
-          <div className="p-4 rounded-2xl bg-zinc-100/60 border border-zinc-200 text-xs text-zinc-950">
+          <div className="p-4 rounded-2xl bg-[#CAF0F8]/60 border border-[#90E0EF] text-xs text-[#03045E]">
             <strong className="block font-bold mb-1">Summary in Plain English:</strong>
             When you link social accounts, we only request the permissions required to publish your posts. We follow strict platform developer rules for Google/YouTube, Meta, X, and LinkedIn.
           </div>
@@ -105,7 +105,7 @@ export default function PrivacyPolicyPage() {
                   href="https://www.youtube.com/t/terms"
                   target="_blank"
                   rel="noreferrer"
-                  className="text-blue-600 underline font-semibold"
+                  className="text-[#0077B6] underline font-semibold"
                 >
                   YouTube Terms of Service
                 </a>{' '}
@@ -114,7 +114,7 @@ export default function PrivacyPolicyPage() {
                   href="https://policies.google.com/privacy"
                   target="_blank"
                   rel="noreferrer"
-                  className="text-blue-600 underline font-semibold"
+                  className="text-[#0077B6] underline font-semibold"
                 >
                   Google Privacy Policy
                 </a>.
@@ -125,7 +125,7 @@ export default function PrivacyPolicyPage() {
                   href="https://security.google.com/settings/"
                   target="_blank"
                   rel="noreferrer"
-                  className="text-blue-600 underline font-semibold"
+                  className="text-[#0077B6] underline font-semibold"
                 >
                   Google Security Settings Page
                 </a>.
@@ -136,7 +136,7 @@ export default function PrivacyPolicyPage() {
                   href="https://developers.google.com/terms/api-services-user-data-policy"
                   target="_blank"
                   rel="noreferrer"
-                  className="text-blue-600 underline font-semibold"
+                  className="text-[#0077B6] underline font-semibold"
                 >
                   Google API Services User Data Policy
                 </a>, including the Limited Use requirements.
@@ -146,7 +146,7 @@ export default function PrivacyPolicyPage() {
             {/* Meta */}
             <div className="p-4 rounded-2xl border border-gray-200 bg-white">
               <div className="flex items-center space-x-2 mb-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
+                <span className="w-2.5 h-2.5 rounded-full bg-[#0077B6]"></span>
                 <h3 className="font-bold text-gray-900 text-xs">Meta (Facebook Pages &amp; Instagram)</h3>
               </div>
               <p className="text-xs text-gray-600 leading-relaxed">
@@ -181,11 +181,11 @@ export default function PrivacyPolicyPage() {
         {/* 3. How We Use Data */}
         <section id="use-of-data" className="space-y-4">
           <div className="flex items-center space-x-2 text-gray-900">
-            <span className="font-mono text-xs font-bold text-zinc-900">03</span>
+            <span className="font-mono text-xs font-bold text-[#03045E]">03</span>
             <h2 className="text-xl font-bold">How We Use Your Personal Data</h2>
           </div>
 
-          <div className="p-4 rounded-2xl bg-zinc-100/60 border border-zinc-200 text-xs text-zinc-950">
+          <div className="p-4 rounded-2xl bg-[#CAF0F8]/60 border border-[#90E0EF] text-xs text-[#03045E]">
             <strong className="block font-bold mb-1">Summary in Plain English:</strong>
             We use your data only to run Plan Poster: publishing your posts on time, preventing unauthorized access, and improving app performance.
           </div>
@@ -205,11 +205,11 @@ export default function PrivacyPolicyPage() {
         {/* 4. Security & Storage */}
         <section id="security-measures" className="space-y-4">
           <div className="flex items-center space-x-2 text-gray-900">
-            <span className="font-mono text-xs font-bold text-zinc-900">04</span>
+            <span className="font-mono text-xs font-bold text-[#03045E]">04</span>
             <h2 className="text-xl font-bold">Security, Encryption &amp; Data Retention</h2>
           </div>
 
-          <div className="p-4 rounded-2xl bg-zinc-100/60 border border-zinc-200 text-xs text-zinc-950">
+          <div className="p-4 rounded-2xl bg-[#CAF0F8]/60 border border-[#90E0EF] text-xs text-[#03045E]">
             <strong className="block font-bold mb-1">Summary in Plain English:</strong>
             All social tokens and database records are encrypted with AES-256. Connections use TLS 1.3 encryption.
           </div>
@@ -228,11 +228,11 @@ export default function PrivacyPolicyPage() {
         {/* 5. User Rights & Deletion */}
         <section id="user-rights" className="space-y-4">
           <div className="flex items-center space-x-2 text-gray-900">
-            <span className="font-mono text-xs font-bold text-zinc-900">05</span>
+            <span className="font-mono text-xs font-bold text-[#03045E]">05</span>
             <h2 className="text-xl font-bold">Your Privacy Rights &amp; Data Deletion (GDPR / CCPA)</h2>
           </div>
 
-          <div className="p-4 rounded-2xl bg-zinc-100/60 border border-zinc-200 text-xs text-zinc-950">
+          <div className="p-4 rounded-2xl bg-[#CAF0F8]/60 border border-[#90E0EF] text-xs text-[#03045E]">
             <strong className="block font-bold mb-1">Summary in Plain English:</strong>
             You have full control over your data. You can export, update, or completely delete your account and all social tokens at any time.
           </div>
@@ -248,7 +248,7 @@ export default function PrivacyPolicyPage() {
           </ul>
           <p className="mt-3">
             For step-by-step instructions on removing permissions directly via Facebook, Google, or our database purge mechanism, visit our dedicated{' '}
-            <Link href="/data-deletion" className="text-blue-600 underline font-bold">
+            <Link href="/data-deletion" className="text-[#0077B6] underline font-bold">
               User Data Deletion Instructions
             </Link>.
           </p>
@@ -257,7 +257,7 @@ export default function PrivacyPolicyPage() {
         {/* 6. Children's Privacy */}
         <section id="children" className="space-y-3">
           <div className="flex items-center space-x-2 text-gray-900">
-            <span className="font-mono text-xs font-bold text-zinc-900">06</span>
+            <span className="font-mono text-xs font-bold text-[#03045E]">06</span>
             <h2 className="text-xl font-bold">Children&apos;s Privacy</h2>
           </div>
           <p className="text-xs text-gray-600">
