@@ -926,9 +926,10 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
   };
 
   const handleDeletePost = async (id: string) => {
-    // 1. Locate the post to identify its calendar month and permanently retain its slot for this user
+    // 1. Only retain quota when deleting a committed post (never burn drafts or failed posts)
+    const committedStatuses = new Set(['scheduled', 'published', 'partially_published', 'publishing']);
     const postToDelete = posts.find((p) => p.id === id);
-    if (postToDelete && authUser?.id) {
+    if (postToDelete && authUser?.id && committedStatuses.has(postToDelete.status)) {
       const ts = postToDelete.publishedAt || postToDelete.scheduledFor || postToDelete.createdAt || new Date();
       const { SubscriptionService } = await import('@/lib/subscription');
       const { monthKey } = SubscriptionService.getMonthWindow(new Date(ts));

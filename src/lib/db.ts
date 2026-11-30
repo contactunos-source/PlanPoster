@@ -713,7 +713,10 @@ export const DatabaseService = {
       } catch {}
     }
 
-    // 2. Identify monthKey of the post
+    // 2. Only retain quota when deleting an actually committed post (drafts & failed posts never count)
+    const committedStatuses = new Set(['scheduled', 'published', 'partially_published', 'publishing']);
+    const isCommittedQuotaPost = Boolean(postToDelete && committedStatuses.has(postToDelete.status));
+
     const targetDate = postToDelete?.scheduled_for || postToDelete?.scheduledFor || postToDelete?.published_at || postToDelete?.publishedAt || postToDelete?.created_at || postToDelete?.createdAt || new Date();
     const dateObj = new Date(targetDate);
     const validDate = isNaN(dateObj.getTime()) ? new Date() : dateObj;
@@ -723,7 +726,7 @@ export const DatabaseService = {
 
     // 3. Burn post quota in memory and localStorage for this verified user only
     const ledgerOwner = resolvedUser || userId;
-    if (ledgerOwner) {
+    if (isCommittedQuotaPost && ledgerOwner) {
       try {
         const { SubscriptionService } = await import('@/lib/subscription');
         SubscriptionService.burnPostQuota(id, monthKey, ledgerOwner);
@@ -731,7 +734,7 @@ export const DatabaseService = {
     }
 
     // 4. Ensure an immutable record exists in Supabase post_usage_ledger (never deleted)
-    if (supabase && ledgerOwner && targetWsId) {
+    if (isCommittedQuotaPost && supabase && ledgerOwner && targetWsId) {
       try {
         await supabase.from('post_usage_ledger').upsert(
           [

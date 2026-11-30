@@ -156,6 +156,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
     }
   };
 
+  const activeNavPillClass =
+    'bg-white/85 backdrop-blur-md text-gray-900 font-semibold border border-white ring-1 ring-[#386646]/[0.09] shadow-[0_4px_14px_rgba(15,23,42,0.06),0_1px_2px_rgba(15,23,42,0.03),inset_0_1px_0_rgba(255,255,255,1)]';
+  const inactiveNavPillClass =
+    'text-gray-600 border border-transparent hover:bg-white/55 hover:text-gray-950 hover:shadow-[0_2px_8px_rgba(15,23,42,0.04)]';
+
   return (
     <>
       {/* Mobile Backdrop Overlay */}
@@ -168,7 +173,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-72 sm:w-80 lg:w-64 bg-gradient-to-b from-white/90 via-white/80 to-[#f3f5fb]/85 backdrop-blur-2xl backdrop-saturate-150 border-r border-white/90 lg:border lg:border-white/95 lg:ring-1 lg:ring-slate-900/[0.05] lg:my-2.5 lg:ml-2.5 lg:h-[calc(100vh-1.25rem)] lg:rounded-3xl shadow-[0_10px_36px_rgba(79,91,246,0.10),0_2px_12px_rgba(15,23,42,0.04)] flex flex-col h-screen select-none shrink-0 font-sans transition-transform duration-300 ease-in-out lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 w-72 sm:w-80 lg:w-64 bg-gradient-to-b from-white/80 via-white/70 to-[#F4F8F5]/80 backdrop-blur-2xl backdrop-saturate-150 border-r border-white/90 lg:border lg:border-white/95 lg:ring-1 lg:ring-slate-900/[0.05] lg:my-2.5 lg:ml-2.5 lg:h-[calc(100vh-1.25rem)] lg:rounded-3xl shadow-[0_10px_32px_rgba(15,23,42,0.05),0_2px_10px_rgba(15,23,42,0.03)] flex flex-col h-screen select-none shrink-0 font-sans transition-transform duration-300 ease-in-out lg:static lg:translate-x-0 ${
           isMobileOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full lg:translate-x-0'
         }`}
       >
@@ -204,8 +209,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onClick={() => handleTabClick('new-post')}
                 className={`w-full flex items-center space-x-2.5 px-3 py-2 rounded-full text-xs font-medium transition-all cursor-pointer ${
                   activeTab === 'new-post' || activeTab === 'create-composer'
-                    ? 'bg-[#4F5BF6] text-white font-semibold shadow-[0_6px_16px_rgba(79,91,246,0.28)]'
-                    : 'text-gray-700 hover:bg-white/80 hover:text-gray-950 hover:shadow-[0_2px_8px_rgba(15,23,42,0.04)]'
+                    ? activeNavPillClass
+                    : inactiveNavPillClass
                 }`}
               >
                 <FileText className="w-4 h-4 shrink-0" />
@@ -224,8 +229,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onClick={() => handleTabClick('posts-all')}
                 className={`w-full flex items-center space-x-2.5 px-3 py-2 rounded-full text-xs font-medium transition-all cursor-pointer ${
                   activeTab.startsWith('posts-')
-                    ? 'bg-[#4F5BF6] text-white font-semibold shadow-[0_6px_16px_rgba(79,91,246,0.28)]'
-                    : 'text-gray-700 hover:bg-white/80 hover:text-gray-950 hover:shadow-[0_2px_8px_rgba(15,23,42,0.04)]'
+                    ? activeNavPillClass
+                    : inactiveNavPillClass
                 }`}
               >
                 <Grid className="w-4 h-4 shrink-0" />
@@ -235,8 +240,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onClick={() => handleTabClick('calendar')}
                 className={`w-full flex items-center space-x-2.5 px-3 py-2 rounded-full text-xs font-medium transition-all cursor-pointer ${
                   activeTab === 'calendar'
-                    ? 'bg-[#4F5BF6] text-white font-semibold shadow-[0_6px_16px_rgba(79,91,246,0.28)]'
-                    : 'text-gray-700 hover:bg-white/80 hover:text-gray-950 hover:shadow-[0_2px_8px_rgba(15,23,42,0.04)]'
+                    ? activeNavPillClass
+                    : inactiveNavPillClass
                 }`}
               >
                 <Calendar className="w-4 h-4 shrink-0" />
@@ -255,8 +260,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
               }}
               className={`w-full flex items-center justify-between px-3 py-2 rounded-full text-xs font-medium transition-all cursor-pointer ${
                 activeTab === 'insights'
-                  ? 'bg-[#4F5BF6] text-white font-semibold shadow-[0_6px_16px_rgba(79,91,246,0.28)]'
-                  : 'text-gray-700 hover:bg-white/80 hover:text-gray-950 hover:shadow-[0_2px_8px_rgba(15,23,42,0.04)]'
+                  ? activeNavPillClass
+                  : inactiveNavPillClass
               }`}
             >
               <span className="flex items-center space-x-2.5">
@@ -266,7 +271,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               {connectedAccounts.length > 0 && (
                 <ChevronDown
                   className={`w-3.5 h-3.5 shrink-0 transition-transform duration-200 ${
-                    activeTab === 'insights' ? 'text-white/90' : 'text-gray-400'
+                    activeTab === 'insights' ? 'text-gray-700' : 'text-gray-400'
                   }`}
                 />
               )}
@@ -317,8 +322,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onClick={() => handleTabClick('connections')}
                 className={`w-full flex items-center space-x-2.5 px-3 py-2 rounded-full text-xs font-medium transition-all cursor-pointer ${
                   activeTab === 'connections'
-                    ? 'bg-[#4F5BF6] text-white font-semibold shadow-[0_6px_16px_rgba(79,91,246,0.28)]'
-                    : 'text-gray-700 hover:bg-white/80 hover:text-gray-950 hover:shadow-[0_2px_8px_rgba(15,23,42,0.04)]'
+                    ? activeNavPillClass
+                    : inactiveNavPillClass
                 }`}
               >
                 <Link2 className="w-4 h-4 shrink-0" />
@@ -328,8 +333,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onClick={() => handleTabClick('analytics')}
                 className={`w-full flex items-center space-x-2.5 px-3 py-2 rounded-full text-xs font-medium transition-all cursor-pointer ${
                   activeTab === 'analytics'
-                    ? 'bg-[#4F5BF6] text-white font-semibold shadow-[0_6px_16px_rgba(79,91,246,0.28)]'
-                    : 'text-gray-700 hover:bg-white/80 hover:text-gray-950 hover:shadow-[0_2px_8px_rgba(15,23,42,0.04)]'
+                    ? activeNavPillClass
+                    : inactiveNavPillClass
                 }`}
               >
                 <BarChart3 className="w-4 h-4 shrink-0" />
@@ -339,8 +344,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onClick={() => handleTabClick('settings')}
                 className={`w-full flex items-center space-x-2.5 px-3 py-2 rounded-full text-xs font-medium transition-all cursor-pointer ${
                   activeTab === 'settings'
-                    ? 'bg-[#4F5BF6] text-white font-semibold shadow-[0_6px_16px_rgba(79,91,246,0.28)]'
-                    : 'text-gray-700 hover:bg-white/80 hover:text-gray-950 hover:shadow-[0_2px_8px_rgba(15,23,42,0.04)]'
+                    ? activeNavPillClass
+                    : inactiveNavPillClass
                 }`}
               >
                 <Settings className="w-4 h-4 shrink-0" />
