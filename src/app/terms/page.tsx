@@ -35,7 +35,7 @@ export default function TermsOfServicePage() {
           </div>
           <Link
             href="/privacy"
-            className="shrink-0 text-xs font-semibold text-[#46663A] hover:text-[#46663A] underline"
+            className="shrink-0 text-xs font-semibold text-[#1F3A28] hover:text-[#182B1E] underline"
           >
             Read Privacy Policy &rarr;
           </Link>
@@ -44,11 +44,11 @@ export default function TermsOfServicePage() {
         {/* 1. Service and Account */}
         <section id="service-overview" className="space-y-4">
           <div className="flex items-center space-x-2 text-gray-900">
-            <span className="font-mono text-xs font-bold text-[#5F8651]">01</span>
+            <span className="font-mono text-xs font-bold text-[#386646]">01</span>
             <h2 className="text-xl font-bold">Service &amp; Account Overview</h2>
           </div>
 
-          <div className="p-4 rounded-2xl bg-[#F4F6E8] border border-[#5F8651]/25 text-xs text-[#46663A]">
+          <div className="p-4 rounded-2xl bg-[#CAE6D1]/55 border border-[#9CC7A8]/70 text-xs text-[#182B1E]">
             <strong className="block font-bold mb-1">Summary in Plain English:</strong>
             Plan Poster gives you tools to schedule, compose, adapt, and automatically publish posts across YouTube, Facebook Pages, Instagram Business, X (Twitter), and LinkedIn. We work continuously to keep the service fast, secure, and compatible with social network APIs.
           </div>
@@ -64,11 +64,11 @@ export default function TermsOfServicePage() {
         {/* 2. Eligibility */}
         <section id="eligibility" className="space-y-4">
           <div className="flex items-center space-x-2 text-gray-900">
-            <span className="font-mono text-xs font-bold text-[#5F8651]">02</span>
+            <span className="font-mono text-xs font-bold text-[#386646]">02</span>
             <h2 className="text-xl font-bold">Eligibility &amp; Authority</h2>
           </div>
 
-          <div className="p-4 rounded-2xl bg-[#F4F6E8] border border-[#5F8651]/25 text-xs text-[#46663A]">
+          <div className="p-4 rounded-2xl bg-[#CAE6D1]/55 border border-[#9CC7A8]/70 text-xs text-[#182B1E]">
             <strong className="block font-bold mb-1">Summary in Plain English:</strong>
             You must be at least 18 years old. If you represent an agency or business, you must have the legal authority to connect its social accounts.
           </div>
@@ -86,11 +86,11 @@ export default function TermsOfServicePage() {
         {/* 3. Account Registration & Security */}
         <section id="accounts" className="space-y-4">
           <div className="flex items-center space-x-2 text-gray-900">
-            <span className="font-mono text-xs font-bold text-[#5F8651]">03</span>
+            <span className="font-mono text-xs font-bold text-[#386646]">03</span>
             <h2 className="text-xl font-bold">Accounts &amp; Security</h2>
           </div>
 
-          <div className="p-4 rounded-2xl bg-[#F4F6E8] border border-[#5F8651]/25 text-xs text-[#46663A]">
+          <div className="p-4 rounded-2xl bg-[#CAE6D1]/55 border border-[#9CC7A8]/70 text-xs text-[#182B1E]">
             <strong className="block font-bold mb-1">Summary in Plain English:</strong>
             You are responsible for keeping your login credentials confidential and for all actions taken under your account. Notify us immediately if you suspect unauthorized access.
           </div>
@@ -99,18 +99,18 @@ export default function TermsOfServicePage() {
             To access our publishing queue and channel connection tools, you must register using email and password or Google OAuth 2.0. You agree to provide true, accurate, and current information. You are solely responsible for maintaining the confidentiality of your credentials and for all activities that occur under your workspace.
           </p>
           <p>
-            If you discover or suspect any unauthorized use of your account or security compromise, you must notify our team immediately at <a href="mailto:planposter.team@gmail.com" className="text-[#5F8651] underline">planposter.team@gmail.com</a>.
+            If you discover or suspect any unauthorized use of your account or security compromise, you must notify our team immediately at <a href="mailto:planposter.team@gmail.com" className="text-blue-600 underline">planposter.team@gmail.com</a>.
           </p>
         </section>
 
         {/* 4. Payment & Subscriptions */}
         <section id="payments" className="space-y-4">
           <div className="flex items-center space-x-2 text-gray-900">
-            <span className="font-mono text-xs font-bold text-[#5F8651]">04</span>
+            <span className="font-mono text-xs font-bold text-[#386646]">04</span>
             <h2 className="text-xl font-bold">Subscription &amp; Payment Terms</h2>
           </div>
 
-          <div className="p-4 rounded-2xl bg-[#F4F6E8] border border-[#5F8651]/25 text-xs text-[#46663A]">
+          <div className="p-4 rounded-2xl bg-[#CAE6D1]/55 border border-[#9CC7A8]/70 text-xs text-[#182B1E]">
             <strong className="block font-bold mb-1">Summary in Plain English:</strong>
             Paid tiers renew automatically every month or year. You can cancel anytime from your billing settings to prevent future renewals. Payments are handled securely via licensed processors (Stripe or Razorpay).
           </div>
@@ -129,11 +129,11 @@ export default function TermsOfServicePage() {
         {/* 5. Content Ownership & License */}
         <section id="user-content" className="space-y-4">
           <div className="flex items-center space-x-2 text-gray-900">
-            <span className="font-mono text-xs font-bold text-[#5F8651]">05</span>
+            <span className="font-mono text-xs font-bold text-[#386646]">05</span>
             <h2 className="text-xl font-bold">Content Ownership &amp; Licenses</h2>
           </div>
 
-          <div className="p-4 rounded-2xl bg-[#F4F6E8] border border-[#5F8651]/25 text-xs text-[#46663A]">
+          <div className="p-4 rounded-2xl bg-[#CAE6D1]/55 border border-[#9CC7A8]/70 text-xs text-[#182B1E]">
             <strong className="block font-bold mb-1">Summary in Plain English:</strong>
             You own 100% of your posts, media, captions, and creative assets. You grant Plan Poster only the limited technical license needed to deliver your posts to the social networks you choose.
           </div>
@@ -149,11 +149,11 @@ export default function TermsOfServicePage() {
         {/* 6. Third-Party Platform Rules */}
         <section id="third-party" className="space-y-4">
           <div className="flex items-center space-x-2 text-gray-900">
-            <span className="font-mono text-xs font-bold text-[#5F8651]">06</span>
+            <span className="font-mono text-xs font-bold text-[#386646]">06</span>
             <h2 className="text-xl font-bold">Third-Party Social Platform Compliance</h2>
           </div>
 
-          <div className="p-4 rounded-2xl bg-[#F4F6E8] border border-[#5F8651]/25 text-xs text-[#46663A]">
+          <div className="p-4 rounded-2xl bg-[#CAE6D1]/55 border border-[#9CC7A8]/70 text-xs text-[#182B1E]">
             <strong className="block font-bold mb-1">Summary in Plain English:</strong>
             Because Plan Poster integrates with YouTube, Meta, X, and LinkedIn, your posts must also respect each platform&apos;s community rules and developer terms.
           </div>
@@ -168,7 +168,7 @@ export default function TermsOfServicePage() {
                 href="https://www.youtube.com/t/terms"
                 target="_blank"
                 rel="noreferrer"
-                className="text-[#5F8651] underline font-semibold"
+                className="text-blue-600 underline font-semibold"
               >
                 YouTube Terms of Service
               </a>{' '}
@@ -177,7 +177,7 @@ export default function TermsOfServicePage() {
                 href="https://security.google.com/settings/"
                 target="_blank"
                 rel="noreferrer"
-                className="text-[#5F8651] underline font-semibold"
+                className="text-blue-600 underline font-semibold"
               >
                 Google Security Settings
               </a>.
@@ -197,11 +197,11 @@ export default function TermsOfServicePage() {
         {/* 7. Prohibited Conduct */}
         <section id="prohibited-conduct" className="space-y-4">
           <div className="flex items-center space-x-2 text-gray-900">
-            <span className="font-mono text-xs font-bold text-[#5F8651]">07</span>
+            <span className="font-mono text-xs font-bold text-[#386646]">07</span>
             <h2 className="text-xl font-bold">Prohibited Conduct &amp; Safety Standards</h2>
           </div>
 
-          <div className="p-4 rounded-2xl bg-[#F4F6E8] border border-[#5F8651]/25 text-xs text-[#46663A]">
+          <div className="p-4 rounded-2xl bg-[#CAE6D1]/55 border border-[#9CC7A8]/70 text-xs text-[#182B1E]">
             <strong className="block font-bold mb-1">Summary in Plain English:</strong>
             Do not use Plan Poster for spam, harassment, malware, copyright infringement, or unlawful activities. We strictly enforce zero tolerance for harm or exploitation.
           </div>
@@ -222,11 +222,11 @@ export default function TermsOfServicePage() {
         {/* 8. Disclaimers & Limitation of Liability */}
         <section id="disclaimers" className="space-y-4">
           <div className="flex items-center space-x-2 text-gray-900">
-            <span className="font-mono text-xs font-bold text-[#5F8651]">08</span>
+            <span className="font-mono text-xs font-bold text-[#386646]">08</span>
             <h2 className="text-xl font-bold">Disclaimers &amp; Limitation of Liability</h2>
           </div>
 
-          <div className="p-4 rounded-2xl bg-[#F4F6E8] border border-[#5F8651]/25 text-xs text-[#46663A]">
+          <div className="p-4 rounded-2xl bg-[#CAE6D1]/55 border border-[#9CC7A8]/70 text-xs text-[#182B1E]">
             <strong className="block font-bold mb-1">Summary in Plain English:</strong>
             Plan Poster is provided &quot;as-is&quot;. While we strive for 99.9% uptime, we are not liable for third-party social network downtime or indirect damages. Our liability is capped at what you paid us in the past 12 months.
           </div>
@@ -242,17 +242,17 @@ export default function TermsOfServicePage() {
         {/* 9. Termination */}
         <section id="termination" className="space-y-4">
           <div className="flex items-center space-x-2 text-gray-900">
-            <span className="font-mono text-xs font-bold text-[#5F8651]">09</span>
+            <span className="font-mono text-xs font-bold text-[#386646]">09</span>
             <h2 className="text-xl font-bold">Term &amp; Termination</h2>
           </div>
 
-          <div className="p-4 rounded-2xl bg-[#F4F6E8] border border-[#5F8651]/25 text-xs text-[#46663A]">
+          <div className="p-4 rounded-2xl bg-[#CAE6D1]/55 border border-[#9CC7A8]/70 text-xs text-[#182B1E]">
             <strong className="block font-bold mb-1">Summary in Plain English:</strong>
             You can close your account at any time. We can suspend or terminate accounts that breach these terms.
           </div>
 
           <p>
-            These Terms remain effective until terminated by either you or Plan Poster. You may terminate your account at any time via Settings or by submitting a deletion request at <Link href="/data-deletion" className="text-[#5F8651] underline">User Data Deletion</Link>.
+            These Terms remain effective until terminated by either you or Plan Poster. You may terminate your account at any time via Settings or by submitting a deletion request at <Link href="/data-deletion" className="text-blue-600 underline">User Data Deletion</Link>.
           </p>
           <p>
             We reserve the right to suspend or terminate accounts that breach these Terms, violate platform API guidelines, or fail to pay applicable subscription fees.

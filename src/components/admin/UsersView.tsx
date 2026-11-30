@@ -180,7 +180,7 @@ export const UsersView: React.FC<UsersViewProps> = ({
                           {u.fullName ? u.fullName.charAt(0).toUpperCase() : u.email.charAt(0).toUpperCase()}
                         </div>
                         <div className="min-w-0">
-                          <div className="font-bold text-gray-900 truncate group-hover:text-[#46663A] transition-colors">
+                          <div className="font-bold text-gray-900 truncate group-hover:text-[#182B1E] transition-colors">
                             {u.fullName || 'Customer'}
                           </div>
                           <div className="text-[11px] text-gray-400 truncate">{u.email}</div>
@@ -201,7 +201,7 @@ export const UsersView: React.FC<UsersViewProps> = ({
                       <span
                         className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
                           u.status === 'active'
-                            ? 'bg-[#F4F6E8] text-[#46663A] border border-[#5F8651]/30'
+                            ? 'bg-[#CAE6D1]/65 text-[#1F3A28] border border-[#A4CEB0]'
                             : 'bg-rose-50 text-rose-700 border border-rose-200'
                         }`}
                       >
@@ -216,9 +216,9 @@ export const UsersView: React.FC<UsersViewProps> = ({
 
                     {/* Posts Count */}
                     <td className="py-3 px-4">
-                      <span className="font-bold text-[#5F8651]">{u.postsCount.published}</span>
+                      <span className="font-bold text-[#386646]">{u.postsCount.published}</span>
                       <span className="text-gray-400"> / </span>
-                      <span className="font-bold text-[#5F8651]">{u.postsCount.scheduled}</span>
+                      <span className="font-bold text-blue-600">{u.postsCount.scheduled}</span>
                       <span className="text-gray-400 text-[10px] block">({u.postsCount.total} total)</span>
                     </td>
 

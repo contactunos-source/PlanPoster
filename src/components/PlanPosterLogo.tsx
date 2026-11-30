@@ -117,14 +117,14 @@ export const PlanPosterLogo: React.FC<PlanPosterLogoProps> = ({
         <div className="flex items-center space-x-1.5">
           <span
             className={`font-bold tracking-tight ${textSizes[size]} ${
-              theme === 'dark' ? 'text-white' : 'text-[#2B3B25] dark:text-white'
-            } ${isInteractive ? 'group-hover:text-[#1D2919] dark:group-hover:text-gray-200 transition-colors' : ''}`}
+              theme === 'dark' ? 'text-white' : 'text-slate-700 dark:text-white'
+            } ${isInteractive ? 'group-hover:text-slate-900 dark:group-hover:text-gray-200 transition-colors' : ''}`}
           >
-            Plan <span className="text-[#5F8651]">Poster</span>
+            Plan <span className="text-[#54A673]">Poster</span>
           </span>
 
           {badge && (
-            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[#F4F6E8] text-[#46663A] border border-[#5F8651]/30 leading-none">
+            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[#CAE6D1]/65 text-[#1F3A28] border border-[#9CC7A8]/80 leading-none">
               {badge}
             </span>
           )}

@@ -438,7 +438,7 @@ export const YouTubeStudioComposer: React.FC<YouTubeStudioComposerProps> = ({
             </h4>
           </div>
           {hasVideo && (
-            <span className="text-[11px] font-semibold text-[#46663A] bg-[#F4F6E8] px-2.5 py-0.5 rounded-full border border-[#5F8651]/30 flex items-center space-x-1">
+            <span className="text-[11px] font-semibold text-[#1F3A28] bg-[#CAE6D1]/65 px-2.5 py-0.5 rounded-full border border-[#A4CEB0] flex items-center space-x-1">
               <Check className="w-3 h-3" />
               <span>Video Ready</span>
             </span>
@@ -603,7 +603,7 @@ export const YouTubeStudioComposer: React.FC<YouTubeStudioComposerProps> = ({
 
           {/* Active Thumbnail Badge */}
           {activeThumbnail && (
-            <div className="flex items-center space-x-1.5 bg-[#F4F6E8] text-[#46663A] px-3 py-1 rounded-full text-xs font-bold border border-[#5F8651]/30 self-start sm:self-auto">
+            <div className="flex items-center space-x-1.5 bg-[#CAE6D1]/65 text-[#1F3A28] px-3 py-1 rounded-full text-xs font-bold border border-[#A4CEB0] self-start sm:self-auto">
               <Check className="w-3.5 h-3.5" />
               <span>Custom Thumbnail Set</span>
             </div>
@@ -650,7 +650,7 @@ export const YouTubeStudioComposer: React.FC<YouTubeStudioComposerProps> = ({
                 : 'opacity-50 cursor-not-allowed bg-gray-50'
             }`}
           >
-            <div className="w-9 h-9 rounded-xl bg-[#F4F6E8] text-[#5F8651] group-hover:scale-110 flex items-center justify-center transition-transform shadow-2xs">
+            <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 group-hover:scale-110 flex items-center justify-center transition-transform shadow-2xs">
               {isExtractingFrames ? (
                 <RefreshCw className="w-4 h-4 animate-spin" />
               ) : (
@@ -911,7 +911,7 @@ export const YouTubeStudioComposer: React.FC<YouTubeStudioComposerProps> = ({
             type="button"
             onClick={handleAddTag}
             disabled={!tagInput.trim()}
-            className="px-4 py-2.5 rounded-xl bg-[#5F8651] hover:bg-[#4E7042] disabled:opacity-40 text-[#F4F6E8] text-xs font-bold transition-all cursor-pointer shadow-2xs"
+            className="px-4 py-2.5 rounded-xl bg-gray-900 hover:bg-gray-800 disabled:opacity-40 text-white text-xs font-bold transition-all cursor-pointer shadow-2xs"
           >
             Add Tag
           </button>

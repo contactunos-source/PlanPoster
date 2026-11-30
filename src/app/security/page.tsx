@@ -28,8 +28,8 @@ export default function SecurityPage() {
       <div className="space-y-12 text-sm text-gray-700 leading-relaxed max-w-4xl">
         {/* Top Highlight Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="p-4 rounded-2xl bg-[#F4F6E8] border border-[#5F8651]/30">
-            <div className="w-8 h-8 rounded-xl bg-[#5F8651] text-[#F4F6E8] flex items-center justify-center mb-2 shadow-xs">
+          <div className="p-4 rounded-2xl bg-[#CAE6D1]/60 border border-[#9CC7A8]/80">
+            <div className="w-8 h-8 rounded-xl bg-[#CAE6D1] text-[#182B1E] border border-[#9CC7A8] flex items-center justify-center mb-2 shadow-xs">
               <Lock className="w-4 h-4" />
             </div>
             <div className="font-bold text-gray-900 text-xs">AES-256 Encryption</div>
@@ -38,8 +38,8 @@ export default function SecurityPage() {
             </div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-[#F4F6E8] border border-[#5F8651]/25">
-            <div className="w-8 h-8 rounded-xl bg-[#5F8651] text-[#F4F6E8] flex items-center justify-center mb-2 shadow-xs">
+          <div className="p-4 rounded-2xl bg-blue-50/70 border border-blue-200/80">
+            <div className="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center mb-2 shadow-xs">
               <Database className="w-4 h-4" />
             </div>
             <div className="font-bold text-gray-900 text-xs">PostgreSQL RLS</div>
@@ -48,8 +48,8 @@ export default function SecurityPage() {
             </div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-[#F4F6E8] border border-[#5F8651]/25">
-            <div className="w-8 h-8 rounded-xl bg-[#5F8651] text-[#F4F6E8] flex items-center justify-center mb-2 shadow-xs">
+          <div className="p-4 rounded-2xl bg-purple-50/70 border border-purple-200/80">
+            <div className="w-8 h-8 rounded-xl bg-purple-600 text-white flex items-center justify-center mb-2 shadow-xs">
               <ShieldCheck className="w-4 h-4" />
             </div>
             <div className="font-bold text-gray-900 text-xs">TLS 1.3 in Transit</div>
@@ -62,11 +62,11 @@ export default function SecurityPage() {
         {/* 1. Architecture */}
         <section id="architecture" className="space-y-4">
           <div className="flex items-center space-x-2 text-gray-900">
-            <span className="font-mono text-xs font-bold text-[#5F8651]">01</span>
+            <span className="font-mono text-xs font-bold text-[#386646]">01</span>
             <h2 className="text-xl font-bold">Cloud Infrastructure &amp; Edge Delivery</h2>
           </div>
 
-          <div className="p-4 rounded-2xl bg-[#F4F6E8] border border-[#5F8651]/25 text-xs text-[#46663A]">
+          <div className="p-4 rounded-2xl bg-[#CAE6D1]/55 border border-[#9CC7A8]/70 text-xs text-[#182B1E]">
             <strong className="block font-bold mb-1">Summary in Plain English:</strong>
             Plan Poster runs on globally distributed, SOC-2 compliant serverless cloud networks provided by Vercel and Supabase. There are no single points of failure.
           </div>
@@ -84,11 +84,11 @@ export default function SecurityPage() {
         {/* 2. Multi-Tenant Isolation */}
         <section id="isolation" className="space-y-4">
           <div className="flex items-center space-x-2 text-gray-900">
-            <span className="font-mono text-xs font-bold text-[#5F8651]">02</span>
+            <span className="font-mono text-xs font-bold text-[#386646]">02</span>
             <h2 className="text-xl font-bold">Multi-Tenant Row-Level Security (RLS)</h2>
           </div>
 
-          <div className="p-4 rounded-2xl bg-[#F4F6E8] border border-[#5F8651]/25 text-xs text-[#46663A]">
+          <div className="p-4 rounded-2xl bg-[#CAE6D1]/55 border border-[#9CC7A8]/70 text-xs text-[#182B1E]">
             <strong className="block font-bold mb-1">Summary in Plain English:</strong>
             Even though many agencies and creators use Plan Poster, your database records are mathematically locked to your workspace. No other user can ever view or query your channels or posts.
           </div>
@@ -110,11 +110,11 @@ export default function SecurityPage() {
         {/* 3. Token Hygiene */}
         <section id="tokens" className="space-y-4">
           <div className="flex items-center space-x-2 text-gray-900">
-            <span className="font-mono text-xs font-bold text-[#5F8651]">03</span>
+            <span className="font-mono text-xs font-bold text-[#386646]">03</span>
             <h2 className="text-xl font-bold">OAuth 2.0 Credential Hygiene &amp; Token Shielding</h2>
           </div>
 
-          <div className="p-4 rounded-2xl bg-[#F4F6E8] border border-[#5F8651]/25 text-xs text-[#46663A]">
+          <div className="p-4 rounded-2xl bg-[#CAE6D1]/55 border border-[#9CC7A8]/70 text-xs text-[#182B1E]">
             <strong className="block font-bold mb-1">Summary in Plain English:</strong>
             We never store your social media passwords. We use official OAuth 2.0 tokens that are encrypted and stored server-side. They are never sent to the browser.
           </div>
@@ -133,7 +133,7 @@ export default function SecurityPage() {
         {/* 4. Authentication Security */}
         <section id="auth" className="space-y-4">
           <div className="flex items-center space-x-2 text-gray-900">
-            <span className="font-mono text-xs font-bold text-[#5F8651]">04</span>
+            <span className="font-mono text-xs font-bold text-[#386646]">04</span>
             <h2 className="text-xl font-bold">Authentication &amp; Session Defense</h2>
           </div>
 
@@ -150,7 +150,7 @@ export default function SecurityPage() {
         {/* 5. Backups & Disaster Recovery */}
         <section id="backups" className="space-y-4">
           <div className="flex items-center space-x-2 text-gray-900">
-            <span className="font-mono text-xs font-bold text-[#5F8651]">05</span>
+            <span className="font-mono text-xs font-bold text-[#386646]">05</span>
             <h2 className="text-xl font-bold">Backups &amp; Business Continuity</h2>
           </div>
           <p className="text-xs text-gray-600 leading-relaxed">
@@ -161,7 +161,7 @@ export default function SecurityPage() {
         {/* 6. Vulnerability Disclosure */}
         <section id="responsible-disclosure" className="space-y-4">
           <div className="flex items-center space-x-2 text-gray-900">
-            <span className="font-mono text-xs font-bold text-[#5F8651]">06</span>
+            <span className="font-mono text-xs font-bold text-[#386646]">06</span>
             <h2 className="text-xl font-bold">Responsible Vulnerability Disclosure</h2>
           </div>
 
@@ -174,7 +174,7 @@ export default function SecurityPage() {
             If you believe you have discovered a security vulnerability in Plan Poster:
           </p>
           <ul className="list-disc pl-5 space-y-1 text-xs text-gray-600">
-            <li>Email details to <a href="mailto:planposter.team@gmail.com" className="text-[#5F8651] underline font-semibold">planposter.team@gmail.com</a>.</li>
+            <li>Email details to <a href="mailto:planposter.team@gmail.com" className="text-blue-600 underline font-semibold">planposter.team@gmail.com</a>.</li>
             <li>Do not publicly disclose, alter, or access data belonging to other users.</li>
             <li>Provide reproduction steps and proof-of-concept payloads.</li>
             <li>Our engineering team will acknowledge reports within 24 hours and provide continuous remediation status.</li>

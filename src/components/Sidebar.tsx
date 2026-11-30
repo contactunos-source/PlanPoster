@@ -168,7 +168,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-72 sm:w-80 lg:w-64 bg-gradient-to-b from-white/95 via-[#F4F6E8]/85 to-[#ECEFD9]/90 backdrop-blur-2xl backdrop-saturate-150 border-r border-white/90 lg:border lg:border-[#5F8651]/15 lg:ring-1 lg:ring-[#5F8651]/[0.06] lg:my-2.5 lg:ml-2.5 lg:h-[calc(100vh-1.25rem)] lg:rounded-3xl shadow-[0_10px_36px_rgba(95,134,81,0.12),0_2px_12px_rgba(15,23,42,0.04)] flex flex-col h-screen select-none shrink-0 font-sans transition-transform duration-300 ease-in-out lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 w-72 sm:w-80 lg:w-64 bg-gradient-to-b from-white/90 via-white/80 to-[#f3f5fb]/85 backdrop-blur-2xl backdrop-saturate-150 border-r border-white/90 lg:border lg:border-white/95 lg:ring-1 lg:ring-slate-900/[0.05] lg:my-2.5 lg:ml-2.5 lg:h-[calc(100vh-1.25rem)] lg:rounded-3xl shadow-[0_10px_36px_rgba(79,91,246,0.10),0_2px_12px_rgba(15,23,42,0.04)] flex flex-col h-screen select-none shrink-0 font-sans transition-transform duration-300 ease-in-out lg:static lg:translate-x-0 ${
           isMobileOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full lg:translate-x-0'
         }`}
       >
@@ -204,8 +204,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onClick={() => handleTabClick('new-post')}
                 className={`w-full flex items-center space-x-2.5 px-3 py-2 rounded-full text-xs font-medium transition-all cursor-pointer ${
                   activeTab === 'new-post' || activeTab === 'create-composer'
-                    ? 'bg-[#5F8651] text-[#F4F6E8] font-semibold shadow-[0_6px_16px_rgba(95,134,81,0.28)]'
-                    : 'text-gray-700 hover:bg-[#F4F6E8] hover:text-[#3D5A33] hover:shadow-[0_2px_8px_rgba(95,134,81,0.08)]'
+                    ? 'bg-[#4F5BF6] text-white font-semibold shadow-[0_6px_16px_rgba(79,91,246,0.28)]'
+                    : 'text-gray-700 hover:bg-white/80 hover:text-gray-950 hover:shadow-[0_2px_8px_rgba(15,23,42,0.04)]'
                 }`}
               >
                 <FileText className="w-4 h-4 shrink-0" />
@@ -224,8 +224,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onClick={() => handleTabClick('posts-all')}
                 className={`w-full flex items-center space-x-2.5 px-3 py-2 rounded-full text-xs font-medium transition-all cursor-pointer ${
                   activeTab.startsWith('posts-')
-                    ? 'bg-[#5F8651] text-[#F4F6E8] font-semibold shadow-[0_6px_16px_rgba(95,134,81,0.28)]'
-                    : 'text-gray-700 hover:bg-[#F4F6E8] hover:text-[#3D5A33] hover:shadow-[0_2px_8px_rgba(95,134,81,0.08)]'
+                    ? 'bg-[#4F5BF6] text-white font-semibold shadow-[0_6px_16px_rgba(79,91,246,0.28)]'
+                    : 'text-gray-700 hover:bg-white/80 hover:text-gray-950 hover:shadow-[0_2px_8px_rgba(15,23,42,0.04)]'
                 }`}
               >
                 <Grid className="w-4 h-4 shrink-0" />
@@ -235,8 +235,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onClick={() => handleTabClick('calendar')}
                 className={`w-full flex items-center space-x-2.5 px-3 py-2 rounded-full text-xs font-medium transition-all cursor-pointer ${
                   activeTab === 'calendar'
-                    ? 'bg-[#5F8651] text-[#F4F6E8] font-semibold shadow-[0_6px_16px_rgba(95,134,81,0.28)]'
-                    : 'text-gray-700 hover:bg-[#F4F6E8] hover:text-[#3D5A33] hover:shadow-[0_2px_8px_rgba(95,134,81,0.08)]'
+                    ? 'bg-[#4F5BF6] text-white font-semibold shadow-[0_6px_16px_rgba(79,91,246,0.28)]'
+                    : 'text-gray-700 hover:bg-white/80 hover:text-gray-950 hover:shadow-[0_2px_8px_rgba(15,23,42,0.04)]'
                 }`}
               >
                 <Calendar className="w-4 h-4 shrink-0" />
@@ -255,8 +255,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
               }}
               className={`w-full flex items-center justify-between px-3 py-2 rounded-full text-xs font-medium transition-all cursor-pointer ${
                 activeTab === 'insights'
-                  ? 'bg-[#5F8651] text-[#F4F6E8] font-semibold shadow-[0_6px_16px_rgba(95,134,81,0.28)]'
-                  : 'text-gray-700 hover:bg-[#F4F6E8] hover:text-[#3D5A33] hover:shadow-[0_2px_8px_rgba(95,134,81,0.08)]'
+                  ? 'bg-[#4F5BF6] text-white font-semibold shadow-[0_6px_16px_rgba(79,91,246,0.28)]'
+                  : 'text-gray-700 hover:bg-white/80 hover:text-gray-950 hover:shadow-[0_2px_8px_rgba(15,23,42,0.04)]'
               }`}
             >
               <span className="flex items-center space-x-2.5">
@@ -266,7 +266,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               {connectedAccounts.length > 0 && (
                 <ChevronDown
                   className={`w-3.5 h-3.5 shrink-0 transition-transform duration-200 ${
-                    activeTab === 'insights' ? 'text-[#F4F6E8]/90' : 'text-gray-400'
+                    activeTab === 'insights' ? 'text-white/90' : 'text-gray-400'
                   }`}
                 />
               )}
@@ -277,7 +277,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 {/* Vertical tree guide line matching frosted sidebar design */}
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute left-0 top-1.5 bottom-1.5 w-[1.5px] rounded-full bg-[#5F8651]/30"
+                  className="pointer-events-none absolute left-0 top-1.5 bottom-1.5 w-[1.5px] rounded-full bg-gray-300/90"
                 />
                 {/* List of Connected Social Accounts */}
                 {connectedAccounts.map((acc) => {
@@ -291,8 +291,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       }}
                       className={`w-full flex items-center space-x-2.5 px-3 py-1.5 rounded-full text-xs font-medium transition-all truncate cursor-pointer ${
                         isSelected
-                          ? 'bg-white text-[#2F4727] font-semibold shadow-[0_2px_10px_rgba(95,134,81,0.12)] ring-1 ring-[#5F8651]/25'
-                          : 'text-gray-600 hover:bg-[#F4F6E8]/80 hover:text-[#3D5A33]'
+                          ? 'bg-white/95 text-gray-950 font-semibold shadow-[0_2px_10px_rgba(15,23,42,0.06)] ring-1 ring-black/[0.04]'
+                          : 'text-gray-600 hover:bg-white/70 hover:text-gray-950'
                       }`}
                       title={acc.displayName || acc.username}
                     >
@@ -317,8 +317,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onClick={() => handleTabClick('connections')}
                 className={`w-full flex items-center space-x-2.5 px-3 py-2 rounded-full text-xs font-medium transition-all cursor-pointer ${
                   activeTab === 'connections'
-                    ? 'bg-[#5F8651] text-[#F4F6E8] font-semibold shadow-[0_6px_16px_rgba(95,134,81,0.28)]'
-                    : 'text-gray-700 hover:bg-[#F4F6E8] hover:text-[#3D5A33] hover:shadow-[0_2px_8px_rgba(95,134,81,0.08)]'
+                    ? 'bg-[#4F5BF6] text-white font-semibold shadow-[0_6px_16px_rgba(79,91,246,0.28)]'
+                    : 'text-gray-700 hover:bg-white/80 hover:text-gray-950 hover:shadow-[0_2px_8px_rgba(15,23,42,0.04)]'
                 }`}
               >
                 <Link2 className="w-4 h-4 shrink-0" />
@@ -328,8 +328,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onClick={() => handleTabClick('analytics')}
                 className={`w-full flex items-center space-x-2.5 px-3 py-2 rounded-full text-xs font-medium transition-all cursor-pointer ${
                   activeTab === 'analytics'
-                    ? 'bg-[#5F8651] text-[#F4F6E8] font-semibold shadow-[0_6px_16px_rgba(95,134,81,0.28)]'
-                    : 'text-gray-700 hover:bg-[#F4F6E8] hover:text-[#3D5A33] hover:shadow-[0_2px_8px_rgba(95,134,81,0.08)]'
+                    ? 'bg-[#4F5BF6] text-white font-semibold shadow-[0_6px_16px_rgba(79,91,246,0.28)]'
+                    : 'text-gray-700 hover:bg-white/80 hover:text-gray-950 hover:shadow-[0_2px_8px_rgba(15,23,42,0.04)]'
                 }`}
               >
                 <BarChart3 className="w-4 h-4 shrink-0" />
@@ -339,8 +339,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onClick={() => handleTabClick('settings')}
                 className={`w-full flex items-center space-x-2.5 px-3 py-2 rounded-full text-xs font-medium transition-all cursor-pointer ${
                   activeTab === 'settings'
-                    ? 'bg-[#5F8651] text-[#F4F6E8] font-semibold shadow-[0_6px_16px_rgba(95,134,81,0.28)]'
-                    : 'text-gray-700 hover:bg-[#F4F6E8] hover:text-[#3D5A33] hover:shadow-[0_2px_8px_rgba(95,134,81,0.08)]'
+                    ? 'bg-[#4F5BF6] text-white font-semibold shadow-[0_6px_16px_rgba(79,91,246,0.28)]'
+                    : 'text-gray-700 hover:bg-white/80 hover:text-gray-950 hover:shadow-[0_2px_8px_rgba(15,23,42,0.04)]'
                 }`}
               >
                 <Settings className="w-4 h-4 shrink-0" />
@@ -364,7 +364,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   name={profileData.fullName || displayName}
                   avatarUrl={profileData.avatarUrl || avatarUrl}
                   size="md"
-                  className="ring-2 ring-[#5F8651]/25 shrink-0"
+                  className="ring-2 ring-[#CAE6D1]/60 shrink-0"
                 />
                 <div className="min-w-0 flex-1">
                   <div className="text-xs font-bold text-gray-900 truncate">
@@ -383,7 +383,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   {profileData.organizationName || 'My organization'}
                 </div>
                 <div className="text-xs text-gray-500 mt-1.5 flex items-center space-x-1.5 font-medium">
-                  <span className="text-[#46663A] font-semibold bg-[#F4F6E8] px-2 py-0.5 rounded-full border border-[#5F8651]/25 text-[11px]">
+                  <span className="text-[#1F3A28] font-semibold bg-[#CAE6D1]/65 px-2 py-0.5 rounded-full border border-[#9CC7A8]/70 text-[11px]">
                     {profileData.planName}
                   </span>
                   <span>·</span>
@@ -397,7 +397,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <button
                 type="button"
                 onClick={handleOpenUpgrade}
-                className="w-full mt-3 py-2.5 px-3.5 rounded-xl bg-[#5F8651] hover:bg-[#4E7042] active:bg-[#405E36] text-[#F4F6E8] text-xs font-semibold flex items-center justify-center shadow-xs transition-all cursor-pointer group"
+                className="w-full mt-3 py-2.5 px-3.5 rounded-xl bg-gray-900 hover:bg-black active:bg-gray-800 text-white text-xs font-semibold flex items-center justify-center shadow-xs transition-all cursor-pointer group"
               >
                 <span>Upgrade Plan</span>
               </button>
@@ -450,20 +450,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 name={profileData.fullName || displayName}
                 avatarUrl={profileData.avatarUrl || avatarUrl}
                 size="md"
-                className="ring-1 ring-[#5F8651]/25"
+                className="ring-1 ring-[#CAE6D1]/60"
               />
               <div className="min-w-0">
                 <div className="text-xs font-semibold text-gray-800 leading-tight truncate">
                   {profileData.fullName || displayName}
                 </div>
-                <div className="text-[10px] text-[#5F8651] font-medium truncate">
+                <div className="text-[10px] text-[#386646] font-medium truncate">
                   {profileData.email || displaySub}
                 </div>
               </div>
             </div>
             <ChevronDown
               className={`w-3.5 h-3.5 text-gray-400 shrink-0 ml-1 transition-transform duration-200 ${
-                isProfileMenuOpen ? 'rotate-180 text-[#5F8651]' : ''
+                isProfileMenuOpen ? 'rotate-180 text-[#386646]' : ''
               }`}
             />
           </div>

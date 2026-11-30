@@ -201,13 +201,13 @@ export const ConnectedAccountsView: React.FC<ConnectedAccountsViewProps> = ({
         <div className="bg-white p-3.5 rounded-2xl border border-gray-200/90 shadow-2xs">
           <div className="text-[10px] font-bold uppercase tracking-wider text-gray-400">Token Health</div>
           <div className="flex items-baseline space-x-1 mt-1">
-            <span className="text-xl font-black text-[#5F8651]">{metrics.valid}</span>
+            <span className="text-xl font-black text-[#386646]">{metrics.valid}</span>
             <span className="text-xs text-gray-400">/</span>
             <span className={`text-xs font-bold ${metrics.issues > 0 ? 'text-rose-600' : 'text-gray-400'}`}>
               {metrics.issues} err
             </span>
           </div>
-          <div className="text-[10px] text-[#5F8651] mt-0.5 font-medium">Valid OAuth sessions</div>
+          <div className="text-[10px] text-[#386646] mt-0.5 font-medium">Valid OAuth sessions</div>
         </div>
       </div>
 
@@ -280,12 +280,12 @@ export const ConnectedAccountsView: React.FC<ConnectedAccountsViewProps> = ({
 
       {/* Selected Customer Filter Banner */}
       {selectedCustomer !== 'all' && (
-        <div className="bg-[#F4F6E8] border border-[#5F8651]/30 rounded-2xl p-3.5 flex items-center justify-between text-xs">
+        <div className="bg-[#CAE6D1]/65 border border-[#9CC7A8]/90 rounded-2xl p-3.5 flex items-center justify-between text-xs">
           <div className="flex items-center space-x-2.5">
-            <User className="w-4 h-4 text-[#46663A]" />
-            <span className="text-[#46663A] font-medium">
+            <User className="w-4 h-4 text-[#1F3A28]" />
+            <span className="text-[#182B1E] font-medium">
               Filtering accounts for customer:{' '}
-              <strong className="font-mono text-[#46663A] font-bold">{selectedCustomer}</strong> (
+              <strong className="font-mono text-[#182B1E] font-bold">{selectedCustomer}</strong> (
               {displayedAccounts.length} accounts found)
             </span>
           </div>
@@ -295,7 +295,7 @@ export const ConnectedAccountsView: React.FC<ConnectedAccountsViewProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenUserProfile(selectedCustomer)}
-                className="px-3 py-1.5 rounded-xl bg-[#5F8651] hover:bg-[#4E7042] text-[#F4F6E8] font-bold text-xs inline-flex items-center space-x-1 transition-colors cursor-pointer shadow-xs"
+                className="px-3 py-1.5 rounded-xl bg-[#CAE6D1] hover:bg-[#B5D9BF] text-[#182B1E] border border-[#9CC7A8] font-bold text-xs inline-flex items-center space-x-1 transition-colors cursor-pointer shadow-xs"
               >
                 <span>View Full Customer Profile</span>
                 <ChevronRight className="w-3.5 h-3.5" />
@@ -304,7 +304,7 @@ export const ConnectedAccountsView: React.FC<ConnectedAccountsViewProps> = ({
             <button
               type="button"
               onClick={() => setSelectedCustomer('all')}
-              className="px-2.5 py-1.5 rounded-xl text-gray-600 hover:bg-[#F4F6E8] text-xs font-semibold cursor-pointer"
+              className="px-2.5 py-1.5 rounded-xl text-gray-600 hover:bg-[#CAE6D1] text-xs font-semibold cursor-pointer"
             >
               Reset
             </button>
@@ -388,7 +388,7 @@ export const ConnectedAccountsView: React.FC<ConnectedAccountsViewProps> = ({
                           <button
                             type="button"
                             onClick={() => onOpenUserProfile(acc.ownerEmail || acc.userId || '')}
-                            className="text-gray-400 hover:text-[#46663A] p-1 rounded-md hover:bg-gray-100 transition-colors cursor-pointer"
+                            className="text-gray-400 hover:text-[#182B1E] p-1 rounded-md hover:bg-gray-100 transition-colors cursor-pointer"
                             title="View Customer Profile"
                           >
                             <ExternalLink className="w-3 h-3" />
@@ -405,7 +405,7 @@ export const ConnectedAccountsView: React.FC<ConnectedAccountsViewProps> = ({
                       <span
                         className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
                           acc.status === 'connected'
-                            ? 'bg-[#F4F6E8] text-[#46663A] border border-[#5F8651]/30'
+                            ? 'bg-[#CAE6D1]/65 text-[#1F3A28] border border-[#A4CEB0]'
                             : 'bg-rose-50 text-rose-700 border border-rose-200'
                         }`}
                       >

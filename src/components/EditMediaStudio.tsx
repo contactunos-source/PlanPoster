@@ -129,8 +129,8 @@ const RatioWireframeIcon: React.FC<{ id: AspectRatioOption; isSelected: boolean 
   id,
   isSelected,
 }) => {
-  const stroke = isSelected ? '#5F8651' : '#6b7280';
-  const fill = isSelected ? '#F4F6E8' : '#f9fafb';
+  const stroke = isSelected ? '#386646' : '#6b7280';
+  const fill = isSelected ? '#CAE6D1' : '#f9fafb';
 
   switch (id) {
     case 'freeform':
@@ -718,13 +718,13 @@ export const EditMediaStudio: React.FC<EditMediaStudioProps> = ({
       {/* 1. TOP HEADER */}
       <header className="h-16 px-6 border-b border-gray-200/90 flex items-center justify-between shrink-0 bg-white shadow-2xs z-30">
         <div className="flex items-center space-x-3">
-          <div className="w-9 h-9 rounded-xl bg-[#F4F6E8] border border-[#5F8651]/30 flex items-center justify-center text-[#46663A] shadow-2xs">
+          <div className="w-9 h-9 rounded-xl bg-[#CAE6D1]/65 border border-[#9CC7A8]/80 flex items-center justify-center text-[#1F3A28] shadow-2xs">
             <Pencil className="w-4 h-4" />
           </div>
           <div>
             <div className="flex items-center space-x-2">
               <h1 className="text-base font-extrabold text-gray-900 tracking-tight">Edit Media</h1>
-              <span className="text-[10px] font-bold text-[#F4F6E8] bg-[#5F8651]/65 border border-[#5F8651]/30 px-2 py-0.5 rounded-full">
+              <span className="text-[10px] font-bold text-[#182B1E] bg-[#CAE6D1]/65 border border-[#9CC7A8]/80 px-2 py-0.5 rounded-full">
                 Instant Studio
               </span>
             </div>
@@ -965,7 +965,7 @@ export const EditMediaStudio: React.FC<EditMediaStudioProps> = ({
                         onClick={() => setActiveIndex(idx)}
                         className={`relative w-14 h-14 rounded-xl overflow-hidden shrink-0 transition-all cursor-grab active:cursor-grabbing select-none ${
                           isCur
-                            ? 'ring-2 ring-[#5F8651] ring-offset-2 border-2 border-[#5F8651] scale-105 shadow-md'
+                            ? 'ring-2 ring-[#7AAE8A] ring-offset-2 border-2 border-[#6FA581] scale-105 shadow-md'
                             : 'border border-gray-200/90 opacity-70 hover:opacity-100 hover:scale-102'
                         } ${isDragOver ? 'ring-2 ring-amber-500 ring-offset-1 scale-110 bg-amber-50' : ''} ${
                           isBeingDragged ? 'opacity-35 scale-95' : ''
@@ -981,7 +981,7 @@ export const EditMediaStudio: React.FC<EditMediaStudioProps> = ({
                           {idx + 1}
                         </span>
                         {hasEdits && (
-                          <div className="absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-[#5F8651] ring-1.5 ring-white pointer-events-none" />
+                          <div className="absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-[#5A916B] ring-1.5 ring-white pointer-events-none" />
                         )}
                       </button>
                     );
@@ -998,7 +998,7 @@ export const EditMediaStudio: React.FC<EditMediaStudioProps> = ({
             {/* Header: Edit tab indicator */}
             <div className="border-b border-gray-200/80 pb-3">
               <div className="flex items-center space-x-2">
-                <span className="text-xs font-bold text-[#46663A] uppercase tracking-wider bg-[#F4F6E8] border border-[#5F8651]/30 px-2.5 py-1 rounded-lg">
+                <span className="text-xs font-bold text-[#182B1E] uppercase tracking-wider bg-[#CAE6D1]/65 border border-[#9CC7A8]/80 px-2.5 py-1 rounded-lg">
                   Edit
                 </span>
                 <span className="text-xs text-gray-500 font-medium">Crop & Transform</span>
@@ -1025,7 +1025,7 @@ export const EditMediaStudio: React.FC<EditMediaStudioProps> = ({
                       onClick={() => handleSelectAspectRatio(opt.id)}
                       className={`w-full flex items-center justify-between p-2.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
                         isSelected
-                          ? 'border-[#5F8651] bg-[#F4F6E8] text-[#46663A] ring-1 ring-[#5F8651]/30 shadow-2xs'
+                          ? 'border-[#7AAE8A] bg-[#CAE6D1]/55 text-[#182B1E] ring-1 ring-[#CAE6D1]/70 shadow-2xs'
                           : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50/80 text-gray-700'
                       }`}
                     >
@@ -1040,7 +1040,7 @@ export const EditMediaStudio: React.FC<EditMediaStudioProps> = ({
                       </div>
 
                       {isSelected && (
-                        <div className="w-4 h-4 rounded-full bg-[#5F8651] text-[#F4F6E8] flex items-center justify-center shadow-xs">
+                        <div className="w-4 h-4 rounded-full bg-[#CAE6D1] text-[#182B1E] border border-[#9CC7A8] flex items-center justify-center shadow-xs">
                           <Check className="w-2.5 h-2.5 stroke-[3]" />
                         </div>
                       )}
@@ -1079,7 +1079,7 @@ export const EditMediaStudio: React.FC<EditMediaStudioProps> = ({
                   onClick={handleFlipHorizontal}
                   className={`py-2.5 px-2 rounded-xl border flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer shadow-2xs active:scale-95 ${
                     currentEdit.flipH
-                      ? 'border-[#5F8651] bg-[#F4F6E8] text-[#46663A] font-bold'
+                      ? 'border-[#7AAE8A] bg-[#CAE6D1]/65 text-[#182B1E] font-bold'
                       : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50 text-gray-700'
                   }`}
                   title="Flip Horizontally"
@@ -1092,7 +1092,7 @@ export const EditMediaStudio: React.FC<EditMediaStudioProps> = ({
                   onClick={handleFlipVertical}
                   className={`py-2.5 px-2 rounded-xl border flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer shadow-2xs active:scale-95 ${
                     currentEdit.flipV
-                      ? 'border-[#5F8651] bg-[#F4F6E8] text-[#46663A] font-bold'
+                      ? 'border-[#7AAE8A] bg-[#CAE6D1]/65 text-[#182B1E] font-bold'
                       : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50 text-gray-700'
                   }`}
                   title="Flip Vertically"
@@ -1109,7 +1109,7 @@ export const EditMediaStudio: React.FC<EditMediaStudioProps> = ({
                 <span className="text-xs font-bold text-gray-900 uppercase tracking-wider block">
                   Straighten
                 </span>
-                <span className="font-mono text-xs font-bold text-[#46663A]">
+                <span className="font-mono text-xs font-bold text-[#1F3A28]">
                   {currentEdit.straighten > 0 ? `+${currentEdit.straighten}°` : `${currentEdit.straighten}°`}
                 </span>
               </div>
@@ -1122,7 +1122,7 @@ export const EditMediaStudio: React.FC<EditMediaStudioProps> = ({
                   step="1"
                   value={currentEdit.straighten}
                   onChange={(e) => handleStraightenChange(parseInt(e.target.value, 10))}
-                  className="w-full accent-[#5F8651] cursor-pointer"
+                  className="w-full accent-[#386646] cursor-pointer"
                 />
                 <span className="text-[10px] text-gray-400 font-mono">+45°</span>
               </div>
@@ -1130,7 +1130,7 @@ export const EditMediaStudio: React.FC<EditMediaStudioProps> = ({
                 <button
                   type="button"
                   onClick={() => handleStraightenChange(0)}
-                  className="text-[10px] font-bold text-[#5F8651] hover:underline cursor-pointer block text-right w-full"
+                  className="text-[10px] font-bold text-[#386646] hover:underline cursor-pointer block text-right w-full"
                 >
                   Reset angle
                 </button>
@@ -1178,11 +1178,11 @@ export const EditMediaStudio: React.FC<EditMediaStudioProps> = ({
                 type="button"
                 disabled={isApplying}
                 onClick={handleApplyChanges}
-                className="px-5 py-2.5 rounded-xl bg-[#5F8651] hover:bg-[#4E7042] active:bg-[#405E36] text-[#F4F6E8] text-xs font-bold transition-all shadow-md flex items-center space-x-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed active:scale-95"
+                className="px-5 py-2.5 rounded-xl bg-[#CAE6D1] hover:bg-[#B5D9BF] active:bg-[#A0CAA9] text-[#182B1E] border border-[#9CC7A8] text-xs font-bold transition-all shadow-md flex items-center space-x-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed active:scale-95"
               >
                 {isApplying ? (
                   <>
-                    <Loader2 className="w-4 h-4 animate-spin text-[#46663A]" />
+                    <Loader2 className="w-4 h-4 animate-spin text-[#182B1E]" />
                     <span>Applying...</span>
                   </>
                 ) : (
@@ -1226,7 +1226,7 @@ export const EditMediaStudio: React.FC<EditMediaStudioProps> = ({
               <button
                 type="button"
                 onClick={() => setShowDiscardModal(false)}
-                className="px-4 py-2 rounded-xl text-xs font-bold text-[#F4F6E8] bg-[#5F8651] hover:bg-[#4E7042] transition-colors shadow-2xs cursor-pointer"
+                className="px-4 py-2 rounded-xl text-xs font-bold text-[#182B1E] bg-[#CAE6D1] hover:bg-[#B5D9BF] border border-[#9CC7A8] transition-colors shadow-2xs cursor-pointer"
               >
                 Keep Editing
               </button>

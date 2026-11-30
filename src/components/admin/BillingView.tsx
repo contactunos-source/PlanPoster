@@ -94,18 +94,18 @@ export const BillingView: React.FC<BillingViewProps> = ({
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white p-5 rounded-2xl border border-gray-200/90 shadow-xs space-y-2">
-          <div className="w-8 h-8 rounded-xl bg-[#F4F6E8] text-[#5F8651] flex items-center justify-center">
+          <div className="w-8 h-8 rounded-xl bg-[#CAE6D1]/65 text-[#386646] flex items-center justify-center">
             <DollarSign className="w-4 h-4" />
           </div>
           <span className="text-[11px] text-gray-500 block">Monthly Recurring Revenue</span>
           <div className="text-2xl font-black text-gray-900">₹{stats.mrr.toLocaleString()}</div>
-          <span className="text-[10px] text-[#5F8651] font-semibold block">
+          <span className="text-[10px] text-[#386646] font-semibold block">
             ₹{Math.round(stats.mrr * 12).toLocaleString()} Annual ARR
           </span>
         </div>
 
         <div className="bg-white p-5 rounded-2xl border border-gray-200/90 shadow-xs space-y-2">
-          <div className="w-8 h-8 rounded-xl bg-[#F4F6E8] text-[#5F8651] flex items-center justify-center">
+          <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
             <CreditCard className="w-4 h-4" />
           </div>
           <span className="text-[11px] text-gray-500 block">Active Subscriptions</span>
@@ -114,7 +114,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
         </div>
 
         <div className="bg-white p-5 rounded-2xl border border-gray-200/90 shadow-xs space-y-2">
-          <div className="w-8 h-8 rounded-xl bg-[#F4F6E8] text-[#4A6B3E] flex items-center justify-center">
+          <div className="w-8 h-8 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
             <TrendingUp className="w-4 h-4" />
           </div>
           <span className="text-[11px] text-gray-500 block">Total Lifetime Revenue</span>
@@ -132,7 +132,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
               ? `${Math.round((stats.successfulPayments / (stats.successfulPayments + stats.failedPayments)) * 100)}%`
               : '100%'}
           </div>
-          <span className="text-[10px] text-[#5F8651] font-semibold block">
+          <span className="text-[10px] text-[#386646] font-semibold block">
             {stats.successfulPayments} successful payments
           </span>
         </div>
@@ -144,12 +144,12 @@ export const BillingView: React.FC<BillingViewProps> = ({
         <div className="bg-white p-5 rounded-2xl border border-gray-200/90 shadow-xs space-y-3">
           <div className="flex items-center justify-between border-b border-gray-100 pb-2.5">
             <div className="flex items-center space-x-2">
-              <span className="text-xs font-black text-[#46663A] bg-[#F4F6E8] px-2 py-0.5 rounded-md border border-[#5F8651]/30 font-mono">
+              <span className="text-xs font-black text-blue-900 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200 font-mono">
                 Razorpay
               </span>
               <span className="text-xs font-bold text-gray-900">India &amp; Global Cards / UPI</span>
             </div>
-            <span className="px-2 py-0.5 rounded-full bg-[#F4F6E8] text-[#46663A] text-[10px] font-bold border border-[#5F8651]/30">
+            <span className="px-2 py-0.5 rounded-full bg-[#CAE6D1]/65 text-[#1F3A28] text-[10px] font-bold border border-[#A4CEB0]">
               Active Gateway
             </span>
           </div>
@@ -170,12 +170,12 @@ export const BillingView: React.FC<BillingViewProps> = ({
         <div className="bg-white p-5 rounded-2xl border border-gray-200/90 shadow-xs space-y-3">
           <div className="flex items-center justify-between border-b border-gray-100 pb-2.5">
             <div className="flex items-center space-x-2">
-              <span className="text-xs font-black text-[#46663A] bg-[#F4F6E8] px-2 py-0.5 rounded-md border border-[#5F8651]/30 font-mono">
+              <span className="text-xs font-black text-purple-900 bg-purple-50 px-2 py-0.5 rounded-md border border-purple-200 font-mono">
                 Stripe
               </span>
               <span className="text-xs font-bold text-gray-900">International Credit Cards</span>
             </div>
-            <span className="px-2 py-0.5 rounded-full bg-[#F4F6E8] text-[#46663A] text-[10px] font-bold border border-[#5F8651]/30">
+            <span className="px-2 py-0.5 rounded-full bg-[#CAE6D1]/65 text-[#1F3A28] text-[10px] font-bold border border-[#A4CEB0]">
               Active Gateway
             </span>
           </div>
@@ -200,7 +200,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
             <h2 className="text-sm font-bold text-gray-900">Official Plan Poster Plan Management</h2>
             <p className="text-[11px] text-gray-500">Live capacity limits, monthly pricing in INR, and active subscriber distribution.</p>
           </div>
-          <span className="text-xs font-semibold text-[#46663A] bg-[#F4F6E8] px-2.5 py-1 rounded-full border border-[#5F8651]/30">
+          <span className="text-xs font-semibold text-[#1F3A28] bg-[#CAE6D1]/65 px-2.5 py-1 rounded-full border border-[#A4CEB0]">
             5 Official Plans
           </span>
         </div>
@@ -226,16 +226,16 @@ export const BillingView: React.FC<BillingViewProps> = ({
                 key={plan.id}
                 className={`p-4 rounded-2xl border transition-all ${
                   isPro
-                    ? 'border-[#5F8651] bg-[#F4F6E8]/80 shadow-xs ring-1 ring-[#5F8651]/30'
+                    ? 'border-[#7AAE8A] bg-[#CAE6D1]/25 shadow-xs ring-1 ring-[#CAE6D1]/70'
                     : isGrowth
-                    ? 'border-[#5F8651] bg-[#F4F6E8]/70 shadow-xs ring-1 ring-[#5F8651]/25'
+                    ? 'border-blue-500 bg-blue-50/20 shadow-xs ring-1 ring-blue-500/30'
                     : 'border-gray-200 bg-white hover:border-gray-300'
                 }`}
               >
                 <div className="flex items-center justify-between mb-1.5">
                   <span className="text-xs font-black text-gray-900">{plan.name}</span>
                   <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full ${
-                    isPro ? 'bg-[#5F8651] text-[#F4F6E8]' : isGrowth ? 'bg-[#4A6B3E] text-[#F4F6E8]' : 'bg-[#F4F6E8] text-[#46663A]'
+                    isPro ? 'bg-[#CAE6D1] text-[#182B1E]' : isGrowth ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700'
                   }`}>
                     {plan.badge || (plan.id === 'free' ? 'Free Forever' : 'Plan')}
                   </span>
@@ -255,7 +255,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                     <div className="text-[10px] text-gray-400 line-through">
                       ₹{plan.normalAnnualPriceInr.toLocaleString('en-IN')}/yr normal
                     </div>
-                    <div className="text-[10px] font-bold text-[#5F8651]">
+                    <div className="text-[10px] font-bold text-[#386646]">
                       Save ₹{plan.yearlySavingsInr.toLocaleString('en-IN')}/yr
                     </div>
                   </div>
@@ -264,7 +264,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                 <div className="mt-2.5 pt-2 border-t border-gray-100 space-y-1 text-[11px] text-gray-600">
                   <div>Channels: <strong className="text-gray-900">{plan.channelsLimit} connected</strong></div>
                   <div>Posts: <strong className="text-gray-900">{plan.monthlyPostsLimit === -1 ? 'Unlimited' : '30 shared posts/mo'}</strong></div>
-                  <div className="pt-1 border-t border-gray-100 text-[#46663A] font-bold">
+                  <div className="pt-1 border-t border-gray-100 text-[#1F3A28] font-bold">
                     {activeSubs} active {activeSubs === 1 ? 'subscriber' : 'subscribers'}
                   </div>
                 </div>
@@ -281,7 +281,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
           onClick={() => setActiveTab('subscriptions')}
           className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
             activeTab === 'subscriptions'
-              ? 'bg-[#5F8651] text-[#F4F6E8] shadow-2xs'
+              ? 'bg-gray-900 text-white shadow-2xs'
               : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
           }`}
         >
@@ -292,7 +292,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
           onClick={() => setActiveTab('transactions')}
           className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
             activeTab === 'transactions'
-              ? 'bg-[#5F8651] text-[#F4F6E8] shadow-2xs'
+              ? 'bg-gray-900 text-white shadow-2xs'
               : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
           }`}
         >
@@ -336,7 +336,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                       </td>
                       <td className="py-3 px-4 capitalize text-gray-600">{sub.billing_interval}</td>
                       <td className="py-3 px-4">
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#F4F6E8] text-[#46663A] border border-[#5F8651]/30">
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#CAE6D1]/65 text-[#1F3A28] border border-[#A4CEB0]">
                           {sub.status}
                         </span>
                       </td>
@@ -384,7 +384,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                         {txn.currency === 'INR' || !txn.currency ? '₹' : '$'}{txn.amount} {txn.currency || 'INR'}
                       </td>
                       <td className="py-3 px-4">
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#F4F6E8] text-[#46663A] border border-[#5F8651]/30">
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#CAE6D1]/65 text-[#1F3A28] border border-[#A4CEB0]">
                           {txn.status}
                         </span>
                       </td>

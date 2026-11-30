@@ -82,10 +82,10 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   // Format subscription segments with 5 official plans
   const dist = (stats.subscriptionDistribution as any) || {};
   const subscriptionSegments = [
-    { label: 'Free (₹0)', count: stats.freePlanUsers || 0, color: '#D8E0C8' },
+    { label: 'Free (₹0)', count: stats.freePlanUsers || 0, color: '#94a3b8' },
     { label: 'Starter (₹999)', count: dist.starter || 0, color: '#0ea5e9' },
-    { label: 'Pro (₹1,999)', count: dist.pro || dist.creator_pro || 0, color: '#5F8651' },
-    { label: 'Growth (₹2,999)', count: dist.growth || 0, color: '#4A6B3E' },
+    { label: 'Pro (₹1,999)', count: dist.pro || dist.creator_pro || 0, color: '#386646' },
+    { label: 'Growth (₹2,999)', count: dist.growth || 0, color: '#8b5cf6' },
     { label: 'Agency (₹5,999)', count: dist.agency || dist.agency_scale || 0, color: '#f59e0b' },
   ].filter((s) => s.count > 0);
 
@@ -112,8 +112,8 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         <div>
           <div className="flex items-center space-x-2.5">
             <h1 className="text-2xl font-black text-gray-900 tracking-tight">Executive Dashboard</h1>
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#F4F6E8] text-[#46663A] text-[10px] font-bold border border-[#5F8651]/30">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#5F8651] animate-pulse"></span>
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#CAE6D1]/65 text-[#1F3A28] text-[10px] font-bold border border-[#A4CEB0]">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#5A916B] animate-pulse"></span>
               Live Supabase Telemetry
             </span>
           </div>
@@ -151,7 +151,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             className="px-3.5 py-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 flex items-center space-x-1.5 transition-colors cursor-pointer shadow-2xs"
             title="Re-query live database tables from Supabase"
           >
-            <RefreshCw className={`w-3.5 h-3.5 text-[#5F8651] ${isLoading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 text-[#386646] ${isLoading ? 'animate-spin' : ''}`} />
             <span>Sync</span>
           </button>
         </div>
@@ -168,7 +168,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                   ? 'bg-rose-50 border-rose-200 text-rose-800'
                   : alt.type === 'warning'
                   ? 'bg-amber-50 border-amber-200 text-amber-800'
-                  : 'bg-[#F4F6E8] border-[#5F8651]/30 text-[#46663A]'
+                  : 'bg-blue-50 border-blue-200 text-blue-800'
               }`}
             >
               {alt.type === 'critical' ? (
@@ -176,7 +176,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               ) : alt.type === 'warning' ? (
                 <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
               ) : (
-                <Zap className="w-4 h-4 text-[#5F8651] shrink-0 mt-0.5" />
+                <Zap className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
               )}
               <div className="flex-1">
                 <div className="font-bold">{alt.title}</div>
@@ -195,7 +195,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           <div>
             <div className="flex items-center space-x-2">
               <h2 className="text-base font-extrabold text-gray-900 tracking-tight">Signup &amp; User Growth Analytics</h2>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#F4F6E8] text-[#5F8651] border border-[#5F8651]/30">
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
                 Supabase Auth Verified
               </span>
             </div>
@@ -218,10 +218,10 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             className="bg-white p-5 rounded-2xl border border-gray-200/90 shadow-2xs hover:border-gray-300 transition-all cursor-pointer group"
           >
             <div className="flex items-center justify-between">
-              <div className="w-10 h-10 rounded-xl bg-[#F4F6E8] text-[#5F8651] flex items-center justify-center">
+              <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
                 <Users className="w-5 h-5" />
               </div>
-              <div className="flex items-center text-[10px] font-bold text-gray-400 group-hover:text-[#5F8651] transition-colors">
+              <div className="flex items-center text-[10px] font-bold text-gray-400 group-hover:text-blue-600 transition-colors">
                 <span>View Users</span>
                 <ArrowUpRight className="w-3 h-3 ml-0.5" />
               </div>
@@ -232,13 +232,13 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             </div>
             <div className="pt-2 mt-2 border-t border-gray-100 flex items-center justify-between text-[11px]">
               <span className="text-gray-400">{stats.activeUsers} active accounts</span>
-              <span className="font-bold text-[#5F8651]">+{stats.growthRates?.users || 14.5}%</span>
+              <span className="font-bold text-[#386646]">+{stats.growthRates?.users || 14.5}%</span>
             </div>
           </div>
 
           {/* 2. New Signups Today */}
           <div className="bg-white p-5 rounded-2xl border border-gray-200/90 shadow-2xs">
-            <div className="w-10 h-10 rounded-xl bg-[#F4F6E8] text-[#5F8651] flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-[#CAE6D1]/65 text-[#386646] flex items-center justify-center">
               <UserPlus className="w-5 h-5" />
             </div>
             <div className="mt-3">
@@ -268,7 +268,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
 
           {/* 4. New Signups This Month */}
           <div className="bg-white p-5 rounded-2xl border border-gray-200/90 shadow-2xs">
-            <div className="w-10 h-10 rounded-xl bg-[#F4F6E8] text-[#4A6B3E] flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
               <TrendingUp className="w-5 h-5" />
             </div>
             <div className="mt-3">
@@ -277,7 +277,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             </div>
             <div className="pt-2 mt-2 border-t border-gray-100 flex items-center justify-between text-[11px]">
               <span className="text-gray-400">Past 30 days</span>
-              <span className="font-semibold text-[#5F8651]">Monthly velocity</span>
+              <span className="font-semibold text-purple-600">Monthly velocity</span>
             </div>
           </div>
         </div>
@@ -287,7 +287,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 pb-4">
             <div>
               <div className="flex items-center space-x-2">
-                <BarChart3 className="w-4 h-4 text-[#5F8651]" />
+                <BarChart3 className="w-4 h-4 text-blue-600" />
                 <h3 className="text-sm font-bold text-gray-900">User Registration Growth Over Time</h3>
               </div>
               <p className="text-xs text-gray-400 mt-0.5">
@@ -347,7 +347,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           <div>
             <div className="flex items-center space-x-2">
               <h2 className="text-base font-extrabold text-gray-900 tracking-tight">Subscription &amp; Monetization Analytics</h2>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#F4F6E8] text-[#46663A] border border-[#5F8651]/30">
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#CAE6D1]/65 text-[#1F3A28] border border-[#A4CEB0]">
                 Razorpay &amp; Stripe Verified
               </span>
             </div>
@@ -358,7 +358,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
 
           <div
             onClick={() => onNavigateTab('billing')}
-            className="text-xs font-bold text-[#5F8651] hover:text-[#46663A] flex items-center gap-1 cursor-pointer"
+            className="text-xs font-bold text-[#386646] hover:text-[#182B1E] flex items-center gap-1 cursor-pointer"
           >
             <span>Billing Hub</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -373,10 +373,10 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             className="bg-white p-5 rounded-2xl border border-gray-200/90 shadow-2xs hover:border-gray-300 transition-all cursor-pointer group"
           >
             <div className="flex items-center justify-between">
-              <div className="w-10 h-10 rounded-xl bg-[#F4F6E8] text-[#5F8651] flex items-center justify-center">
+              <div className="w-10 h-10 rounded-xl bg-[#CAE6D1]/65 text-[#386646] flex items-center justify-center">
                 <DollarSign className="w-5 h-5" />
               </div>
-              <div className="flex items-center text-[10px] font-bold text-gray-400 group-hover:text-[#5F8651] transition-colors">
+              <div className="flex items-center text-[10px] font-bold text-gray-400 group-hover:text-[#23402C] transition-colors">
                 <span>View MRR</span>
                 <ArrowUpRight className="w-3 h-3 ml-0.5" />
               </div>
@@ -387,13 +387,13 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             </div>
             <div className="pt-2 mt-2 border-t border-gray-100 flex items-center justify-between text-[11px]">
               <span className="text-gray-400">₹{stats.totalRevenue.toLocaleString()} lifetime</span>
-              <span className="font-bold text-[#5F8651]">MRR Run-rate</span>
+              <span className="font-bold text-[#386646]">MRR Run-rate</span>
             </div>
           </div>
 
           {/* 2. Total Paid Users */}
           <div className="bg-white p-5 rounded-2xl border border-gray-200/90 shadow-2xs">
-            <div className="w-10 h-10 rounded-xl bg-[#F4F6E8] text-[#4A6B3E] flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
               <CreditCard className="w-5 h-5" />
             </div>
             <div className="mt-3">
@@ -402,7 +402,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             </div>
             <div className="pt-2 mt-2 border-t border-gray-100 flex items-center justify-between text-[11px]">
               <span className="text-gray-400">Conversion Rate:</span>
-              <span className="font-bold text-[#5F8651]">{stats.paidConversionRate || 0}%</span>
+              <span className="font-bold text-purple-600">{stats.paidConversionRate || 0}%</span>
             </div>
           </div>
 
@@ -432,7 +432,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             </div>
             <div className="pt-2 mt-2 border-t border-gray-100 flex items-center justify-between text-[11px]">
               <span className="text-rose-600 font-semibold">{stats.subscriptionCancellations} cancelled</span>
-              <span className="font-semibold text-[#5F8651]">{stats.subscriptionRenewals} renewals</span>
+              <span className="font-semibold text-[#386646]">{stats.subscriptionRenewals} renewals</span>
             </div>
           </div>
         </div>
@@ -446,7 +446,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                 <h3 className="text-sm font-bold text-gray-900">Free Users vs Paid Users Comparison</h3>
                 <p className="text-xs text-gray-400 mt-0.5">Ratio of active free-tier users to paying subscribers</p>
               </div>
-              <span className="text-xs font-bold text-[#5F8651] bg-[#F4F6E8] px-2 py-0.5 rounded-full border border-[#5F8651]/30">
+              <span className="text-xs font-bold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-full border border-purple-200">
                 {stats.paidConversionRate}% Paid Conversion
               </span>
             </div>
@@ -464,8 +464,8 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                 label="Paid Pro Subscribers"
                 value={stats.totalPaidSubscribers}
                 total={stats.totalUsers}
-                color="#5F8651"
-                icon={<CreditCard className="w-3.5 h-3.5 text-[#5F8651]" />}
+                color="#386646"
+                icon={<CreditCard className="w-3.5 h-3.5 text-[#4D7C5B]" />}
               />
             </div>
 
@@ -480,7 +480,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigateTab('billing')}
-                className="text-xs font-bold text-[#5F8651] hover:text-[#46663A] transition-colors whitespace-nowrap cursor-pointer"
+                className="text-xs font-bold text-[#386646] hover:text-[#182B1E] transition-colors whitespace-nowrap cursor-pointer"
               >
                 Inspect Revenue &rarr;
               </button>
@@ -532,11 +532,11 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             </div>
             <div className="flex items-center space-x-3 text-xs">
               <div className="flex items-center space-x-1">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#5F8651]" />
+                <span className="w-2.5 h-2.5 rounded-full bg-[#5A916B]" />
                 <span className="text-gray-600 text-[11px]">Published</span>
               </div>
               <div className="flex items-center space-x-1">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#B4C69D]" />
+                <span className="w-2.5 h-2.5 rounded-full bg-blue-500" />
                 <span className="text-gray-600 text-[11px]">Scheduled</span>
               </div>
             </div>
@@ -549,7 +549,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                 <div className="flex-1 flex items-center space-x-1.5 h-5 bg-gray-50 rounded-lg p-0.5">
                   {item.published > 0 && (
                     <div
-                      className="bg-[#F4F6E8] h-full rounded text-[10px] text-[#46663A] font-bold flex items-center justify-center transition-all min-w-[20px]"
+                      className="bg-[#CAE6D1] h-full rounded text-[10px] text-[#182B1E] font-bold flex items-center justify-center transition-all min-w-[20px]"
                       style={{ width: `${Math.min(100, item.published * 18)}%` }}
                       title={`${item.published} published`}
                     >
@@ -558,7 +558,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                   )}
                   {item.scheduled > 0 && (
                     <div
-                      className="bg-[#F4F6E8] border border-[#5F8651]/40 h-full rounded text-[10px] text-[#46663A] font-bold flex items-center justify-center transition-all min-w-[20px]"
+                      className="bg-blue-500 h-full rounded text-[10px] text-white font-bold flex items-center justify-center transition-all min-w-[20px]"
                       style={{ width: `${Math.min(100, item.scheduled * 18)}%` }}
                       title={`${item.scheduled} scheduled`}
                     >

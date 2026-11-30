@@ -46,7 +46,7 @@ export default function NotFound() {
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 w-full">
             <Link
               href="/"
-              className="w-full sm:w-auto inline-flex items-center justify-center space-x-2 px-6 py-3 rounded-full bg-[#5F8651] text-[#F4F6E8] text-sm font-semibold hover:bg-[#4E7042] transition-all shadow-sm hover:scale-[1.02] active:scale-[0.98]"
+              className="w-full sm:w-auto inline-flex items-center justify-center space-x-2 px-6 py-3 rounded-full bg-gray-950 text-white text-sm font-semibold hover:bg-black transition-all shadow-sm hover:scale-[1.02] active:scale-[0.98]"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>Back to Home</span>

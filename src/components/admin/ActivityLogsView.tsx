@@ -143,7 +143,7 @@ export const ActivityLogsView: React.FC<ActivityLogsViewProps> = ({
                       <span
                         className={`inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-bold uppercase ${
                           log.status === 'success'
-                            ? 'bg-[#F4F6E8] text-[#46663A] border border-[#5F8651]/30'
+                            ? 'bg-[#CAE6D1]/65 text-[#1F3A28] border border-[#A4CEB0]'
                             : log.status === 'failed' || log.status === 'blocked'
                             ? 'bg-rose-50 text-rose-700 border border-rose-200'
                             : 'bg-amber-50 text-amber-700 border border-amber-200'

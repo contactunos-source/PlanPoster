@@ -26,7 +26,7 @@ export default function LegalCenterPage() {
       href: '/terms',
       badge: 'Binding Contract',
       icon: FileText,
-      color: 'bg-[#F4F6E8] text-[#5F8651] border-[#5F8651]/30',
+      color: 'bg-blue-50 text-blue-700 border-blue-200',
     },
     {
       title: 'Privacy Policy',
@@ -34,7 +34,7 @@ export default function LegalCenterPage() {
       href: '/privacy',
       badge: 'Data Protection',
       icon: Lock,
-      color: 'bg-[#F4F6E8] text-[#46663A] border-[#5F8651]/30',
+      color: 'bg-[#CAE6D1]/65 text-[#1F3A28] border-[#A4CEB0]',
     },
     {
       title: 'Security Architecture',
@@ -42,7 +42,7 @@ export default function LegalCenterPage() {
       href: '/security',
       badge: 'Infrastructure',
       icon: ShieldCheck,
-      color: 'bg-[#F4F6E8] text-[#4A6B3E] border-[#5F8651]/30',
+      color: 'bg-purple-50 text-purple-700 border-purple-200',
     },
     {
       title: 'User Data Deletion',
@@ -102,7 +102,7 @@ export default function LegalCenterPage() {
                 >
                   <div>
                     <div className="flex items-center justify-between mb-3">
-                      <div className="w-9 h-9 rounded-xl bg-gray-100 group-hover:bg-[#5F8651] group-hover:text-[#F4F6E8] transition-colors flex items-center justify-center text-gray-800">
+                      <div className="w-9 h-9 rounded-xl bg-gray-100 group-hover:bg-black group-hover:text-white transition-colors flex items-center justify-center text-gray-800">
                         <Icon className="w-4 h-4" />
                       </div>
                       <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${p.color}`}>
@@ -120,7 +120,7 @@ export default function LegalCenterPage() {
 
                   <div className="mt-4 pt-3 border-t border-gray-100 flex items-center text-xs font-semibold text-gray-900 group-hover:translate-x-0.5 transition-transform">
                     <span>Read policy</span>
-                    <ArrowRight className="w-3.5 h-3.5 ml-1 text-[#5F8651]" />
+                    <ArrowRight className="w-3.5 h-3.5 ml-1 text-[#386646]" />
                   </div>
                 </Link>
               );
@@ -146,7 +146,7 @@ export default function LegalCenterPage() {
                   href="https://www.youtube.com/t/terms"
                   target="_blank"
                   rel="noreferrer"
-                  className="text-[#5F8651] font-semibold hover:underline inline-flex items-center space-x-1"
+                  className="text-blue-600 font-semibold hover:underline inline-flex items-center space-x-1"
                 >
                   <span>YouTube Terms</span>
                   <ExternalLink className="w-3 h-3" />
@@ -155,7 +155,7 @@ export default function LegalCenterPage() {
                   href="https://policies.google.com/privacy"
                   target="_blank"
                   rel="noreferrer"
-                  className="text-[#5F8651] font-semibold hover:underline inline-flex items-center space-x-1"
+                  className="text-blue-600 font-semibold hover:underline inline-flex items-center space-x-1"
                 >
                   <span>Google Privacy</span>
                   <ExternalLink className="w-3 h-3" />
@@ -173,7 +173,7 @@ export default function LegalCenterPage() {
                   href="https://developers.facebook.com/terms"
                   target="_blank"
                   rel="noreferrer"
-                  className="text-[#5F8651] font-semibold hover:underline inline-flex items-center space-x-1"
+                  className="text-blue-600 font-semibold hover:underline inline-flex items-center space-x-1"
                 >
                   <span>Meta Terms</span>
                   <ExternalLink className="w-3 h-3" />
@@ -204,7 +204,7 @@ export default function LegalCenterPage() {
             <li>Statement of good-faith belief that the use is unauthorized.</li>
           </ul>
           <p className="text-xs text-gray-600">
-            Submit DMCA notices to: <a href="mailto:planposter.team@gmail.com" className="text-[#5F8651] underline font-semibold">planposter.team@gmail.com</a> (Attn: Legal / Copyright Agent).
+            Submit DMCA notices to: <a href="mailto:planposter.team@gmail.com" className="text-blue-600 underline font-semibold">planposter.team@gmail.com</a> (Attn: Legal / Copyright Agent).
           </p>
         </section>
 
@@ -215,7 +215,7 @@ export default function LegalCenterPage() {
             {faqs.map((faq, i) => (
               <div key={i} className="p-4 rounded-2xl bg-gray-50 border border-gray-100">
                 <h3 className="font-bold text-gray-900 text-xs mb-1.5 flex items-center space-x-1.5">
-                  <HelpCircle className="w-3.5 h-3.5 text-[#5F8651] shrink-0" />
+                  <HelpCircle className="w-3.5 h-3.5 text-[#386646] shrink-0" />
                   <span>{faq.q}</span>
                 </h3>
                 <p className="text-xs text-gray-600 leading-relaxed pl-5">
