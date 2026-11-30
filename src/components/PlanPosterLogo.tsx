@@ -50,8 +50,8 @@ export const PlanPosterIcon: React.FC<PlanPosterIconProps> = ({
       alt="Plan Poster"
       draggable={false}
       style={{ width: numericSize, height: numericSize }}
-      className={`object-contain select-none shrink-0 transition-transform ${
-        isDarkTheme ? '' : 'dark:invert'
+      className={`object-contain select-none shrink-0 transition-all ${
+        isDarkTheme ? '' : 'opacity-80 group-hover:opacity-95 dark:invert'
       } ${className}`}
     />
   );
@@ -117,10 +117,10 @@ export const PlanPosterLogo: React.FC<PlanPosterLogoProps> = ({
         <div className="flex items-center space-x-1.5">
           <span
             className={`font-bold tracking-tight ${textSizes[size]} ${
-              theme === 'dark' ? 'text-white' : 'text-gray-900 dark:text-white'
-            } ${isInteractive ? 'group-hover:text-black dark:group-hover:text-gray-200 transition-colors' : ''}`}
+              theme === 'dark' ? 'text-white' : 'text-slate-700 dark:text-white'
+            } ${isInteractive ? 'group-hover:text-slate-900 dark:group-hover:text-gray-200 transition-colors' : ''}`}
           >
-            Plan <span className="text-[#386646]">Poster</span>
+            Plan <span className="text-[#54A673]">Poster</span>
           </span>
 
           {badge && (
