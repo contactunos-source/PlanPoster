@@ -120,7 +120,7 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
   const [accounts, setAccounts] = useState<SocialAccount[]>([]);
   const [posts, setPosts] = useState<Post[]>([]);
   const [mediaItems, setMediaItems] = useState<PostMedia[]>([]);
-  const [currentWorkspaceId, setCurrentWorkspaceId] = useState<string>(DEFAULT_WORKSPACE_ID);
+  const [currentWorkspaceId, setCurrentWorkspaceId] = useState<string>('');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
   const [authUser, setAuthUser] = useState<any>(null);
@@ -1409,7 +1409,10 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
 
         {activeTab === 'settings' && (
           <SettingsView
-            currentWorkspace={INITIAL_WORKSPACES[0]}
+            currentWorkspace={{
+              ...INITIAL_WORKSPACES[0],
+              id: currentWorkspaceId,
+            }}
             authUser={authUser}
             accounts={accounts}
             onRemoveAccount={handleRemoveAccount}

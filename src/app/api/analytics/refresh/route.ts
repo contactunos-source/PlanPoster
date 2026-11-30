@@ -9,23 +9,29 @@ export async function POST(req: NextRequest) {
     const body = await req.json().catch(() => ({}));
     const { postId, workspaceId } = body;
 
-    // 1. Resilient Account Loader: Query connected accounts from Supabase
+    if (!workspaceId && !postId) {
+      return NextResponse.json(
+        { error: 'workspaceId is required to refresh analytics' },
+        { status: 400 }
+      );
+    }
+
+    // 1. Resilient Account Loader: Query connected accounts strictly scoped to workspaceId
     let accounts: SocialAccount[] = [];
-    if (supabase) {
+    if (supabase && workspaceId) {
       try {
-        let accQuery = supabase.from('connected_accounts').select('*');
-        if (workspaceId) {
-          accQuery = accQuery.eq('workspace_id', workspaceId);
-        }
-        const { data: accRows } = await accQuery;
+        const { data: accRows } = await supabase
+          .from('connected_accounts')
+          .select('*')
+          .eq('workspace_id', workspaceId);
         if (accRows && accRows.length > 0) {
           accounts = accRows.map(mapDbAccountToAccount);
         }
       } catch (accErr) {
         console.warn('[Analytics API] DB account query error:', accErr);
       }
-    } else {
-      accounts = await DatabaseService.getAccounts(undefined, workspaceId || DEFAULT_WORKSPACE_ID);
+    } else if (!supabase && workspaceId) {
+      accounts = await DatabaseService.getAccounts(undefined, workspaceId);
     }
 
     // SCENARIO A: Refresh a Single Post
@@ -41,6 +47,9 @@ export async function POST(req: NextRequest) {
           .single();
 
         if (!error && postRow) {
+          if (workspaceId && postRow.workspace_id && postRow.workspace_id !== workspaceId) {
+            return NextResponse.json({ error: 'Unauthorized workspace access' }, { status: 403 });
+          }
           targetPost = mapDbPostToPost(postRow);
           effectiveWsId = postRow.workspace_id || effectiveWsId;
         }
@@ -81,22 +90,21 @@ export async function POST(req: NextRequest) {
     }
 
     // SCENARIO B: Refresh All Published Posts in Workspace
-    const effectiveWsId = workspaceId || DEFAULT_WORKSPACE_ID;
+    const effectiveWsId = workspaceId;
+    if (!effectiveWsId) {
+      return NextResponse.json({ success: true, updatedCount: 0, analytics: {}, refreshedPosts: [] });
+    }
     let publishedPosts: Post[] = [];
 
     if (supabase) {
       try {
-        let postQuery = supabase
+        const { data: postRows } = await supabase
           .from('posts')
           .select('*')
           .eq('status', 'published')
+          .eq('workspace_id', effectiveWsId)
           .order('published_at', { ascending: false });
 
-        if (workspaceId) {
-          postQuery = postQuery.eq('workspace_id', workspaceId);
-        }
-
-        const { data: postRows } = await postQuery;
         if (postRows && postRows.length > 0) {
           publishedPosts = postRows.map(mapDbPostToPost);
         }

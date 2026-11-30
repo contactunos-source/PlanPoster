@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { SubscriptionService, OFFICIAL_PLANS } from '@/lib/subscription';
+import { getUserAccessibleWorkspaceIds } from '@/lib/db';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
@@ -71,13 +72,15 @@ export async function GET(req: NextRequest) {
         console.warn('[ProfileMenuAPI] Error fetching subscription:', e);
       }
 
-      // 3. Fetch workspace / organization name
+      // 3. Verify accessible workspaces strictly scoped to userId (never trust raw workspaceId without ownership check)
+      const allowedWsIds = userId ? await getUserAccessibleWorkspaceIds(userId, workspaceId || undefined) : [];
+
       try {
-        if (workspaceId || userId) {
+        if (allowedWsIds.length > 0 || userId) {
           let wsQuery = client.from('workspaces').select('*');
-          if (workspaceId) {
-            wsQuery = wsQuery.eq('id', workspaceId);
-          } else if (userId) {
+          if (allowedWsIds.length > 0) {
+            wsQuery = wsQuery.in('id', allowedWsIds);
+          } else {
             wsQuery = wsQuery.eq('user_id', userId);
           }
           const { data: wsData } = await wsQuery.limit(1).maybeSingle();
@@ -87,22 +90,13 @@ export async function GET(req: NextRequest) {
         console.warn('[ProfileMenuAPI] Error fetching workspace:', e);
       }
 
-      // 4. Fetch connected accounts / channels count
+      // 4. Fetch connected accounts / channels count strictly within verified accessible workspaces
       try {
-        if (userId || workspaceId) {
-          let accQuery = client
+        if (allowedWsIds.length > 0) {
+          const { count } = await client
             .from('connected_accounts')
-            .select('*', { count: 'exact', head: true });
-
-          if (userId && workspaceId) {
-            accQuery = accQuery.or(`user_id.eq.${userId},workspace_id.eq.${workspaceId}`);
-          } else if (userId) {
-            accQuery = accQuery.eq('user_id', userId);
-          } else if (workspaceId) {
-            accQuery = accQuery.eq('workspace_id', workspaceId);
-          }
-
-          const { count } = await accQuery;
+            .select('*', { count: 'exact', head: true })
+            .in('workspace_id', allowedWsIds);
           if (typeof count === 'number') {
             channelsCount = count;
           }

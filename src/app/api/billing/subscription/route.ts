@@ -9,6 +9,13 @@ export async function GET(req: NextRequest) {
     const email = searchParams.get('email') || '';
     const workspaceId = searchParams.get('workspaceId') || '';
 
+    if (!userId && !email) {
+      return NextResponse.json(
+        { success: false, error: 'userId or email is required' },
+        { status: 400 }
+      );
+    }
+
     const subscription = await SubscriptionService.getUserSubscription(userId, email);
     const accounts = await DatabaseService.getAccounts(userId, workspaceId);
     const posts = await DatabaseService.getPosts(userId, workspaceId);

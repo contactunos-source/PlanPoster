@@ -21,7 +21,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const accounts = await DatabaseService.getAccounts(workspaceId, userId);
+    const accounts = await DatabaseService.getAccounts(userId, workspaceId);
     const existingPosts = await DatabaseService.getPosts(userId, workspaceId);
 
     const check = await SubscriptionService.checkCanPublishOrSchedulePosts({

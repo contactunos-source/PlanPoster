@@ -327,13 +327,64 @@ export function invalidateUserWorkspaceCaches(userId?: string): void {
 }
 
 /**
+ * Determines whether a resolved user ID belongs to a designated platform owner.
+ * Cached in-memory to avoid repeated profile lookups.
+ */
+async function isPlatformOwner(resolvedUser: string): Promise<boolean> {
+  if (!resolvedUser) return false;
+
+  const ownerCached = userOwnerStatusCache.get(resolvedUser);
+  if (ownerCached && Date.now() < ownerCached.expiresAt) {
+    return ownerCached.value;
+  }
+
+  let userEmail = '';
+  if (supabase) {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session?.user?.id === resolvedUser) {
+        userEmail = session.user.email || '';
+      }
+    } catch {}
+
+    if (!userEmail) {
+      try {
+        const { data: profile } = await supabase
+          .from('user_profiles')
+          .select('email')
+          .eq('id', resolvedUser)
+          .maybeSingle();
+        if (profile?.email) {
+          userEmail = profile.email;
+        }
+      } catch {}
+    }
+  }
+
+  const ownerEmails = [
+    process.env.OWNER_EMAIL || '',
+    'planposter.team@gmail.com',
+    'noobsonu001@gmail.com',
+    'admin@postingtube.com',
+    ...(process.env.OWNER_EMAILS ? process.env.OWNER_EMAILS.split(',') : []),
+    ...(process.env.NEXT_PUBLIC_OWNER_EMAIL ? [process.env.NEXT_PUBLIC_OWNER_EMAIL] : []),
+  ]
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+
+  const isOwner = Boolean(userEmail && ownerEmails.includes(userEmail.toLowerCase()));
+  userOwnerStatusCache.set(resolvedUser, { value: isOwner, expiresAt: Date.now() + CACHE_TTL_MS });
+  return isOwner;
+}
+
+/**
  * Resolves or creates a dedicated workspace for the active user.
  * Ensures complete multi-tenant database isolation with 0ms in-memory cache hits.
  */
 export async function getUserWorkspaceId(userId?: string): Promise<string> {
   const resolvedUser = await getResolvedUserId(userId);
   if (!resolvedUser) {
-    return DEFAULT_WORKSPACE_ID;
+    return '';
   }
 
   const cached = userPrimaryWorkspaceCache.get(resolvedUser);
@@ -341,28 +392,20 @@ export async function getUserWorkspaceId(userId?: string): Promise<string> {
     return cached.value;
   }
 
+  const isOwner = await isPlatformOwner(resolvedUser);
+  if (isOwner) {
+    userPrimaryWorkspaceCache.set(resolvedUser, { value: DEFAULT_WORKSPACE_ID, expiresAt: Date.now() + CACHE_TTL_MS });
+    return DEFAULT_WORKSPACE_ID;
+  }
+
   if (supabase) {
     try {
-      // 1. Check if user owns or is associated with DEFAULT_WORKSPACE_ID
-      const { data: defWs } = await supabase
-        .from('workspaces')
-        .select('id, user_id')
-        .eq('id', DEFAULT_WORKSPACE_ID)
-        .maybeSingle();
-
-      if (defWs && (!defWs.user_id || defWs.user_id === resolvedUser)) {
-        if (!defWs.user_id && UUID_REGEX.test(resolvedUser)) {
-          await supabase.from('workspaces').update({ user_id: resolvedUser }).eq('id', DEFAULT_WORKSPACE_ID);
-        }
-        userPrimaryWorkspaceCache.set(resolvedUser, { value: DEFAULT_WORKSPACE_ID, expiresAt: Date.now() + CACHE_TTL_MS });
-        return DEFAULT_WORKSPACE_ID;
-      }
-
-      // 2. Check if user already has an assigned workspace in database
+      // 1. Check if this user already has an assigned personal workspace (strictly excluding shared DEFAULT_WORKSPACE_ID)
       const { data: wsRows, error: wsErr } = await supabase
         .from('workspaces')
         .select('id, user_id, role')
         .eq('user_id', resolvedUser)
+        .neq('id', DEFAULT_WORKSPACE_ID)
         .limit(1);
 
       if (!wsErr && wsRows && wsRows.length > 0 && wsRows[0]?.id) {
@@ -370,51 +413,7 @@ export async function getUserWorkspaceId(userId?: string): Promise<string> {
         return wsRows[0].id;
       }
 
-      // Check if user is platform owner
-      let isOwner = false;
-      const ownerCached = userOwnerStatusCache.get(resolvedUser);
-      if (ownerCached && Date.now() < ownerCached.expiresAt) {
-        isOwner = ownerCached.value;
-      } else {
-        let userEmail = '';
-        try {
-          const { data: { session } } = await supabase.auth.getSession();
-          if (session?.user?.id === resolvedUser) {
-            userEmail = session.user.email || '';
-          }
-        } catch {}
-
-        if (!userEmail) {
-          try {
-            const { data: profile } = await supabase
-              .from('user_profiles')
-              .select('email')
-              .eq('id', resolvedUser)
-              .maybeSingle();
-            if (profile?.email) {
-              userEmail = profile.email;
-            }
-          } catch {}
-        }
-
-        const ownerEmails = [
-          'planposter.team@gmail.com',
-          'noobsonu001@gmail.com',
-          'admin@postingtube.com',
-          ...(process.env.OWNER_EMAILS ? process.env.OWNER_EMAILS.split(',') : []),
-          ...(process.env.NEXT_PUBLIC_OWNER_EMAIL ? [process.env.NEXT_PUBLIC_OWNER_EMAIL] : []),
-        ].map((e) => e.trim().toLowerCase());
-
-        isOwner = Boolean(userEmail && ownerEmails.includes(userEmail.toLowerCase()));
-        userOwnerStatusCache.set(resolvedUser, { value: isOwner, expiresAt: Date.now() + CACHE_TTL_MS });
-      }
-
-      if (isOwner) {
-        userPrimaryWorkspaceCache.set(resolvedUser, { value: DEFAULT_WORKSPACE_ID, expiresAt: Date.now() + CACHE_TTL_MS });
-        return DEFAULT_WORKSPACE_ID;
-      }
-
-      // 3. If user is a valid UUID, provision a new isolated workspace
+      // 2. If user is a valid UUID, provision a brand-new isolated workspace
       if (UUID_REGEX.test(resolvedUser)) {
         const newWsId = crypto.randomUUID();
         const { data: newWs, error: insertErr } = await supabase
@@ -423,7 +422,7 @@ export async function getUserWorkspaceId(userId?: string): Promise<string> {
             id: newWsId,
             user_id: resolvedUser,
             name: 'Personal Workspace',
-            slug: `ws-${resolvedUser.slice(0, 8)}`,
+            slug: `ws-${resolvedUser.slice(0, 8)}-${crypto.randomUUID().slice(0, 4)}`,
             role: 'owner',
             created_at: new Date().toISOString(),
           })
@@ -440,23 +439,35 @@ export async function getUserWorkspaceId(userId?: string): Promise<string> {
     }
   }
 
-  userPrimaryWorkspaceCache.set(resolvedUser, { value: DEFAULT_WORKSPACE_ID, expiresAt: Date.now() + CACHE_TTL_MS });
-  return DEFAULT_WORKSPACE_ID;
+  // Never fall back to DEFAULT_WORKSPACE_ID for non-owners; keep isolated to user UUID
+  const isolatedFallback = UUID_REGEX.test(resolvedUser) ? resolvedUser : '';
+  if (isolatedFallback) {
+    userPrimaryWorkspaceCache.set(resolvedUser, { value: isolatedFallback, expiresAt: Date.now() + CACHE_TTL_MS });
+  }
+  return isolatedFallback;
 }
 
 /**
- * Resolves all workspace IDs accessible by the user, with high-speed in-memory caching.
- * Prevents redundant roundtrips across getPosts and getAccounts.
+ * Resolves only workspace IDs strictly owned by the user (or DEFAULT_WORKSPACE_ID for platform owners).
+ * Never blindly trusts caller-supplied targetWsId without verifying ownership.
  */
 export async function getUserAccessibleWorkspaceIds(resolvedUser: string, targetWsId?: string): Promise<string[]> {
+  if (!resolvedUser) {
+    return [];
+  }
+
   const cacheKey = `${resolvedUser}:${targetWsId || ''}`;
   const cached = userAllWorkspacesCache.get(cacheKey);
   if (cached && Date.now() < cached.expiresAt) {
     return cached.value;
   }
 
-  const wsIdSet = new Set<string>();
-  if (targetWsId) wsIdSet.add(targetWsId);
+  const ownedWsSet = new Set<string>();
+  const isOwner = await isPlatformOwner(resolvedUser);
+
+  if (isOwner) {
+    ownedWsSet.add(DEFAULT_WORKSPACE_ID);
+  }
 
   if (supabase) {
     try {
@@ -467,59 +478,43 @@ export async function getUserAccessibleWorkspaceIds(resolvedUser: string, target
 
       if (userWsList && Array.isArray(userWsList)) {
         for (const w of userWsList) {
-          if (w.id) wsIdSet.add(w.id);
-        }
-      }
-
-      // Check owner status (using cached check)
-      let isOwner = false;
-      const ownerCached = userOwnerStatusCache.get(resolvedUser);
-      if (ownerCached && Date.now() < ownerCached.expiresAt) {
-        isOwner = ownerCached.value;
-      } else {
-        const ownerEmails = [
-          (process.env.OWNER_EMAIL || 'planposter.team@gmail.com').toLowerCase().trim(),
-          'planposter.team@gmail.com',
-          'noobsonu001@gmail.com',
-          'admin@postingtube.com',
-        ];
-
-        let userEmail = '';
-        try {
-          const { data: { session } } = await supabase.auth.getSession();
-          if (session?.user?.id === resolvedUser) {
-            userEmail = session.user.email || '';
+          if (w.id && (w.id !== DEFAULT_WORKSPACE_ID || isOwner)) {
+            ownedWsSet.add(w.id);
           }
-        } catch {}
-
-        if (!userEmail) {
-          try {
-            const { data: profile } = await supabase
-              .from('user_profiles')
-              .select('email')
-              .eq('id', resolvedUser)
-              .maybeSingle();
-            if (profile?.email) {
-              userEmail = profile.email;
-            }
-          } catch {}
         }
-
-        isOwner = Boolean(userEmail && ownerEmails.includes(userEmail.toLowerCase()));
-        userOwnerStatusCache.set(resolvedUser, { value: isOwner, expiresAt: Date.now() + CACHE_TTL_MS });
-      }
-
-      if (isOwner) {
-        wsIdSet.add(DEFAULT_WORKSPACE_ID);
       }
     } catch (e) {
       console.warn('[DatabaseService] getUserAccessibleWorkspaceIds notice:', e);
     }
   }
 
-  const result = Array.from(wsIdSet);
+  // If caller explicitly passed a targetWsId, only scope to it when verified owned by this user
+  const result =
+    targetWsId && ownedWsSet.has(targetWsId)
+      ? [targetWsId]
+      : Array.from(ownedWsSet);
+
   userAllWorkspacesCache.set(cacheKey, { value: result, expiresAt: Date.now() + CACHE_TTL_MS });
   return result;
+}
+
+/**
+ * Resolves an authorized workspace ID for write/ledger operations.
+ * Rejects unauthorized requestedWsId values (e.g. shared DEFAULT_WORKSPACE_ID for non-owners).
+ */
+async function resolveAuthorizedWorkspaceId(resolvedUser: string | null, requestedWsId?: string): Promise<string> {
+  if (!resolvedUser) {
+    return '';
+  }
+  const cleanReq = (requestedWsId && UUID_REGEX.test(requestedWsId)) ? requestedWsId : undefined;
+  const accessible = await getUserAccessibleWorkspaceIds(resolvedUser, cleanReq);
+  if (cleanReq && accessible.includes(cleanReq)) {
+    return cleanReq;
+  }
+  if (accessible.length > 0) {
+    return accessible[0];
+  }
+  return getUserWorkspaceId(resolvedUser);
 }
 
 export const DatabaseService = {
@@ -580,11 +575,14 @@ export const DatabaseService = {
 
     if (supabase) {
       const wsIds = await getUserAccessibleWorkspaceIds(resolvedUser, targetWsId);
+      if (wsIds.length === 0) {
+        return [];
+      }
       let query = supabase.from('posts').select('*').order('created_at', { ascending: false });
 
       if (wsIds.length === 1) {
         query = query.eq('workspace_id', wsIds[0]);
-      } else if (wsIds.length > 1) {
+      } else {
         query = query.in('workspace_id', wsIds);
       }
 
@@ -615,11 +613,7 @@ export const DatabaseService = {
       post.userId = resolvedUser;
     }
 
-    const targetWsId = (workspaceId && UUID_REGEX.test(workspaceId))
-      ? workspaceId
-      : ((post.workspaceId && UUID_REGEX.test(post.workspaceId) && post.workspaceId !== DEFAULT_WORKSPACE_ID)
-        ? post.workspaceId
-        : await getUserWorkspaceId(resolvedUser || undefined));
+    const targetWsId = await resolveAuthorizedWorkspaceId(resolvedUser, workspaceId || post.workspaceId);
 
     post.workspaceId = targetWsId;
 
@@ -704,18 +698,16 @@ export const DatabaseService = {
    */
   async deletePost(id: string, userId?: string, workspaceId?: string): Promise<void> {
     const resolvedUser = await getResolvedUserId(userId);
-    const targetWsId = (workspaceId && UUID_REGEX.test(workspaceId))
-      ? workspaceId
-      : await getUserWorkspaceId(resolvedUser || undefined);
+    const targetWsId = await resolveAuthorizedWorkspaceId(resolvedUser, workspaceId);
 
     // 1. Fetch post metadata before deletion to preserve its month and quota
     let postToDelete: any = null;
     if (resolvedUser) {
       postToDelete = StorageService.getPosts(resolvedUser).find((p) => p.id === id);
     }
-    if (!postToDelete && supabase) {
+    if (!postToDelete && supabase && targetWsId) {
       try {
-        const { data } = await supabase.from('posts').select('*').eq('id', id).single();
+        const { data } = await supabase.from('posts').select('*').eq('id', id).eq('workspace_id', targetWsId).single();
         if (data) postToDelete = data;
       } catch {}
     }
@@ -779,12 +771,10 @@ export const DatabaseService = {
   async getLedgerPostIds(monthKey: string, userId?: string, workspaceId?: string): Promise<Set<string>> {
     const postIds = new Set<string>();
     const resolvedUser = await getResolvedUserId(userId);
-    const targetWsId = (workspaceId && UUID_REGEX.test(workspaceId))
-      ? workspaceId
-      : await getUserWorkspaceId(resolvedUser || undefined);
+    const targetWsId = await resolveAuthorizedWorkspaceId(resolvedUser, workspaceId);
 
-    // 1. Query Supabase post_usage_ledger table
-    if (supabase) {
+    // 1. Query Supabase post_usage_ledger table (never query unscoped without targetWsId or resolvedUser)
+    if (supabase && (targetWsId || resolvedUser)) {
       try {
         let query = supabase
           .from('post_usage_ledger')
@@ -842,11 +832,14 @@ export const DatabaseService = {
 
     if (supabase) {
       const wsIds = await getUserAccessibleWorkspaceIds(resolvedUser, targetWsId);
+      if (wsIds.length === 0) {
+        return [];
+      }
       let query = supabase.from('connected_accounts').select('*').order('created_at', { ascending: false });
 
       if (wsIds.length === 1) {
         query = query.eq('workspace_id', wsIds[0]);
-      } else if (wsIds.length > 1) {
+      } else {
         query = query.in('workspace_id', wsIds);
       }
 
@@ -889,9 +882,13 @@ export const DatabaseService = {
       account.userId = resolvedUser;
     }
 
-    const targetWsId = (workspaceId && UUID_REGEX.test(workspaceId))
-      ? workspaceId
-      : await getUserWorkspaceId(resolvedUser || undefined);
+    const targetWsId = await resolveAuthorizedWorkspaceId(resolvedUser, workspaceId);
+    if (!targetWsId) {
+      return {
+        success: false,
+        message: 'Unable to resolve isolated workspace for this user.',
+      };
+    }
 
     await this.ensureDefaultWorkspace();
 
@@ -1041,15 +1038,18 @@ export const DatabaseService = {
 
     if (supabase) {
       try {
-        // Unconditionally delete the account by its primary key ID from Supabase
-        const { error } = await supabase
-          .from('connected_accounts')
-          .delete()
-          .eq('id', id);
-        if (error) {
-          console.error('[DatabaseService] Failed to delete account from Supabase:', error);
-        } else {
-          console.log('[DatabaseService] Successfully deleted account from Supabase:', id);
+        const wsIds = resolvedUser ? await getUserAccessibleWorkspaceIds(resolvedUser, workspaceId) : [];
+        if (resolvedUser && wsIds.length > 0) {
+          const { error } = await supabase
+            .from('connected_accounts')
+            .delete()
+            .eq('id', id)
+            .in('workspace_id', wsIds);
+          if (error) {
+            console.error('[DatabaseService] Failed to delete account from Supabase:', error);
+          } else {
+            console.log('[DatabaseService] Successfully deleted account from Supabase:', id);
+          }
         }
       } catch (err) {
         console.error('[DatabaseService] Exception deleting account from Supabase:', err);

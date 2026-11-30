@@ -96,13 +96,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [isUpdatingChannels, setIsUpdatingChannels] = useState<boolean>(false);
   const [isCancellingSub, setIsCancellingSub] = useState<boolean>(false);
 
-  // Fetch verified subscription & usage
+  // Fetch verified subscription & usage (only once isolated userId & workspaceId are resolved)
   const loadBillingDetails = async () => {
+    const uId = authUser?.id || '';
+    const uEmail = authUser?.email || email || '';
+    const wsId = currentWorkspace?.id || '';
+    if (!uId || !wsId) return;
+
     setIsLoadingBilling(true);
     try {
-      const uId = authUser?.id || '';
-      const uEmail = authUser?.email || email || '';
-      const wsId = currentWorkspace?.id || '';
       const res = await fetch(`/api/billing/subscription?userId=${encodeURIComponent(uId)}&email=${encodeURIComponent(uEmail)}&workspaceId=${encodeURIComponent(wsId)}`);
       if (res.ok) {
         const data = await res.json();
@@ -144,10 +146,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       }
     }
 
-    // 2. Load from localStorage if present
-    if (typeof window !== 'undefined') {
+    // 2. Load from user-scoped localStorage if present
+    if (typeof window !== 'undefined' && authUser?.id) {
       try {
-        const stored = localStorage.getItem(PROFILE_STORAGE_KEY);
+        const stored = localStorage.getItem(`${PROFILE_STORAGE_KEY}_${authUser.id}`);
         if (stored) {
           const parsed = JSON.parse(stored);
           if (parsed.name && !name) setName(parsed.name);
@@ -155,6 +157,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           if (parsed.backupEmail && !backupEmail) setBackupEmail(parsed.backupEmail);
           if (parsed.photoUrl && !photoUrl) setPhotoUrl(parsed.photoUrl);
         }
+        localStorage.removeItem(PROFILE_STORAGE_KEY);
       } catch (e) {
         console.error('Error loading stored settings:', e);
       }
@@ -180,8 +183,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       backupEmail: overrides?.backupEmail ?? backupEmail,
       photoUrl: overrides?.photoUrl ?? photoUrl,
     };
-    if (typeof window !== 'undefined') {
-      localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(data));
+    if (typeof window !== 'undefined' && authUser?.id) {
+      localStorage.setItem(`${PROFILE_STORAGE_KEY}_${authUser.id}`, JSON.stringify(data));
     }
   };
 
@@ -537,7 +540,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   Channels Connected
                 </span>
                 <div className="text-2xl font-black text-gray-900">
-                  {usageData?.channels?.connected || accounts.length} /{' '}
+                  {usageData?.channels?.connected ?? accounts.length} /{' '}
                   <span className="text-gray-500 text-base">
                     {usageData?.channels?.limit || (isProPlan ? subscriptionData?.channelsCount : 3)}
                   </span>
@@ -590,25 +593,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 </span>
               </div>
             </div>
-
-            {/* Scheduled Posts per channel usage (for Free users) */}
-            {!isProPlan && usageData?.scheduledPosts?.byChannel && Object.keys(usageData.scheduledPosts.byChannel).length > 0 && (
-              <div className="p-4 rounded-xl bg-amber-50/70 border border-amber-200/80 space-y-2">
-                <span className="text-xs font-bold text-amber-950 block">
-                  Scheduled Posts Usage (30 Shared Posts Limit / Mo):
-                </span>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                  {Object.entries(usageData.scheduledPosts.byChannel).map(([accId, item]: any) => (
-                    <div key={accId} className="p-2.5 bg-white rounded-lg border border-amber-200 text-xs flex items-center justify-between">
-                      <span className="font-semibold text-gray-800 truncate mr-2">{item.name}</span>
-                      <span className={`px-2 py-0.5 rounded text-[11px] font-bold ${item.scheduledCount >= 5 ? 'bg-rose-100 text-rose-700' : 'bg-[#CAE6D1] text-[#182B1E]'}`}>
-                        {item.scheduledCount} posts
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
 
             {/* Channel Quantity Adjuster for Pro Plan Users */}
             {isProPlan && (

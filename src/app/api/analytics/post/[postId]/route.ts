@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { DatabaseService, mapDbPostToPost, mapDbAccountToAccount, DEFAULT_WORKSPACE_ID } from '@/lib/db';
+import { DatabaseService, mapDbPostToPost, mapDbAccountToAccount } from '@/lib/db';
 import { fetchAllMetricsForPost } from '@/lib/analytics';
 import { supabase } from '@/lib/supabase';
 import { Post, SocialAccount } from '@/types/social';
@@ -15,7 +15,7 @@ export async function GET(
     const refresh = url.searchParams.get('refresh') === 'true';
 
     let targetPost: Post | null = null;
-    let effectiveWsId = workspaceIdParam || DEFAULT_WORKSPACE_ID;
+    let effectiveWsId = workspaceIdParam || '';
 
     if (supabase) {
       const { data: postRow } = await supabase
@@ -25,10 +25,13 @@ export async function GET(
         .single();
 
       if (postRow) {
+        if (workspaceIdParam && postRow.workspace_id && postRow.workspace_id !== workspaceIdParam) {
+          return NextResponse.json({ error: 'Unauthorized workspace access' }, { status: 403 });
+        }
         targetPost = mapDbPostToPost(postRow);
         effectiveWsId = postRow.workspace_id || effectiveWsId;
       }
-    } else {
+    } else if (effectiveWsId) {
       const cached = await DatabaseService.getPosts(undefined, effectiveWsId);
       targetPost = cached.find((p) => p.id === postId) || null;
     }
