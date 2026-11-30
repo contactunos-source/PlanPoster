@@ -3,18 +3,18 @@
 :root {
   --background: #ffffff;
   --foreground: #111827;
-  --font-inter: var(--font-fraunces);
-  --font-geist-sans: var(--font-fraunces);
-  --font-geist-mono: var(--font-fraunces);
+  --font-inter: var(--font-nunito);
+  --font-geist-sans: var(--font-nunito);
+  --font-geist-mono: var(--font-nunito);
   color-scheme: light;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-fraunces), Georgia, serif;
-  --font-mono: var(--font-fraunces), Georgia, serif;
-  --font-serif: var(--font-fraunces), Georgia, serif;
+  --font-sans: var(--font-nunito), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: var(--font-nunito), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-serif: var(--font-nunito), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 @layer base {
@@ -28,7 +28,7 @@
   pre,
   kbd,
   samp {
-    font-family: var(--font-fraunces), Georgia, serif;
+    font-family: var(--font-nunito), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   }
 
   html,
@@ -40,14 +40,13 @@
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
     font-kerning: normal;
-    font-variation-settings: "SOFT" 50, "WONK" 1;
   }
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-fraunces), Georgia, serif;
+  font-family: var(--font-nunito), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   overflow-wrap: break-word;
   word-break: normal;
 }

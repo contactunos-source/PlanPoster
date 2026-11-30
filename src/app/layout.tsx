@@ -1,17 +1,16 @@
 import type { Metadata } from "next";
-import { Fraunces } from "next/font/google";
+import { Nunito } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 
-const fraunces = Fraunces({
+const nunito = Nunito({
   subsets: ["latin"],
   weight: "variable",
   style: ["normal", "italic"],
-  axes: ["SOFT", "WONK", "opsz"],
-  variable: "--font-fraunces",
+  variable: "--font-nunito",
   display: "swap",
   preload: true,
-  fallback: ["Georgia", "serif"],
+  fallback: ["-apple-system", "BlinkMacSystemFont", "Segoe UI", "sans-serif"],
 });
 
 export const metadata: Metadata = {
@@ -37,7 +36,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${fraunces.variable} ${fraunces.className} h-full antialiased font-sans`}
+      className={`${nunito.variable} ${nunito.className} h-full antialiased font-sans`}
     >
       <head>
         {/* Google Tag Manager / Google Analytics (GTM-KPWPPCT4) */}
@@ -67,7 +66,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           }}
         />
       </head>
-      <body className={`${fraunces.className} min-h-full flex flex-col font-sans`}>
+      <body className={`${nunito.className} min-h-full flex flex-col font-sans`}>
         {/* Google Tag Manager (noscript fallback) */}
         <noscript>
           <iframe
