@@ -233,7 +233,7 @@ export default function LandingPage() {
       {/* ================= 2. HERO SECTION WITH CONNECTED NODE NETWORK (Video Frame 00:00) ================= */}
       <section className="pt-32 pb-20 px-6 max-w-5xl mx-auto text-center relative">
         {/* Subtle Ambient Glow */}
-        <div className="absolute top-20 left-1/2 -translate-x-1/2 w-96 h-96 bg-gradient-to-tr from-emerald-100/40 via-red-50/30 to-blue-50/40 rounded-full blur-3xl -z-10 pointer-events-none" />
+        <div className="absolute top-20 left-1/2 -translate-x-1/2 w-96 h-96 bg-gradient-to-tr from-[#CAE6D1]/65 via-red-50/30 to-blue-50/40 rounded-full blur-3xl -z-10 pointer-events-none" />
 
         {/* Central Interactive Node with Bus Connection Lines (Frame 00:00 visual recreated) */}
         <div className="relative w-full max-w-xl mx-auto h-56 mb-8 flex items-center justify-center">
@@ -333,17 +333,17 @@ export default function LandingPage() {
         {/* Trust Badges */}
         <div className="mt-8 flex flex-wrap items-center justify-center gap-4 text-xs text-gray-500 font-medium">
           <span className="flex items-center space-x-1.5">
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+            <CheckCircle2 className="w-3.5 h-3.5 text-[#386646]" />
             <span>No credit card required</span>
           </span>
           <span className="text-gray-300">•</span>
           <span className="flex items-center space-x-1.5">
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+            <CheckCircle2 className="w-3.5 h-3.5 text-[#386646]" />
             <span>Official Google &amp; Meta OAuth 2.0</span>
           </span>
           <span className="text-gray-300">•</span>
           <span className="flex items-center space-x-1.5">
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+            <CheckCircle2 className="w-3.5 h-3.5 text-[#386646]" />
             <span>100% Isolated Client Workspaces</span>
           </span>
         </div>
@@ -369,7 +369,7 @@ export default function LandingPage() {
               <div className="h-36 bg-gray-50 rounded-2xl p-4 border border-gray-100 flex flex-col justify-between mb-5">
                 <div className="flex items-center justify-between text-[11px] font-bold text-gray-700">
                   <span>Reach Report</span>
-                  <span className="text-emerald-600 font-mono">+38.4%</span>
+                  <span className="text-[#386646] font-mono">+38.4%</span>
                 </div>
                 {/* Visual bar chart columns */}
                 <div className="flex items-end justify-between h-20 px-2 gap-2">
@@ -402,8 +402,8 @@ export default function LandingPage() {
                   <Zap className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
                   <span>Track Performance in Real Time</span>
                 </div>
-                <div className="inline-flex items-center space-x-2 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-700">
-                  <Clock className="w-3.5 h-3.5 text-emerald-600" />
+                <div className="inline-flex items-center space-x-2 px-3 py-1.5 rounded-full bg-[#CAE6D1]/65 border border-[#A4CEB0] text-xs font-bold text-[#1F3A28]">
+                  <Clock className="w-3.5 h-3.5 text-[#386646]" />
                   <span>Scheduled for 8:00 PM</span>
                 </div>
               </div>
@@ -461,7 +461,7 @@ export default function LandingPage() {
                     </div>
                     <div className="flex items-center space-x-3 text-[11px] text-gray-500">
                       <span>{ch.followers} subscribers</span>
-                      <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold border border-emerald-200">
+                      <span className="px-2 py-0.5 rounded-full bg-[#CAE6D1]/65 text-[#1F3A28] font-bold border border-[#A4CEB0]">
                         {ch.status}
                       </span>
                     </div>
@@ -562,7 +562,7 @@ export default function LandingPage() {
             <p className="text-xs text-gray-500 mt-1 leading-relaxed">
               {activeIntegration.subtitle}
             </p>
-            <div className="mt-3 text-[11px] font-mono text-emerald-700 font-semibold">
+            <div className="mt-3 text-[11px] font-mono text-[#1F3A28] font-semibold">
               ✓ {activeIntegration.capabilities}
             </div>
           </div>
@@ -687,7 +687,7 @@ export default function LandingPage() {
               onClick={() => handleToggleInterval('yearly')}
               className={`px-5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                 billingInterval === 'yearly'
-                  ? 'bg-emerald-600 text-white shadow-xs'
+                  ? 'bg-[#CAE6D1] text-[#182B1E] shadow-xs'
                   : 'text-gray-600 hover:text-gray-950'
               }`}
             >
@@ -698,7 +698,7 @@ export default function LandingPage() {
           {/* Confirmation Toast when Yearly Selected (Positioned cleanly under toggle) */}
           {showYearlyToast && (
             <div className="bg-gray-900 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-xl flex items-center space-x-2 animate-in fade-in slide-in-from-top-1 duration-200 whitespace-nowrap">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-[#CAE6D1] shrink-0" />
               <span>Your yearly discount has been applied!</span>
               <button
                 type="button"
@@ -736,7 +736,7 @@ export default function LandingPage() {
                 key={plan.id}
                 className={`relative flex flex-col justify-between bg-white rounded-3xl transition-all duration-200 ${
                   isPro
-                    ? 'border-2 border-emerald-500 shadow-xl ring-4 ring-emerald-500/10 scale-[1.02] z-10'
+                    ? 'border-2 border-[#7AAE8A] shadow-xl ring-4 ring-[#CAE6D1]/45 scale-[1.02] z-10'
                     : isGrowth
                     ? 'border-2 border-blue-500 shadow-xl ring-4 ring-blue-500/10 scale-[1.01] z-10'
                     : 'border border-gray-200/90 shadow-xs hover:shadow-md hover:border-gray-300'
@@ -744,7 +744,7 @@ export default function LandingPage() {
               >
                 {/* Badges */}
                 {isPro && (
-                  <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-emerald-600 text-white text-[10px] font-black tracking-wider uppercase px-3.5 py-1 rounded-full shadow-md flex items-center space-x-1 whitespace-nowrap">
+                  <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-[#CAE6D1] text-[#182B1E] text-[10px] font-black tracking-wider uppercase px-3.5 py-1 rounded-full shadow-md flex items-center space-x-1 whitespace-nowrap">
                     <Sparkles className="w-3 h-3" />
                     <span>MOST POPULAR</span>
                   </div>
@@ -782,7 +782,7 @@ export default function LandingPage() {
                     {/* Actual Yearly Savings Badge */}
                     {isYearly && plan.id !== 'free' && (
                       <div className="mt-1.5">
-                        <span className="inline-flex items-center text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        <span className="inline-flex items-center text-[10px] font-black px-2 py-0.5 rounded-full bg-[#CAE6D1]/65 text-[#1F3A28] border border-[#A4CEB0]">
                           Save ₹{plan.yearlySavingsInr.toLocaleString('en-IN')} yearly
                         </span>
                       </div>
@@ -815,7 +815,7 @@ export default function LandingPage() {
                       <div className="mt-0.5">
                         <div
                           className={`text-sm font-black ${
-                            plan.id === 'free' ? 'text-gray-950' : 'text-emerald-700 font-extrabold'
+                            plan.id === 'free' ? 'text-gray-950' : 'text-[#1F3A28] font-extrabold'
                           }`}
                         >
                           {plan.id === 'free' ? '30 posts / month' : 'Unlimited posts'}
@@ -835,7 +835,7 @@ export default function LandingPage() {
                         <li key={idx} className="flex items-start text-xs sm:text-[13px] text-gray-700 leading-normal">
                           <Check
                             className={`w-4 h-4 mr-2.5 shrink-0 mt-0.5 ${
-                              isPro ? 'text-emerald-600' : isGrowth ? 'text-blue-600' : 'text-gray-700'
+                              isPro ? 'text-[#386646]' : isGrowth ? 'text-blue-600' : 'text-gray-700'
                             }`}
                           />
                           <span className="break-normal">{feat}</span>
@@ -860,7 +860,7 @@ export default function LandingPage() {
                       href="/pricing"
                       className={`w-full py-3 px-3.5 rounded-xl text-xs font-bold flex items-center justify-center space-x-2 transition-all cursor-pointer shadow-md whitespace-nowrap ${
                         isPro
-                          ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-600/20'
+                          ? 'bg-[#CAE6D1] hover:bg-[#B5D9BF] text-[#182B1E] border border-[#9CC7A8] shadow-[#CAE6D1]/50'
                           : isGrowth
                           ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-blue-600/20'
                           : 'bg-gray-900 hover:bg-black text-white'
@@ -880,7 +880,7 @@ export default function LandingPage() {
         <div className="mt-12 text-center text-xs text-gray-500 space-y-2">
           <p className="flex items-center justify-center flex-wrap gap-x-6 gap-y-2 font-medium">
             <span className="flex items-center gap-1.5">
-              <ShieldCheck className="w-4 h-4 text-emerald-600" />
+              <ShieldCheck className="w-4 h-4 text-[#386646]" />
               Verified official Meta &amp; Google APIs
             </span>
             <span>•</span>
@@ -891,7 +891,7 @@ export default function LandingPage() {
           <div className="pt-2">
             <Link
               href="/pricing"
-              className="text-emerald-700 hover:text-emerald-800 font-bold underline inline-flex items-center gap-1 text-xs"
+              className="text-[#1F3A28] hover:text-[#182B1E] font-bold underline inline-flex items-center gap-1 text-xs"
             >
               <span>View full plan comparison &amp; checkout options</span>
               <ArrowRight className="w-3 h-3" />

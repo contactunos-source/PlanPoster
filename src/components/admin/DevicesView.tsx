@@ -120,7 +120,7 @@ export const DevicesView: React.FC<DevicesViewProps> = ({
         {/* Panel 3: Web Browsers */}
         <div className="bg-white p-5 rounded-2xl border border-gray-200/90 shadow-xs space-y-4">
           <div className="flex items-center space-x-2 border-b border-gray-100 pb-3">
-            <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-xl bg-[#CAE6D1]/65 text-[#386646] flex items-center justify-center">
               <Compass className="w-4 h-4" />
             </div>
             <div>
@@ -136,7 +136,7 @@ export const DevicesView: React.FC<DevicesViewProps> = ({
                 label={b.name}
                 value={b.count}
                 total={totalSessions}
-                color="#10b981"
+                color="#386646"
               />
             ))}
           </div>
@@ -170,7 +170,7 @@ export const DevicesView: React.FC<DevicesViewProps> = ({
 
       {/* Privacy Notice */}
       <div className="p-4 bg-gray-50 rounded-2xl border border-gray-200/80 text-xs text-gray-600 flex items-center space-x-2.5">
-        <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0" />
+        <ShieldCheck className="w-5 h-5 text-[#386646] shrink-0" />
         <span>
           <strong>Privacy Compliance:</strong> Telemetry records aggregated country and device metrics strictly for performance optimization. Precise GPS location tracking is not collected.
         </span>

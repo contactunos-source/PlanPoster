@@ -172,7 +172,7 @@ export const PostPlatformCaptionsView: React.FC<PostPlatformCaptionsViewProps> =
                   onClick={() => setSelectedTab(acc.id)}
                   className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center space-x-1.5 transition-all shrink-0 cursor-pointer border ${
                     isSelected
-                      ? 'bg-emerald-50 border-emerald-300 text-emerald-900 shadow-2xs'
+                      ? 'bg-[#CAE6D1]/65 border-[#9CC7A8] text-[#182B1E] shadow-2xs'
                       : 'bg-white border-gray-200 text-gray-700 hover:bg-gray-50 hover:border-gray-300'
                   }`}
                 >
@@ -181,10 +181,10 @@ export const PostPlatformCaptionsView: React.FC<PostPlatformCaptionsViewProps> =
                     {acc.displayName || acc.username}
                   </span>
                   {hasCustomOverride && (
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" title="Custom caption configured" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#5A916B] shrink-0" title="Custom caption configured" />
                   )}
                   {isSuccess && (
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 shrink-0" title="Published" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#CAE6D1] shrink-0" title="Published" />
                   )}
                   {isFailed && (
                     <span className="w-1.5 h-1.5 rounded-full bg-red-500 shrink-0" title="Failed" />
@@ -256,8 +256,8 @@ export const PostPlatformCaptionsView: React.FC<PostPlatformCaptionsViewProps> =
               >
                 {copied ? (
                   <>
-                    <Check className="w-3.5 h-3.5 text-emerald-600" />
-                    <span className="text-emerald-700 font-bold">Copied!</span>
+                    <Check className="w-3.5 h-3.5 text-[#386646]" />
+                    <span className="text-[#1F3A28] font-bold">Copied!</span>
                   </>
                 ) : (
                   <>
@@ -340,7 +340,7 @@ export const PostPlatformCaptionsView: React.FC<PostPlatformCaptionsViewProps> =
               {effectiveTags.map((tag) => (
                 <span
                   key={tag}
-                  className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200/80 text-[11px] font-medium"
+                  className="px-2 py-0.5 rounded-md bg-[#CAE6D1]/65 text-[#182B1E] border border-[#9CC7A8]/80 text-[11px] font-medium"
                 >
                   #{tag.replace(/^#/, '')}
                 </span>

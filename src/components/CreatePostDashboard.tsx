@@ -2626,7 +2626,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
       {/* Toast Alert */}
       {toastMessage && (
         <div className="fixed bottom-6 right-6 bg-gray-900 text-white px-4 py-2.5 rounded-xl shadow-2xl flex items-center space-x-2 text-xs z-50 animate-fade-in border border-white/10">
-          <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+          <CheckCircle2 className="w-4 h-4 text-[#CAE6D1]" />
           <span>{toastMessage}</span>
         </div>
       )}
@@ -2643,7 +2643,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                   e.stopPropagation();
                   onBack();
                 }}
-                className="hover:text-emerald-700 flex items-center space-x-1 font-semibold text-gray-600 hover:bg-gray-100/80 px-2 py-0.5 rounded-lg transition-colors cursor-pointer"
+                className="hover:text-[#182B1E] flex items-center space-x-1 font-semibold text-gray-600 hover:bg-gray-100/80 px-2 py-0.5 rounded-lg transition-colors cursor-pointer"
                 title="Back to Dashboard"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
@@ -2672,11 +2672,11 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                     title="Create Image Post"
                     className={`inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs transition-all cursor-pointer ${
                       currentPostType === 'image'
-                        ? 'bg-white text-emerald-700 border border-emerald-500/40 shadow-2xs font-bold ring-1 ring-emerald-500/20'
+                        ? 'bg-white text-[#1F3A28] border border-[#8AB898]/60 shadow-2xs font-bold ring-1 ring-[#CAE6D1]/60'
                         : 'text-gray-600 hover:text-gray-900 hover:bg-white/70 font-semibold'
                     }`}
                   >
-                    <FileImage className={`w-3.5 h-3.5 ${currentPostType === 'image' ? 'text-emerald-600' : 'text-gray-500'}`} />
+                    <FileImage className={`w-3.5 h-3.5 ${currentPostType === 'image' ? 'text-[#386646]' : 'text-gray-500'}`} />
                     <span>Image</span>
                   </button>
 
@@ -2687,11 +2687,11 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                     title="Create Video or Reel Post"
                     className={`inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs transition-all cursor-pointer ${
                       currentPostType === 'video'
-                        ? 'bg-white text-emerald-700 border border-emerald-500/40 shadow-2xs font-bold ring-1 ring-emerald-500/20'
+                        ? 'bg-white text-[#1F3A28] border border-[#8AB898]/60 shadow-2xs font-bold ring-1 ring-[#CAE6D1]/60'
                         : 'text-gray-600 hover:text-gray-900 hover:bg-white/70 font-semibold'
                     }`}
                   >
-                    <Video className={`w-3.5 h-3.5 ${currentPostType === 'video' ? 'text-emerald-600' : 'text-gray-500'}`} />
+                    <Video className={`w-3.5 h-3.5 ${currentPostType === 'video' ? 'text-[#386646]' : 'text-gray-500'}`} />
                     <span>Video</span>
                   </button>
 
@@ -2702,11 +2702,11 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                     title="Create Text Post"
                     className={`inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs transition-all cursor-pointer ${
                       currentPostType === 'text'
-                        ? 'bg-white text-emerald-700 border border-emerald-500/40 shadow-2xs font-bold ring-1 ring-emerald-500/20'
+                        ? 'bg-white text-[#1F3A28] border border-[#8AB898]/60 shadow-2xs font-bold ring-1 ring-[#CAE6D1]/60'
                         : 'text-gray-600 hover:text-gray-900 hover:bg-white/70 font-semibold'
                     }`}
                   >
-                    <Type className={`w-3.5 h-3.5 ${currentPostType === 'text' ? 'text-emerald-600' : 'text-gray-500'}`} />
+                    <Type className={`w-3.5 h-3.5 ${currentPostType === 'text' ? 'text-[#386646]' : 'text-gray-500'}`} />
                     <span>Text</span>
                   </button>
                 </div>
@@ -2810,7 +2810,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-3 bg-white rounded-2xl border border-gray-200/90 p-3.5 px-5 shadow-xs">
           <div className="flex items-center space-x-3">
             <div className="flex items-center space-x-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
+              <span className="w-2.5 h-2.5 rounded-full bg-[#5A916B] animate-pulse" />
               <span className="text-xs font-bold text-gray-900 tracking-tight">Platform Workspace</span>
             </div>
 
@@ -2821,11 +2821,11 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                 onClick={() => setIsMasterCaptionOpen(!isMasterCaptionOpen)}
                 className={`px-3 py-1 rounded-xl text-xs font-semibold flex items-center space-x-1.5 transition-all cursor-pointer ${
                   isMasterCaptionOpen
-                    ? 'bg-emerald-50 text-emerald-800 border border-emerald-300 shadow-2xs'
+                    ? 'bg-[#CAE6D1]/65 text-[#182B1E] border border-[#9CC7A8] shadow-2xs'
                     : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
                 }`}
               >
-                <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+                <Sparkles className="w-3.5 h-3.5 text-[#386646]" />
                 <span>Master Caption</span>
                 <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${isMasterCaptionOpen ? 'rotate-180' : ''}`} />
               </button>
@@ -2842,7 +2842,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                 aria-checked={!customizeMediaPerPlatform}
                 onClick={handleToggleCustomizeMedia}
                 className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden ${
-                  !customizeMediaPerPlatform ? 'bg-emerald-600' : 'bg-gray-300'
+                  !customizeMediaPerPlatform ? 'bg-[#7EB38F]' : 'bg-gray-300'
                 }`}
                 title={!customizeMediaPerPlatform ? 'Same Media for All is active (one file shared across all channels)' : 'Per-Platform Media is active (separate files for each channel)'}
               >
@@ -2882,11 +2882,11 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
 
         {/* Master Caption Collapsible Editor */}
         {isMasterCaptionOpen && visibleAccountIds.length > 1 && currentPostType !== 'text' && (
-          <div className="bg-white rounded-2xl border border-emerald-200/90 p-5 shadow-xs space-y-3 animate-in fade-in zoom-in-95 duration-150">
+          <div className="bg-white rounded-2xl border border-[#9CC7A8]/90 p-5 shadow-xs space-y-3 animate-in fade-in zoom-in-95 duration-150">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-gray-100">
               <div>
                 <div className="flex items-center space-x-2">
-                  <Sparkles className="w-4 h-4 text-emerald-600" />
+                  <Sparkles className="w-4 h-4 text-[#386646]" />
                   <h3 className="text-xs font-bold text-gray-900">Master Caption (Applies to all channels)</h3>
                 </div>
                 <p className="text-[11px] text-gray-400 mt-0.5">
@@ -2907,7 +2907,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
               value={mainCaption}
               onChange={(e) => setMainCaption(e.target.value)}
               placeholder="Write master caption to apply across all connected platforms..."
-              className="w-full text-xs text-gray-800 placeholder:text-gray-400 border border-gray-200 rounded-xl p-3 focus:outline-hidden focus:border-emerald-500 resize-none h-24 leading-relaxed bg-gray-50/30"
+              className="w-full text-xs text-gray-800 placeholder:text-gray-400 border border-gray-200 rounded-xl p-3 focus:outline-hidden focus:border-[#5A916B] resize-none h-24 leading-relaxed bg-gray-50/30"
             />
 
 
@@ -2920,7 +2920,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
           <div className="bg-white rounded-3xl border border-gray-200/90 p-6 shadow-xs space-y-5">
             <div className="flex items-center justify-between pb-3 border-b border-gray-100">
               <div className="flex items-center space-x-2.5">
-                <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold">
+                <div className="w-8 h-8 rounded-xl bg-[#CAE6D1]/65 text-[#1F3A28] flex items-center justify-center font-bold">
                   <Type className="w-4 h-4" />
                 </div>
                 <div>
@@ -2938,7 +2938,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
               value={mainCaption}
               onChange={(e) => setMainCaption(e.target.value)}
               placeholder="What would you like to share? Write your text post, announce news, share links, or post thoughts..."
-              className="w-full text-sm text-gray-800 placeholder:text-gray-400 border border-gray-200 rounded-2xl p-4 focus:outline-hidden focus:border-emerald-500 resize-none min-h-[220px] leading-relaxed bg-white"
+              className="w-full text-sm text-gray-800 placeholder:text-gray-400 border border-gray-200 rounded-2xl p-4 focus:outline-hidden focus:border-[#5A916B] resize-none min-h-[220px] leading-relaxed bg-white"
             />
 
 
@@ -3128,10 +3128,10 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                                 setEditingMediaTarget({ accId: acc.id, isPerPlatform: customizeMediaPerPlatform });
                                 setIsEditMediaStudioOpen(true);
                               }}
-                              className="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 active:bg-emerald-200 text-emerald-800 border border-emerald-200/90 text-xs font-bold transition-all flex items-center space-x-1.5 shadow-2xs cursor-pointer group"
+                              className="px-3 py-1.5 rounded-xl bg-[#CAE6D1]/65 hover:bg-[#CAE6D1] active:bg-[#B5D9BF] text-[#182B1E] border border-[#9CC7A8]/90 text-xs font-bold transition-all flex items-center space-x-1.5 shadow-2xs cursor-pointer group"
                               title="Open Edit Media studio with ratios, freedom crop, and customization"
                             >
-                              <Sliders className="w-3.5 h-3.5 text-emerald-600 group-hover:scale-110 transition-transform" />
+                              <Sliders className="w-3.5 h-3.5 text-[#386646] group-hover:scale-110 transition-transform" />
                               <span>Edit Media</span>
                             </button>
                           </div>
@@ -3282,7 +3282,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                                             <div className="absolute top-2.5 left-2.5 z-20 bg-black/65 text-white text-[10px] font-bold px-2 py-0.5 rounded-full backdrop-blur-xs shadow-xs pointer-events-none">
                                               Slide {activeSlide + 1} of {effectiveMedia.length}
                                             </div>
-                                            <div className="absolute top-2.5 right-2.5 z-20 bg-emerald-600/90 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-xs pointer-events-none">
+                                            <div className="absolute top-2.5 right-2.5 z-20 bg-[#CAE6D1]/95 text-[#182B1E] border border-[#9CC7A8] text-[10px] font-bold px-2 py-0.5 rounded-full shadow-xs pointer-events-none">
                                               Carousel ({effectiveMedia.length}/10)
                                             </div>
 
@@ -3328,7 +3328,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                                                   }}
                                                   className={`rounded-full transition-all cursor-pointer ${
                                                     dotIdx === activeSlide
-                                                      ? 'w-2.5 h-1.5 bg-emerald-500 ring-2 ring-white/50'
+                                                      ? 'w-2.5 h-1.5 bg-[#5A916B] ring-2 ring-white/50'
                                                       : 'w-1.5 h-1.5 bg-white/70 hover:bg-white'
                                                   }`}
                                                   title={`Slide ${dotIdx + 1}`}
@@ -3399,14 +3399,14 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                                               </div>
                                             ) : (
                                               <div className="bg-white rounded-2xl border border-gray-200/90 p-4 w-full max-w-[240px] shadow-lg text-center space-y-3 animate-in fade-in zoom-in-95 duration-150">
-                                                <Loader2 className="w-6 h-6 text-emerald-600 animate-spin mx-auto" />
+                                                <Loader2 className="w-6 h-6 text-[#386646] animate-spin mx-auto" />
                                                 <div className="space-y-1">
                                                   <div className="flex items-center justify-between text-xs font-bold text-gray-800">
                                                     <span>Uploading...</span>
-                                                    <span className="font-mono text-emerald-600">{displayProgress}%</span>
+                                                    <span className="font-mono text-[#386646]">{displayProgress}%</span>
                                                   </div>
                                                   <div className="w-full bg-gray-100 rounded-full h-1.5 overflow-hidden">
-                                                    <div className="bg-emerald-600 h-1.5 rounded-full transition-all duration-200 ease-out" style={{ width: `${displayProgress}%` }} />
+                                                    <div className="bg-[#5A916B] h-1.5 rounded-full transition-all duration-200 ease-out" style={{ width: `${displayProgress}%` }} />
                                                   </div>
                                                 </div>
                                               </div>
@@ -3424,14 +3424,14 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                                     {/* Top Row: Slide indicator + navigation arrows */}
                                     <div className="flex items-center justify-between">
                                       <div className="flex items-center space-x-2 min-w-0">
-                                        <span className="px-2.5 py-0.5 rounded-lg bg-emerald-50 border border-emerald-200/80 text-[11px] font-bold text-emerald-700 shrink-0">
+                                        <span className="px-2.5 py-0.5 rounded-lg bg-[#CAE6D1]/65 border border-[#9CC7A8]/80 text-[11px] font-bold text-[#1F3A28] shrink-0">
                                           Slide {activeSlide + 1} of {effectiveMedia.length}
                                         </span>
                                         <span className="text-[11px] text-gray-500 font-medium truncate">
                                           {currentMedia?.size ? `${(currentMedia.size / (1024 * 1024)).toFixed(1)} MB` : ''}
                                         </span>
                                         {customizeMediaPerPlatform && (
-                                          <span className="text-[10px] text-emerald-600 font-semibold bg-emerald-50 px-1.5 py-0.5 rounded-full shrink-0">Custom</span>
+                                          <span className="text-[10px] text-[#386646] font-semibold bg-[#CAE6D1]/65 px-1.5 py-0.5 rounded-full shrink-0">Custom</span>
                                         )}
                                       </div>
 
@@ -3487,10 +3487,10 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                                         <button
                                           type="button"
                                           onClick={() => triggerCreateCarousel(accId)}
-                                          className="flex-1 py-2 px-3 rounded-xl bg-emerald-50/80 hover:bg-emerald-100/90 active:bg-emerald-200/80 text-emerald-700 hover:text-emerald-800 text-xs font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5 border border-emerald-200/80 shadow-2xs"
+                                          className="flex-1 py-2 px-3 rounded-xl bg-[#CAE6D1]/65 hover:bg-[#CAE6D1]/90 active:bg-[#B5D9BF]/80 text-[#1F3A28] hover:text-[#182B1E] text-xs font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5 border border-[#9CC7A8]/80 shadow-2xs"
                                           title="Add another slide (up to 10 max)"
                                         >
-                                          <Plus className="w-3.5 h-3.5 text-emerald-600" />
+                                          <Plus className="w-3.5 h-3.5 text-[#386646]" />
                                           <span>Add Slide</span>
                                         </button>
                                       )}
@@ -3507,7 +3507,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                                         {effectiveMedia[0]?.size ? `${(effectiveMedia[0].size / (1024 * 1024)).toFixed(1)} MB` : 'Uploaded'}
                                       </span>
                                       {customizeMediaPerPlatform && (
-                                        <span className="text-[10px] text-emerald-600 font-semibold bg-emerald-50 px-1.5 py-0.5 rounded-full shrink-0">Custom</span>
+                                        <span className="text-[10px] text-[#386646] font-semibold bg-[#CAE6D1]/65 px-1.5 py-0.5 rounded-full shrink-0">Custom</span>
                                       )}
                                     </div>
                                     <div className="flex items-center space-x-2 shrink-0">
@@ -3516,10 +3516,10 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                                         <button
                                           type="button"
                                           onClick={() => triggerCreateCarousel(accId)}
-                                          className="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1 border border-emerald-200/80 shadow-2xs"
+                                          className="px-2.5 py-1.5 rounded-lg bg-[#CAE6D1]/65 hover:bg-[#CAE6D1] text-[#1F3A28] text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1 border border-[#9CC7A8]/80 shadow-2xs"
                                           title="Add images to create a multi-image carousel"
                                         >
-                                          <Layers className="w-3.5 h-3.5 text-emerald-600" />
+                                          <Layers className="w-3.5 h-3.5 text-[#386646]" />
                                           <span>Create Carousel</span>
                                         </button>
                                       )}
@@ -3652,7 +3652,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                                   ? `(Inheriting: "${mainCaption.slice(0, 40)}...")`
                                   : config.placeholder
                               }
-                              className="w-full text-xs text-gray-800 placeholder:text-gray-400 border border-gray-200 rounded-xl p-3 focus:outline-hidden focus:border-emerald-500 resize-none h-24 leading-relaxed bg-white"
+                              className="w-full text-xs text-gray-800 placeholder:text-gray-400 border border-gray-200 rounded-xl p-3 focus:outline-hidden focus:border-[#5A916B] resize-none h-24 leading-relaxed bg-white"
                             />
 
                             {/* Over-limit Alert */}
@@ -3818,7 +3818,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                                             {feat.hasValue && (
                                               <span
                                                 className={`w-1.5 h-1.5 rounded-full ${
-                                                  isOpen ? 'bg-emerald-400' : 'bg-gray-700'
+                                                  isOpen ? 'bg-[#CAE6D1]' : 'bg-gray-700'
                                                 }`}
                                               />
                                             )}
@@ -3957,7 +3957,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                                   <div className="p-2.5 rounded-xl bg-white border border-gray-200 shadow-2xs space-y-2.5">
                                     <div className="flex items-center justify-between">
                                       <div className="flex items-center space-x-2">
-                                        <Users className="w-3.5 h-3.5 text-emerald-600" />
+                                        <Users className="w-3.5 h-3.5 text-[#386646]" />
                                         <span className="text-xs font-semibold text-gray-800">Instagram Collaborators</span>
                                       </div>
                                       <button
@@ -3966,7 +3966,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                                         aria-checked={isInstagramCollabEnabled}
                                         onClick={() => setIsInstagramCollabEnabled(!isInstagramCollabEnabled)}
                                         className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ${
-                                          isInstagramCollabEnabled ? 'bg-emerald-600' : 'bg-gray-200'
+                                          isInstagramCollabEnabled ? 'bg-[#7EB38F]' : 'bg-gray-200'
                                         }`}
                                       >
                                         <span
@@ -4140,7 +4140,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
             <div className="bg-white rounded-2xl border border-gray-200/90 p-5 shadow-xs space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-gray-100">
                 <div className="flex items-center space-x-2">
-                  <Eye className="w-4 h-4 text-emerald-600" />
+                  <Eye className="w-4 h-4 text-[#386646]" />
                   <h3 className="text-sm font-bold text-gray-900 tracking-tight">Live Feed Preview</h3>
                 </div>
               </div>
@@ -4327,7 +4327,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                     onClick={() => setScheduleMode('schedule')}
                     className={`px-2.5 py-1 rounded-md font-semibold transition-colors cursor-pointer ${
                       scheduleMode === 'schedule'
-                        ? 'bg-white text-emerald-700 shadow-2xs font-bold'
+                        ? 'bg-white text-[#1F3A28] shadow-2xs font-bold'
                         : 'text-gray-500 hover:text-gray-900'
                     }`}
                   >
@@ -4338,7 +4338,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                     onClick={() => setScheduleMode('instant')}
                     className={`px-2.5 py-1 rounded-md font-semibold transition-colors cursor-pointer ${
                       scheduleMode === 'instant'
-                        ? 'bg-white text-emerald-700 shadow-2xs font-bold'
+                        ? 'bg-white text-[#1F3A28] shadow-2xs font-bold'
                         : 'text-gray-500 hover:text-gray-900'
                     }`}
                   >
@@ -4363,7 +4363,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                     type="button"
                     disabled={isSubmitting || !isScheduleValid || hasBlockingWarning || isMediaMissing}
                     onClick={() => handleExecute('schedule')}
-                    className="w-full py-3.5 px-4 rounded-xl font-bold bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white flex items-center justify-center space-x-2 text-sm shadow-md transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="w-full py-3.5 px-4 rounded-xl font-bold bg-[#CAE6D1] hover:bg-[#B5D9BF] active:bg-[#A0CAA9] text-[#182B1E] border border-[#9CC7A8] flex items-center justify-center space-x-2 text-sm shadow-md transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                     title={
                       hasBlockingWarning
                         ? platformMediaWarnings[0]?.issue
@@ -4398,7 +4398,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                     type="button"
                     disabled={isSubmitting || hasBlockingWarning || isMediaMissing}
                     onClick={() => handleExecute('publish-now')}
-                    className="w-full py-3.5 px-4 rounded-xl font-bold bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white flex items-center justify-center space-x-2 text-sm shadow-md transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="w-full py-3.5 px-4 rounded-xl font-bold bg-[#CAE6D1] hover:bg-[#B5D9BF] active:bg-[#A0CAA9] text-[#182B1E] border border-[#9CC7A8] flex items-center justify-center space-x-2 text-sm shadow-md transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                     title={
                       hasBlockingWarning
                         ? platformMediaWarnings[0]?.issue
@@ -4429,7 +4429,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
               {/* Status Bar */}
               <div className="text-[11px] text-gray-400 flex items-center justify-between pt-1">
                 <span className="flex items-center space-x-1">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#386646]" />
                   <span>
                     {visibleAccountIds.length} {visibleAccountIds.length === 1 ? 'account' : 'accounts'} targeted
                   </span>
@@ -4528,9 +4528,9 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                   setScheduleLimitModal(null);
                   setIsUpgradeModalOpen(true);
                 }}
-                className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 transition-colors flex items-center justify-center space-x-1.5 shadow-xs cursor-pointer"
+                className="px-4 py-2 rounded-xl text-xs font-bold text-[#182B1E] bg-[#CAE6D1] hover:bg-[#B5D9BF] border border-[#9CC7A8] transition-colors flex items-center justify-center space-x-1.5 shadow-xs cursor-pointer"
               >
-                <Zap className="w-3.5 h-3.5 fill-white" />
+                <Zap className="w-3.5 h-3.5 fill-[#182B1E]" />
                 <span>Upgrade Plan</span>
               </button>
             </div>
@@ -4558,11 +4558,11 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                   className={`w-9 h-9 rounded-xl flex items-center justify-center border shadow-2xs ${
                     publishingModalState.isFinished
                       ? publishingModalState.failed === 0
-                        ? 'bg-emerald-50 border-emerald-200 text-emerald-600'
+                        ? 'bg-[#CAE6D1]/65 border-[#A4CEB0] text-[#386646]'
                         : publishingModalState.completed > 0
                         ? 'bg-amber-50 border-amber-200 text-amber-600'
                         : 'bg-rose-50 border-rose-200 text-rose-600'
-                      : 'bg-emerald-50 border-emerald-200 text-emerald-600'
+                      : 'bg-[#CAE6D1]/65 border-[#A4CEB0] text-[#386646]'
                   }`}
                 >
                   {publishingModalState.isFinished ? (
@@ -4613,7 +4613,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                 <span className="text-gray-600 truncate max-w-[260px]">
                   {publishingModalState.statusText}
                 </span>
-                <span className="text-emerald-700 font-mono font-bold">
+                <span className="text-[#1F3A28] font-mono font-bold">
                   {Math.round(
                     ((publishingModalState.completed + publishingModalState.failed) /
                       Math.max(publishingModalState.total, 1)) *
@@ -4626,7 +4626,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                   className={`h-full transition-all duration-300 rounded-full ${
                     publishingModalState.failed > 0 && publishingModalState.completed === 0
                       ? 'bg-rose-500'
-                      : 'bg-gradient-to-r from-emerald-500 to-teal-400'
+                      : 'bg-gradient-to-r from-[#CAE6D1] to-[#8AB898]'
                   }`}
                   style={{
                     width: `${Math.round(
@@ -4668,14 +4668,14 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                       </span>
                     )}
                     {dest.status === 'publishing' && (
-                      <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full flex items-center space-x-1 animate-pulse">
-                        <div className="w-2 h-2 rounded-full border-2 border-emerald-600 border-t-transparent animate-spin" />
+                      <span className="text-[10px] font-bold text-[#1F3A28] bg-[#CAE6D1]/65 border border-[#A4CEB0] px-2 py-0.5 rounded-full flex items-center space-x-1 animate-pulse">
+                        <div className="w-2 h-2 rounded-full border-2 border-[#6FA581] border-t-transparent animate-spin" />
                         <span>Publishing</span>
                       </span>
                     )}
                     {dest.status === 'success' && (
-                      <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-300 px-2 py-0.5 rounded-full flex items-center space-x-1">
-                        <Check className="w-2.5 h-2.5 text-emerald-600" />
+                      <span className="text-[10px] font-bold text-[#1F3A28] bg-[#CAE6D1]/65 border border-[#9CC7A8] px-2 py-0.5 rounded-full flex items-center space-x-1">
+                        <Check className="w-2.5 h-2.5 text-[#386646]" />
                         <span>Published</span>
                       </span>
                     )}

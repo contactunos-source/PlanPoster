@@ -227,24 +227,18 @@ html.dark .text-\[\#6d3ee8\] {
   color: #c4b5fd !important;
 }
 
-html.dark .bg-emerald-50,
-html.dark .bg-emerald-50\/50,
-html.dark .bg-emerald-50\/60,
-html.dark .bg-emerald-100 {
-  background-color: rgba(6, 78, 59, 0.45) !important;
+html.dark [class*="bg-[#CAE6D1]"] {
+  background-color: rgba(46, 87, 59, 0.38) !important;
 }
 
-html.dark .border-emerald-200,
-html.dark .border-emerald-200\/80,
-html.dark .border-emerald-200\/60,
-html.dark .border-emerald-300 {
-  border-color: rgba(16, 185, 129, 0.35) !important;
+html.dark [class*="border-[#9CC7A8]"],
+html.dark [class*="border-[#8AB898]"],
+html.dark [class*="border-[#A4CEB0]"] {
+  border-color: rgba(202, 230, 209, 0.35) !important;
 }
 
-html.dark .text-emerald-700,
-html.dark .text-emerald-800,
-html.dark .text-emerald-900 {
-  color: #6ee7b7 !important;
+html.dark [class*="text-[#182B1E]"] {
+  color: #CAE6D1 !important;
 }
 
 html.dark .bg-purple-50 {

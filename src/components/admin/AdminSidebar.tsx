@@ -86,7 +86,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                 <Crown className="w-3.5 h-3.5 text-amber-500 fill-amber-500 shrink-0" />
                 <span className="text-xs font-black text-gray-900 tracking-tight">Super Admin</span>
               </div>
-              <span className="text-[10px] text-emerald-600 font-bold uppercase tracking-wider block">
+              <span className="text-[10px] text-[#386646] font-bold uppercase tracking-wider block">
                 Owner Control
               </span>
             </div>
@@ -127,7 +127,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                 <div className="flex-1 flex items-center justify-between min-w-0 text-left">
                   <span className="truncate">{item.label}</span>
                   {item.badge && (
-                    <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-600 font-bold border border-emerald-100">
+                    <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-[#CAE6D1]/65 text-[#386646] font-bold border border-[#B5D9BF]">
                       {item.badge}
                     </span>
                   )}

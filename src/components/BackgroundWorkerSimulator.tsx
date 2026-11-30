@@ -200,7 +200,7 @@ export const BackgroundWorkerSimulator: React.FC<BackgroundWorkerSimulatorProps>
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-900 tracking-tight flex items-center space-x-2">
-            <Cpu className="w-6 h-6 text-emerald-600" />
+            <Cpu className="w-6 h-6 text-[#386646]" />
             <span>Publishing Engine & Background Queue</span>
           </h1>
           <p className="text-xs text-gray-500 mt-1">
@@ -224,7 +224,7 @@ export const BackgroundWorkerSimulator: React.FC<BackgroundWorkerSimulatorProps>
           <button
             onClick={runDuePostsCycle}
             disabled={isRunning}
-            className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white rounded-xl text-xs font-semibold shadow-xs flex items-center space-x-2 transition-all cursor-pointer disabled:opacity-50"
+            className="px-4 py-2 bg-[#CAE6D1] hover:bg-[#B5D9BF] active:bg-[#A0CAA9] text-[#182B1E] border border-[#9CC7A8] rounded-xl text-xs font-semibold shadow-xs flex items-center space-x-2 transition-all cursor-pointer disabled:opacity-50"
           >
             <Play className={`w-3.5 h-3.5 ${isRunning ? 'animate-spin' : ''}`} />
             <span>{isRunning ? 'Processing...' : 'Run Due Posts Now'}</span>
@@ -255,7 +255,7 @@ export const BackgroundWorkerSimulator: React.FC<BackgroundWorkerSimulatorProps>
         {/* Published Total */}
         <div className="p-4 bg-white rounded-2xl border border-gray-200 shadow-2xs">
           <div className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Published Total</div>
-          <div className="text-2xl font-extrabold text-emerald-600 mt-1">{publishedPosts.length}</div>
+          <div className="text-2xl font-extrabold text-[#386646] mt-1">{publishedPosts.length}</div>
           <div className="text-[10px] text-gray-400 mt-0.5">Dispatched to external APIs</div>
         </div>
 
@@ -278,7 +278,7 @@ export const BackgroundWorkerSimulator: React.FC<BackgroundWorkerSimulatorProps>
             onClick={() => setActiveTab('queue')}
             className={`pb-3 text-xs font-semibold flex items-center space-x-2 transition-all cursor-pointer border-b-2 ${
               activeTab === 'queue'
-                ? 'border-emerald-600 text-emerald-700 font-bold'
+                ? 'border-[#6FA581] text-[#1F3A28] font-bold'
                 : 'border-transparent text-gray-500 hover:text-gray-800'
             }`}
           >
@@ -312,7 +312,7 @@ export const BackgroundWorkerSimulator: React.FC<BackgroundWorkerSimulatorProps>
             onClick={() => setActiveTab('logs')}
             className={`pb-3 text-xs font-semibold flex items-center space-x-2 transition-all cursor-pointer border-b-2 ${
               activeTab === 'logs'
-                ? 'border-emerald-600 text-emerald-700 font-bold'
+                ? 'border-[#6FA581] text-[#1F3A28] font-bold'
                 : 'border-transparent text-gray-500 hover:text-gray-800'
             }`}
           >
@@ -403,7 +403,7 @@ export const BackgroundWorkerSimulator: React.FC<BackgroundWorkerSimulatorProps>
                     <button
                       onClick={() => handleDispatchSinglePost(post)}
                       disabled={isRunning}
-                      className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center space-x-1.5 shadow-2xs transition-colors cursor-pointer disabled:opacity-50"
+                      className="px-3 py-1.5 rounded-xl bg-[#CAE6D1] hover:bg-[#B5D9BF] text-[#182B1E] border border-[#9CC7A8] text-xs font-semibold flex items-center space-x-1.5 shadow-2xs transition-colors cursor-pointer disabled:opacity-50"
                     >
                       <Send className="w-3 h-3" />
                       <span>Dispatch Now</span>
@@ -421,7 +421,7 @@ export const BackgroundWorkerSimulator: React.FC<BackgroundWorkerSimulatorProps>
         <div className="space-y-3">
           {failedPosts.length === 0 ? (
             <div className="text-center py-16 bg-white rounded-2xl border border-gray-200 p-6 shadow-2xs">
-              <CheckCircle2 className="w-10 h-10 text-emerald-500 mx-auto mb-2" />
+              <CheckCircle2 className="w-10 h-10 text-[#4D7C5B] mx-auto mb-2" />
               <h3 className="text-sm font-bold text-gray-800">No Failed Jobs</h3>
               <p className="text-xs text-gray-500 mt-1 max-w-sm mx-auto">
                 All external dispatches have executed cleanly with zero dead-letter failures.
@@ -492,7 +492,7 @@ export const BackgroundWorkerSimulator: React.FC<BackgroundWorkerSimulatorProps>
           {/* Terminal Top Bar */}
           <div className="px-4 py-2.5 bg-gray-900 border-b border-gray-800 flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex items-center space-x-2">
-              <Terminal className="w-4 h-4 text-emerald-400" />
+              <Terminal className="w-4 h-4 text-[#CAE6D1]" />
               <span className="font-semibold text-gray-300">scheduler.worker.log</span>
             </div>
 
@@ -518,7 +518,7 @@ export const BackgroundWorkerSimulator: React.FC<BackgroundWorkerSimulatorProps>
                 className="p-1 hover:bg-gray-800 rounded text-gray-400 hover:text-gray-200 transition-colors"
                 title="Copy logs"
               >
-                {isCopied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                {isCopied ? <Check className="w-3.5 h-3.5 text-[#CAE6D1]" /> : <Copy className="w-3.5 h-3.5" />}
               </button>
 
               {/* Clear Logs */}
@@ -543,7 +543,7 @@ export const BackgroundWorkerSimulator: React.FC<BackgroundWorkerSimulatorProps>
                   <span
                     className={`shrink-0 uppercase text-[10px] px-1.5 py-0.2 rounded font-bold ${
                       log.type === 'success'
-                        ? 'text-emerald-400 bg-emerald-950/80 border border-emerald-800/40'
+                        ? 'text-[#CAE6D1] bg-[#1B2B20] border border-[#5A916B]/50'
                         : log.type === 'error'
                         ? 'text-rose-400 bg-rose-950/80 border border-rose-800/40'
                         : 'text-sky-400 bg-sky-950/80 border border-sky-800/40'

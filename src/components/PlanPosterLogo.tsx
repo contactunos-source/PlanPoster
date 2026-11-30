@@ -120,11 +120,11 @@ export const PlanPosterLogo: React.FC<PlanPosterLogoProps> = ({
               theme === 'dark' ? 'text-white' : 'text-gray-900 dark:text-white'
             } ${isInteractive ? 'group-hover:text-black dark:group-hover:text-gray-200 transition-colors' : ''}`}
           >
-            Plan <span className="text-emerald-600">Poster</span>
+            Plan <span className="text-[#386646]">Poster</span>
           </span>
 
           {badge && (
-            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80 leading-none">
+            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[#CAE6D1]/65 text-[#1F3A28] border border-[#9CC7A8]/80 leading-none">
               {badge}
             </span>
           )}

@@ -152,7 +152,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
         {isSuccess ? (
           /* Success Screen */
           <div className="p-8 sm:p-10 text-center space-y-4">
-            <div className="w-16 h-16 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto border border-emerald-200 shadow-xs">
+            <div className="w-16 h-16 rounded-full bg-[#CAE6D1]/65 text-[#386646] flex items-center justify-center mx-auto border border-[#A4CEB0] shadow-xs">
               <CheckCircle2 className="w-9 h-9 stroke-[2.2]" />
             </div>
             <div>
@@ -179,7 +179,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
             {/* Modal Header */}
             <div className="p-6 pb-4 border-b border-gray-100 flex items-start justify-between">
               <div className="flex items-start space-x-3 min-w-0 pr-3">
-                <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 border border-emerald-100 shadow-2xs">
+                <div className="w-10 h-10 rounded-2xl bg-[#CAE6D1]/65 text-[#386646] flex items-center justify-center shrink-0 border border-[#B5D9BF] shadow-2xs">
                   <MessageSquareHeart className="w-5 h-5" />
                 </div>
                 <div>
@@ -222,7 +222,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                     value={feedbackText}
                     onChange={(e) => setFeedbackText(e.target.value)}
                     placeholder="Tell us what problem or issue you are facing, what went wrong, or what feature you need..."
-                    className="w-full px-3.5 py-3 text-xs text-gray-900 bg-gray-50/70 border border-gray-200 rounded-xl focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 placeholder:text-gray-400 transition-all resize-none leading-relaxed"
+                    className="w-full px-3.5 py-3 text-xs text-gray-900 bg-gray-50/70 border border-gray-200 rounded-xl focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-[#CAE6D1]/60 focus:border-[#5A916B] placeholder:text-gray-400 transition-all resize-none leading-relaxed"
                   />
                   <div className="flex items-center justify-between mt-1 px-0.5">
                     <span className="text-[11px] text-gray-400">Please describe in detail so we can resolve it quickly.</span>
@@ -240,9 +240,9 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                 </label>
 
                 {attachmentUrl ? (
-                  <div className="flex items-center justify-between p-3 bg-emerald-50/60 border border-emerald-200 rounded-xl text-xs text-gray-800">
+                  <div className="flex items-center justify-between p-3 bg-[#CAE6D1]/55 border border-[#A4CEB0] rounded-xl text-xs text-gray-800">
                     <div className="flex items-center space-x-2.5 min-w-0 pr-2">
-                      <ImageIcon className="w-4 h-4 text-emerald-600 shrink-0" />
+                      <ImageIcon className="w-4 h-4 text-[#386646] shrink-0" />
                       <span className="truncate font-medium">{attachmentName || 'Uploaded screenshot'}</span>
                     </div>
                     <button
@@ -274,7 +274,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                     onClick={() => fileInputRef.current?.click()}
                     className={`border border-dashed rounded-xl p-4 text-center cursor-pointer transition-all ${
                       isDragging
-                        ? 'border-emerald-500 bg-emerald-50/40'
+                        ? 'border-[#7AAE8A] bg-[#CAE6D1]/45'
                         : 'border-gray-300 hover:border-gray-400 bg-gray-50/40 hover:bg-gray-50'
                     }`}
                   >
@@ -291,7 +291,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                       className="hidden"
                     />
                     {isUploading ? (
-                      <div className="flex items-center justify-center space-x-2 text-xs text-emerald-600 font-medium">
+                      <div className="flex items-center justify-center space-x-2 text-xs text-[#386646] font-medium">
                         <Loader2 className="w-4 h-4 animate-spin" />
                         <span>Uploading file...</span>
                       </div>
@@ -299,7 +299,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                       <div className="flex items-center justify-center space-x-2 text-xs text-gray-500">
                         <UploadCloud className="w-4 h-4 text-gray-400" />
                         <span>
-                          <strong className="text-emerald-600 font-semibold underline underline-offset-2">
+                          <strong className="text-[#386646] font-semibold underline underline-offset-2">
                             Upload a file
                           </strong>{' '}
                           or drag &amp; drop
@@ -324,7 +324,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
               <button
                 type="submit"
                 disabled={isSubmitting || isUploading || !feedbackText.trim()}
-                className="px-5 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white transition-all shadow-xs hover:shadow-sm disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer flex items-center space-x-1.5"
+                className="px-5 py-2.5 rounded-xl text-xs font-bold bg-[#CAE6D1] hover:bg-[#B5D9BF] active:bg-[#A0CAA9] text-[#182B1E] border border-[#9CC7A8] transition-all shadow-xs hover:shadow-sm disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer flex items-center space-x-1.5"
               >
                 {isSubmitting ? (
                   <>

@@ -481,8 +481,8 @@ function LoginContent() {
 
           {/* Success Banner */}
           {successMsg && (
-            <div className="mb-5 p-3.5 bg-emerald-50 border border-emerald-200 rounded-2xl text-xs text-emerald-800 flex items-start space-x-2.5">
-              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-600" />
+            <div className="mb-5 p-3.5 bg-[#CAE6D1]/65 border border-[#A4CEB0] rounded-2xl text-xs text-[#182B1E] flex items-start space-x-2.5">
+              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-[#386646]" />
               <div className="leading-relaxed flex-1">{successMsg}</div>
             </div>
           )}
@@ -633,12 +633,12 @@ function LoginContent() {
                     <span
                       className={`inline-flex items-center space-x-1 px-2 py-0.5 rounded-md ${
                         newPassword.length >= 6
-                          ? 'bg-emerald-50 text-emerald-700 font-semibold'
+                          ? 'bg-[#CAE6D1]/65 text-[#1F3A28] font-semibold'
                           : 'bg-gray-100 text-gray-600'
                       }`}
                     >
                       {newPassword.length >= 6 ? (
-                        <Check className="w-3 h-3 text-emerald-600" />
+                        <Check className="w-3 h-3 text-[#386646]" />
                       ) : (
                         <span className="w-1.5 h-1.5 rounded-full bg-gray-400" />
                       )}
@@ -648,12 +648,12 @@ function LoginContent() {
                     <span
                       className={`inline-flex items-center space-x-1 px-2 py-0.5 rounded-md ${
                         confirmPassword.length > 0 && newPassword === confirmPassword
-                          ? 'bg-emerald-50 text-emerald-700 font-semibold'
+                          ? 'bg-[#CAE6D1]/65 text-[#1F3A28] font-semibold'
                           : 'bg-gray-100 text-gray-600'
                       }`}
                     >
                       {confirmPassword.length > 0 && newPassword === confirmPassword ? (
-                        <Check className="w-3 h-3 text-emerald-600" />
+                        <Check className="w-3 h-3 text-[#386646]" />
                       ) : (
                         <span className="w-1.5 h-1.5 rounded-full bg-gray-400" />
                       )}
@@ -857,7 +857,7 @@ function LoginContent() {
       <footer className="px-6 py-6 max-w-6xl w-full mx-auto flex flex-col sm:flex-row items-center justify-between text-xs text-gray-600 border-t border-gray-100 gap-3">
         <div className="flex items-center space-x-4">
           <span className="flex items-center space-x-1">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+            <ShieldCheck className="w-3.5 h-3.5 text-[#386646]" />
             <span>256-Bit Workspace Isolation</span>
           </span>
           <span>•</span>

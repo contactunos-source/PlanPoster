@@ -44,7 +44,7 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
               <span
                 className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider ${
                   post.status === 'published'
-                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                    ? 'bg-[#CAE6D1]/65 text-[#1F3A28] border border-[#A4CEB0]'
                     : post.status === 'scheduled'
                     ? 'bg-blue-50 text-blue-700 border border-blue-200'
                     : post.status === 'failed'
@@ -144,7 +144,7 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
                     key={idx}
                     className={`p-3.5 rounded-xl border space-y-1.5 ${
                       res.status === 'success'
-                        ? 'bg-emerald-50/50 border-emerald-200/80'
+                        ? 'bg-[#CAE6D1]/50 border-[#9CC7A8]/80'
                         : 'bg-rose-50/50 border-rose-200/80'
                     }`}
                   >
@@ -158,7 +158,7 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
                       <span
                         className={`text-[9px] font-bold px-2 py-0.5 rounded-full uppercase ${
                           res.status === 'success'
-                            ? 'bg-emerald-100 text-emerald-800'
+                            ? 'bg-[#CAE6D1] text-[#182B1E]'
                             : 'bg-rose-100 text-rose-800'
                         }`}
                       >
@@ -177,7 +177,7 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
                         href={res.externalPostUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-[11px] font-semibold text-emerald-700 hover:underline inline-flex items-center space-x-1"
+                        className="text-[11px] font-semibold text-[#1F3A28] hover:underline inline-flex items-center space-x-1"
                       >
                         <span>View Live Post</span>
                         <ExternalLink className="w-3 h-3" />

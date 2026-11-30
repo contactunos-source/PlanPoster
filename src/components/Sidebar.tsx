@@ -9,7 +9,8 @@ import {
   Settings,
   ChevronDown,
   BarChart3,
-  X,
+  X,
+
   LogOut,
   Building2,
   ShieldCheck,
@@ -346,7 +347,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   name={profileData.fullName || displayName}
                   avatarUrl={profileData.avatarUrl || avatarUrl}
                   size="md"
-                  className="ring-2 ring-emerald-500/20 shrink-0"
+                  className="ring-2 ring-[#CAE6D1]/60 shrink-0"
                 />
                 <div className="min-w-0 flex-1">
                   <div className="text-xs font-bold text-gray-900 truncate">
@@ -365,7 +366,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   {profileData.organizationName || 'My organization'}
                 </div>
                 <div className="text-xs text-gray-500 mt-1.5 flex items-center space-x-1.5 font-medium">
-                  <span className="text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200/70 text-[11px]">
+                  <span className="text-[#1F3A28] font-semibold bg-[#CAE6D1]/65 px-2 py-0.5 rounded-full border border-[#9CC7A8]/70 text-[11px]">
                     {profileData.planName}
                   </span>
                   <span>·</span>
@@ -432,20 +433,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 name={profileData.fullName || displayName}
                 avatarUrl={profileData.avatarUrl || avatarUrl}
                 size="md"
-                className="ring-1 ring-emerald-500/20"
+                className="ring-1 ring-[#CAE6D1]/60"
               />
               <div className="min-w-0">
                 <div className="text-xs font-semibold text-gray-800 leading-tight truncate">
                   {profileData.fullName || displayName}
                 </div>
-                <div className="text-[10px] text-emerald-600 font-medium truncate">
+                <div className="text-[10px] text-[#386646] font-medium truncate">
                   {profileData.email || displaySub}
                 </div>
               </div>
             </div>
             <ChevronDown
               className={`w-3.5 h-3.5 text-gray-400 shrink-0 ml-1 transition-transform duration-200 ${
-                isProfileMenuOpen ? 'rotate-180 text-emerald-600' : ''
+                isProfileMenuOpen ? 'rotate-180 text-[#386646]' : ''
               }`}
             />
           </div>

@@ -437,7 +437,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       {/* Toast Alert */}
       {toastMessage && (
         <div className="fixed bottom-6 right-6 bg-gray-900 text-white px-4 py-3 rounded-xl shadow-xl flex items-center space-x-2.5 text-xs z-50 animate-fade-in border border-gray-800">
-          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+          <CheckCircle2 className="w-4 h-4 text-[#CAE6D1] shrink-0" />
           <span className="font-medium">{toastMessage}</span>
         </div>
       )}
@@ -462,7 +462,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           onClick={() => setActiveSettingsTab('billing')}
           className={`flex items-center space-x-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
             activeSettingsTab === 'billing'
-              ? 'bg-emerald-600 text-white shadow-xs'
+              ? 'bg-[#CAE6D1] text-[#182B1E] shadow-xs'
               : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
           }`}
         >
@@ -471,7 +471,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <span
             className={`text-[10px] px-2 py-0.5 rounded-full font-extrabold uppercase ${
               isProPlan
-                ? 'bg-emerald-100 text-emerald-800'
+                ? 'bg-[#CAE6D1] text-[#182B1E]'
                 : 'bg-gray-100 text-gray-600'
             }`}
           >
@@ -494,7 +494,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   <span
                     className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${
                       isProPlan
-                        ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                        ? 'bg-[#CAE6D1] text-[#182B1E] border border-[#A4CEB0]'
                         : 'bg-gray-100 text-gray-700'
                     }`}
                   >
@@ -511,9 +511,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setIsUpgradeModalOpen(true)}
-                    className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center space-x-1.5 shadow-sm transition-all cursor-pointer"
+                    className="px-5 py-2.5 rounded-xl bg-[#CAE6D1] hover:bg-[#B5D9BF] text-[#182B1E] border border-[#9CC7A8] font-bold text-xs flex items-center space-x-1.5 shadow-sm transition-all cursor-pointer"
                   >
-                    <Zap className="w-3.5 h-3.5 fill-white" />
+                    <Zap className="w-3.5 h-3.5 fill-[#182B1E]" />
                     <span>Upgrade Plan</span>
                   </button>
                 ) : (
@@ -579,7 +579,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider block">
                   Monthly Total
                 </span>
-                <div className="text-2xl font-black text-emerald-700">
+                <div className="text-2xl font-black text-[#1F3A28]">
                   {isProPlan ? `${currencySymbol}${totalAmount}` : `${currencySymbol}0`}
                   <span className="text-xs text-gray-400 font-normal"> / mo</span>
                 </div>
@@ -601,7 +601,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   {Object.entries(usageData.scheduledPosts.byChannel).map(([accId, item]: any) => (
                     <div key={accId} className="p-2.5 bg-white rounded-lg border border-amber-200 text-xs flex items-center justify-between">
                       <span className="font-semibold text-gray-800 truncate mr-2">{item.name}</span>
-                      <span className={`px-2 py-0.5 rounded text-[11px] font-bold ${item.scheduledCount >= 5 ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-800'}`}>
+                      <span className={`px-2 py-0.5 rounded text-[11px] font-bold ${item.scheduledCount >= 5 ? 'bg-rose-100 text-rose-700' : 'bg-[#CAE6D1] text-[#182B1E]'}`}>
                         {item.scheduledCount} posts
                       </span>
                     </div>
@@ -620,7 +620,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       Add or remove connected channels anytime. Your total updates automatically.
                     </p>
                   </div>
-                  <span className="text-xs font-bold text-emerald-700 bg-white px-3 py-1 rounded-lg border border-gray-200">
+                  <span className="text-xs font-bold text-[#1F3A28] bg-white px-3 py-1 rounded-lg border border-gray-200">
                     {currencySymbol}{pricePerChannel} × {channelsAdjustCount} = {currencySymbol}{channelsAdjustCount * pricePerChannel}/mo
                   </span>
                 </div>
@@ -643,7 +643,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     type="button"
                     onClick={() => setChannelsAdjustCount((c) => Math.min(100, c + 1))}
                     disabled={channelsAdjustCount >= 100}
-                    className="w-10 h-10 rounded-xl border border-emerald-500 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white flex items-center justify-center transition-all cursor-pointer shadow-xs"
+                    className="w-10 h-10 rounded-xl border border-[#9CC7A8] bg-[#CAE6D1] hover:bg-[#B5D9BF] disabled:opacity-40 text-[#182B1E] flex items-center justify-center transition-all cursor-pointer shadow-xs"
                   >
                     <Plus className="w-4 h-4 stroke-[2.5]" />
                   </button>
@@ -706,7 +706,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                         <td className="py-3 px-3 capitalize">{t.provider}</td>
                         <td className="py-3 px-3 font-mono text-[11px] text-gray-500">{t.providerPaymentId}</td>
                         <td className="py-3 px-3 text-right">
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#CAE6D1] text-[#182B1E]">
                             {t.status.toUpperCase()}
                           </span>
                         </td>
@@ -946,7 +946,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   />
                   <div
                     className={`h-full flex-1 rounded-full ${
-                      passwordStrength >= 4 ? 'bg-emerald-500' : 'bg-gray-200'
+                      passwordStrength >= 4 ? 'bg-[#7EB38F]' : 'bg-gray-200'
                     }`}
                   />
                 </div>
@@ -973,7 +973,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <div className="flex items-center justify-between">
             <div>
               <div className="flex items-center space-x-2">
-                <Globe className="w-4 h-4 text-emerald-600" />
+                <Globe className="w-4 h-4 text-[#386646]" />
                 <h3 className="text-sm font-bold text-gray-900">Timezone & Regional Localization</h3>
               </div>
               <p className="text-xs text-gray-500 mt-0.5">
@@ -989,7 +989,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <span
                   className={`px-2 py-0.5 text-[10px] font-bold rounded-md ${
                     tzInfo.isAutoDetected
-                      ? 'bg-emerald-100 text-emerald-800'
+                      ? 'bg-[#CAE6D1] text-[#182B1E]'
                       : 'bg-blue-100 text-blue-800'
                   }`}
                 >
@@ -998,7 +998,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </div>
               <div className="text-[11px] text-gray-500 flex items-center space-x-2">
                 <span>Current Local Time:</span>
-                <span className="font-mono font-bold text-emerald-700">
+                <span className="font-mono font-bold text-[#1F3A28]">
                   {formatTimeSafe(new Date(), '', timeZone)}
                 </span>
                 <span>• Offset: {tzInfo.offsetStr}</span>
@@ -1021,7 +1021,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <button
                 type="button"
                 onClick={() => setIsTimezoneModalOpen(true)}
-                className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors cursor-pointer shadow-2xs flex items-center space-x-1.5"
+                className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[#CAE6D1] hover:bg-[#B5D9BF] text-[#182B1E] border border-[#9CC7A8] transition-colors cursor-pointer shadow-2xs flex items-center space-x-1.5"
               >
                 <Globe className="w-3.5 h-3.5" />
                 <span>Change Timezone</span>
@@ -1045,7 +1045,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   setTimeFormat(val);
                   showToast(`Time format updated to ${val}`);
                 }}
-                className="appearance-none bg-white border border-gray-200 hover:border-gray-300 text-gray-900 text-xs font-semibold rounded-xl py-2 pl-3.5 pr-8 focus:outline-hidden focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 cursor-pointer shadow-2xs transition-colors"
+                className="appearance-none bg-white border border-gray-200 hover:border-gray-300 text-gray-900 text-xs font-semibold rounded-xl py-2 pl-3.5 pr-8 focus:outline-hidden focus:ring-2 focus:ring-[#CAE6D1]/60 focus:border-[#5A916B] cursor-pointer shadow-2xs transition-colors"
               >
                 <option value="12-hour">12-hour</option>
                 <option value="24-hour">24-hour</option>
@@ -1115,7 +1115,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                             {acc.platform}
                           </span>
                           <span>•</span>
-                          <span className="text-emerald-600 font-medium">Connected</span>
+                          <span className="text-[#386646] font-medium">Connected</span>
                         </div>
                       </div>
                     </div>
@@ -1149,7 +1149,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <div className="space-y-1">
               <div className="font-semibold text-gray-800 flex items-center space-x-2">
                 <span>Current Web Session</span>
-                <span className="px-1.5 py-0.5 text-[10px] bg-emerald-100 text-emerald-800 rounded font-bold">
+                <span className="px-1.5 py-0.5 text-[10px] bg-[#CAE6D1] text-[#182B1E] rounded font-bold">
                   Active
                 </span>
               </div>

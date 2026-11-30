@@ -104,7 +104,7 @@ export default function SitemapPage() {
                       <p className="text-[11px] text-gray-500 leading-relaxed mt-1 line-clamp-2">
                         {link.desc}
                       </p>
-                      <span className="font-mono text-[10px] text-emerald-700 mt-1.5 block">
+                      <span className="font-mono text-[10px] text-[#1F3A28] mt-1.5 block">
                         {link.href}
                       </span>
                     </div>

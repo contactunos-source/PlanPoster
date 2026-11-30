@@ -34,7 +34,7 @@ export default function PrivacyPolicyPage() {
           </div>
           <Link
             href="/security"
-            className="shrink-0 text-xs font-semibold text-emerald-700 hover:text-emerald-800 underline"
+            className="shrink-0 text-xs font-semibold text-[#1F3A28] hover:text-[#182B1E] underline"
           >
             Review Security Architecture &rarr;
           </Link>
@@ -43,11 +43,11 @@ export default function PrivacyPolicyPage() {
         {/* 1. Information We Collect */}
         <section id="collection" className="space-y-4">
           <div className="flex items-center space-x-2 text-gray-900">
-            <span className="font-mono text-xs font-bold text-emerald-600">01</span>
+            <span className="font-mono text-xs font-bold text-[#386646]">01</span>
             <h2 className="text-xl font-bold">Information We Collect</h2>
           </div>
 
-          <div className="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200/70 text-xs text-emerald-950">
+          <div className="p-4 rounded-2xl bg-[#CAE6D1]/55 border border-[#9CC7A8]/70 text-xs text-[#182B1E]">
             <strong className="block font-bold mb-1">Summary in Plain English:</strong>
             We collect the basic information you give us (like your email address and name) and the social channel tokens you authorize so we can schedule posts on your behalf.
           </div>
@@ -83,11 +83,11 @@ export default function PrivacyPolicyPage() {
         {/* 2. Connected Social Media Accounts */}
         <section id="social-data" className="space-y-4">
           <div className="flex items-center space-x-2 text-gray-900">
-            <span className="font-mono text-xs font-bold text-emerald-600">02</span>
+            <span className="font-mono text-xs font-bold text-[#386646]">02</span>
             <h2 className="text-xl font-bold">Connected Social Media Accounts &amp; Platform APIs</h2>
           </div>
 
-          <div className="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200/70 text-xs text-emerald-950">
+          <div className="p-4 rounded-2xl bg-[#CAE6D1]/55 border border-[#9CC7A8]/70 text-xs text-[#182B1E]">
             <strong className="block font-bold mb-1">Summary in Plain English:</strong>
             When you link social accounts, we only request the permissions required to publish your posts. We follow strict platform developer rules for Google/YouTube, Meta, X, and LinkedIn.
           </div>
@@ -181,11 +181,11 @@ export default function PrivacyPolicyPage() {
         {/* 3. How We Use Data */}
         <section id="use-of-data" className="space-y-4">
           <div className="flex items-center space-x-2 text-gray-900">
-            <span className="font-mono text-xs font-bold text-emerald-600">03</span>
+            <span className="font-mono text-xs font-bold text-[#386646]">03</span>
             <h2 className="text-xl font-bold">How We Use Your Personal Data</h2>
           </div>
 
-          <div className="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200/70 text-xs text-emerald-950">
+          <div className="p-4 rounded-2xl bg-[#CAE6D1]/55 border border-[#9CC7A8]/70 text-xs text-[#182B1E]">
             <strong className="block font-bold mb-1">Summary in Plain English:</strong>
             We use your data only to run Plan Poster: publishing your posts on time, preventing unauthorized access, and improving app performance.
           </div>
@@ -205,11 +205,11 @@ export default function PrivacyPolicyPage() {
         {/* 4. Security & Storage */}
         <section id="security-measures" className="space-y-4">
           <div className="flex items-center space-x-2 text-gray-900">
-            <span className="font-mono text-xs font-bold text-emerald-600">04</span>
+            <span className="font-mono text-xs font-bold text-[#386646]">04</span>
             <h2 className="text-xl font-bold">Security, Encryption &amp; Data Retention</h2>
           </div>
 
-          <div className="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200/70 text-xs text-emerald-950">
+          <div className="p-4 rounded-2xl bg-[#CAE6D1]/55 border border-[#9CC7A8]/70 text-xs text-[#182B1E]">
             <strong className="block font-bold mb-1">Summary in Plain English:</strong>
             All social tokens and database records are encrypted with AES-256. Connections use TLS 1.3 encryption.
           </div>
@@ -228,11 +228,11 @@ export default function PrivacyPolicyPage() {
         {/* 5. User Rights & Deletion */}
         <section id="user-rights" className="space-y-4">
           <div className="flex items-center space-x-2 text-gray-900">
-            <span className="font-mono text-xs font-bold text-emerald-600">05</span>
+            <span className="font-mono text-xs font-bold text-[#386646]">05</span>
             <h2 className="text-xl font-bold">Your Privacy Rights &amp; Data Deletion (GDPR / CCPA)</h2>
           </div>
 
-          <div className="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200/70 text-xs text-emerald-950">
+          <div className="p-4 rounded-2xl bg-[#CAE6D1]/55 border border-[#9CC7A8]/70 text-xs text-[#182B1E]">
             <strong className="block font-bold mb-1">Summary in Plain English:</strong>
             You have full control over your data. You can export, update, or completely delete your account and all social tokens at any time.
           </div>
@@ -257,7 +257,7 @@ export default function PrivacyPolicyPage() {
         {/* 6. Children's Privacy */}
         <section id="children" className="space-y-3">
           <div className="flex items-center space-x-2 text-gray-900">
-            <span className="font-mono text-xs font-bold text-emerald-600">06</span>
+            <span className="font-mono text-xs font-bold text-[#386646]">06</span>
             <h2 className="text-xl font-bold">Children&apos;s Privacy</h2>
           </div>
           <p className="text-xs text-gray-600">

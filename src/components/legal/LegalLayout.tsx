@@ -77,8 +77,8 @@ export const LegalLayout: React.FC<LegalLayoutProps> = ({
       {/* Subheader & Navigation Tabs */}
       <section className="bg-white border-b border-gray-200/80">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-10 pb-6">
-          <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200/80 text-xs font-semibold mb-3">
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+          <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-[#CAE6D1]/65 text-[#182B1E] border border-[#9CC7A8]/80 text-xs font-semibold mb-3">
+            <CheckCircle2 className="w-3.5 h-3.5 text-[#386646]" />
             <span>{badge}</span>
           </div>
 
@@ -138,7 +138,7 @@ export const LegalLayout: React.FC<LegalLayoutProps> = ({
               href="mailto:planposter.team@gmail.com"
               className="inline-flex items-center space-x-2 px-4 py-2.5 rounded-xl bg-white text-gray-900 hover:bg-gray-100 text-xs font-bold transition-colors"
             >
-              <Mail className="w-4 h-4 text-emerald-600" />
+              <Mail className="w-4 h-4 text-[#386646]" />
               <span>Contact Legal Team</span>
             </a>
             <Link

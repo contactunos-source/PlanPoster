@@ -34,7 +34,7 @@ export default function LegalCenterPage() {
       href: '/privacy',
       badge: 'Data Protection',
       icon: Lock,
-      color: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+      color: 'bg-[#CAE6D1]/65 text-[#1F3A28] border-[#A4CEB0]',
     },
     {
       title: 'Security Architecture',
@@ -120,7 +120,7 @@ export default function LegalCenterPage() {
 
                   <div className="mt-4 pt-3 border-t border-gray-100 flex items-center text-xs font-semibold text-gray-900 group-hover:translate-x-0.5 transition-transform">
                     <span>Read policy</span>
-                    <ArrowRight className="w-3.5 h-3.5 ml-1 text-emerald-600" />
+                    <ArrowRight className="w-3.5 h-3.5 ml-1 text-[#386646]" />
                   </div>
                 </Link>
               );
@@ -215,7 +215,7 @@ export default function LegalCenterPage() {
             {faqs.map((faq, i) => (
               <div key={i} className="p-4 rounded-2xl bg-gray-50 border border-gray-100">
                 <h3 className="font-bold text-gray-900 text-xs mb-1.5 flex items-center space-x-1.5">
-                  <HelpCircle className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  <HelpCircle className="w-3.5 h-3.5 text-[#386646] shrink-0" />
                   <span>{faq.q}</span>
                 </h3>
                 <p className="text-xs text-gray-600 leading-relaxed pl-5">
