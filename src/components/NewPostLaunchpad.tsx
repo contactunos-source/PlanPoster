@@ -1,10 +1,9 @@
 'use client';
 
-import React, { useSyncExternalStore } from 'react';
-import { Type, Image as ImageIcon, Video as VideoIcon, Lightbulb } from 'lucide-react';
+import React from 'react';
+import { Type, Image as ImageIcon, Video as VideoIcon } from 'lucide-react';
 import { PlatformLogo } from './SocialIcons';
 import { SocialPlatform } from '@/types/social';
-import { getActiveTheme, setAppTheme, THEME_EVENT_NAME, ThemeMode } from '@/lib/theme';
 
 interface NewPostLaunchpadProps {
   onSelectType: (type: 'text' | 'image' | 'video') => void;
@@ -12,58 +11,21 @@ interface NewPostLaunchpadProps {
   connectedCount?: number;
 }
 
-const subscribeTheme = (onStoreChange: () => void) => {
-  window.addEventListener(THEME_EVENT_NAME, onStoreChange);
-  return () => window.removeEventListener(THEME_EVENT_NAME, onStoreChange);
-};
-
 export const NewPostLaunchpad: React.FC<NewPostLaunchpadProps> = ({
   onSelectType,
 }) => {
-  const theme = useSyncExternalStore<ThemeMode>(
-    subscribeTheme,
-    getActiveTheme,
-    () => 'light'
-  );
-
-  const handleToggleTheme = () => {
-    const next: ThemeMode = theme === 'dark' ? 'light' : 'dark';
-    setAppTheme(next);
-  };
-
   const textPlatforms: SocialPlatform[] = ['facebook', 'linkedin', 'threads'];
   const imagePlatforms: SocialPlatform[] = ['facebook', 'instagram', 'linkedin', 'threads'];
   const videoPlatforms: SocialPlatform[] = ['facebook', 'instagram', 'linkedin', 'threads'];
 
   return (
     <div className="p-8 max-w-5xl mx-auto">
-      {/* Header with Single Dashboard Theme Bulb Toggle */}
-      <div className="mb-8 flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-extrabold text-gray-900 tracking-tight">Create a New Post</h1>
-          <p className="text-sm text-gray-500 mt-1">
-            Select post format to open the multi-platform composer with circular channel selectors and independent platform captions.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={handleToggleTheme}
-          data-keep-dark="true"
-          title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-          aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-          className={`w-9 h-9 rounded-full flex items-center justify-center border transition-all duration-200 cursor-pointer shrink-0 select-none ${
-            theme === 'dark'
-              ? 'bg-zinc-900 border-zinc-700 text-amber-400 hover:bg-zinc-800 shadow-[0_0_16px_rgba(251,191,36,0.2)]'
-              : 'bg-white border-gray-200 text-gray-600 hover:text-emerald-600 hover:border-emerald-300 shadow-2xs'
-          }`}
-        >
-          <Lightbulb
-            className={`w-4 h-4 transition-transform duration-200 ${
-              theme === 'dark' ? 'fill-amber-400 text-amber-400 scale-105' : 'text-gray-600'
-            }`}
-          />
-        </button>
+      {/* Header */}
+      <div className="mb-8">
+        <h1 className="text-2xl font-extrabold text-gray-900 tracking-tight">Create a New Post</h1>
+        <p className="text-sm text-gray-500 mt-1">
+          Select post format to open the multi-platform composer with circular channel selectors and independent platform captions.
+        </p>
       </div>
 
       {/* 3 Main Choice Cards */}

@@ -58,11 +58,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               (function() {
                 try {
                   localStorage.removeItem('postingtube_theme');
-                  var saved = localStorage.getItem('planposter_theme');
-                  var isDark = saved === 'dark';
-                  document.documentElement.classList.toggle('dark', isDark);
-                  document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
-                  document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+                  localStorage.removeItem('planposter_theme');
+                  document.documentElement.classList.remove('dark');
+                  document.documentElement.removeAttribute('data-theme');
+                  document.documentElement.style.colorScheme = 'light';
                 } catch (e) {}
               })();
             `,
