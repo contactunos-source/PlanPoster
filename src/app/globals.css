@@ -3,27 +3,50 @@
 :root {
   --background: #ffffff;
   --foreground: #111827;
+  --font-inter: var(--font-aloevera);
+  --font-geist-sans: var(--font-aloevera);
+  --font-geist-mono: var(--font-aloevera);
   color-scheme: light;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-inter), var(--font-geist-sans), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-aloevera), Georgia, serif;
+  --font-mono: var(--font-aloevera), Georgia, serif;
+  --font-serif: var(--font-aloevera), Georgia, serif;
 }
 
-html,
-body {
-  max-width: 100vw;
-  overflow-x: hidden;
-  -webkit-overflow-scrolling: touch;
+@layer base {
+  html,
+  body,
+  button,
+  input,
+  select,
+  textarea,
+  code,
+  pre,
+  kbd,
+  samp {
+    font-family: var(--font-aloevera), Georgia, serif;
+  }
+
+  html,
+  body {
+    max-width: 100vw;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    font-kerning: normal;
+  }
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-inter), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--font-aloevera), Georgia, serif;
   overflow-wrap: break-word;
   word-break: normal;
 }

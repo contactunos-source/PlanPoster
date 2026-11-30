@@ -1,21 +1,17 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Inter } from "next/font/google";
+import localFont from "next/font/local";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin"],
-});
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+const aloevera = localFont({
+  src: "./fonts/Aloevera.ttf",
+  variable: "--font-aloevera",
+  weight: "400",
+  style: "normal",
+  display: "swap",
+  preload: true,
+  adjustFontFallback: "Times New Roman",
+  fallback: ["Georgia", "serif"],
 });
 
 export const metadata: Metadata = {
@@ -41,7 +37,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${inter.variable} ${geistSans.variable} ${geistMono.variable} h-full antialiased font-sans`}
+      className={`${aloevera.variable} ${aloevera.className} h-full antialiased font-sans`}
     >
       <head>
         {/* Google Tag Manager / Google Analytics (GTM-KPWPPCT4) */}
@@ -71,7 +67,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           }}
         />
       </head>
-      <body className="min-h-full flex flex-col font-sans">
+      <body className={`${aloevera.className} min-h-full flex flex-col font-sans`}>
         {/* Google Tag Manager (noscript fallback) */}
         <noscript>
           <iframe
