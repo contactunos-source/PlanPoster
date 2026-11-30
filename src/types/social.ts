@@ -30,15 +30,6 @@ export interface SocialAccount {
   pageId?: string;
 }
 
-export interface InstagramProductTagItem {
-  productId: string;
-  name: string;
-  sku?: string;
-  url?: string;
-  x?: number;
-  y?: number;
-}
-
 export interface PlatformCaptionOverride {
   caption: string;
   title?: string; // For YouTube
@@ -51,7 +42,6 @@ export interface PlatformCaptionOverride {
   textOverlay?: { text: string; position?: string; style?: string };
   topics?: string[];
   productTags?: string[];
-  productTagItems?: InstagramProductTagItem[];
   linkSticker?: { url: string; text?: string; bakeVisual?: boolean };
   mentions?: string[];
   // YouTube Studio specific metadata

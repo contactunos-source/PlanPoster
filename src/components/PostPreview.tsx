@@ -21,7 +21,6 @@ import {
   Check,
   ExternalLink,
   Link as LinkIcon,
-  ShoppingBag,
   Info,
   Download,
   X,
@@ -202,14 +201,6 @@ export const PostPreview: React.FC<PostPreviewProps> = ({
                   </span>
                 </div>
               )}
-
-              {/* Reel Product Tag Badge */}
-              {override?.productTagItems && override.productTagItems.length > 0 && (
-                <div className="absolute bottom-24 left-3 z-20 inline-flex items-center gap-1.5 bg-black/70 text-white text-[10px] font-bold px-2.5 py-1 rounded-full border border-white/15 backdrop-blur-xs">
-                  <ShoppingBag className="w-3 h-3" />
-                  <span>View {override.productTagItems.length} product{override.productTagItems.length > 1 ? 's' : ''}</span>
-                </div>
-              )}
             </div>
 
             {/* Top Reel Bar */}
@@ -339,18 +330,6 @@ export const PostPreview: React.FC<PostPreviewProps> = ({
                     </button>
                   )}
                 </>
-              )}
-
-              {/* Feed Post Tagged Products Pill */}
-              {override?.productTagItems && override.productTagItems.length > 0 && (
-                <div className="absolute bottom-2.5 left-2.5 z-20 inline-flex items-center gap-1.5 bg-black/75 text-white text-[10px] font-bold px-2.5 py-1 rounded-full border border-white/15 backdrop-blur-xs">
-                  <ShoppingBag className="w-3 h-3" />
-                  <span>
-                    {override.productTagItems.length === 1
-                      ? override.productTagItems[0].name
-                      : `View ${override.productTagItems.length} products`}
-                  </span>
-                </div>
               )}
             </div>
 

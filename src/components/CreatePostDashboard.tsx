@@ -9,7 +9,6 @@ import {
   PostType,
   PostMedia,
   PlatformCaptionOverride,
-  InstagramProductTagItem,
 } from '@/types/social';
 import { PlatformLogo } from './SocialIcons';
 import { ScheduleDatePicker } from './ScheduleDatePicker';
@@ -67,7 +66,6 @@ import {
   Trash2,
   UploadCloud,
   Music2,
-  ShoppingBag,
   Layers,
   Pencil,
 } from 'lucide-react';
@@ -79,7 +77,6 @@ import { SubscriptionService, MonthlyUsageSummary } from '@/lib/subscription';
 import { OFFICIAL_YOUTUBE_CATEGORIES } from '@/app/api/youtube/categories/route';
 import { SUPABASE_PUBLIC_URL, SUPABASE_PUBLIC_ANON_KEY } from '@/lib/supabase';
 import { InstagramCollaboratorPicker } from '@/components/InstagramCollaboratorPicker';
-import { InstagramTaggedProductsPicker } from '@/components/InstagramTaggedProductsPicker';
 import { renderStoryImageWithTextOverlay } from '@/lib/storyTextCanvas';
 import { composeInstagramMp4Media } from '@/lib/videoCompositor';
 
@@ -1209,9 +1206,9 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
   const [dismissedYoutubeWarnings, setDismissedYoutubeWarnings] = useState<Record<string, boolean>>({});
   // Live Feed Preview carousel index
   const [previewCarouselIndex, setPreviewCarouselIndex] = useState<number>(0);
-  // Instagram per-account independent feature boxes ('music' | 'text' | 'products' | 'link')
+  // Instagram per-account independent feature boxes ('music' | 'text' | 'link')
   const [instagramOpenFeatures, setInstagramOpenFeatures] = useState<
-    Record<string, Record<'music' | 'text' | 'products' | 'link', boolean>>
+    Record<string, Record<'music' | 'text' | 'link', boolean>>
   >({});
   const [instagramMusic, setInstagramMusic] = useState<
     Record<string, { title: string; artist: string; audioUrl?: string }>
@@ -1242,16 +1239,6 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
           position: pos === 'top' || pos === 'bottom' ? pos : 'center',
           style: styleVal === 'bold' || styleVal === 'neon' ? styleVal : 'classic',
         };
-      }
-    }
-    return initial;
-  });
-  const [instagramProductsList, setInstagramProductsList] = useState<Record<string, InstagramProductTagItem[]>>(() => {
-    const initial: Record<string, InstagramProductTagItem[]> = {};
-    const overrides = initialPost?.accountOverrides || initialPost?.platformOverrides || {};
-    for (const [k, ov] of Object.entries(overrides)) {
-      if (Array.isArray(ov?.productTagItems) && ov.productTagItems.length > 0) {
-        initial[k] = ov.productTagItems;
       }
     }
     return initial;
@@ -1647,8 +1634,6 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
           ? instagramTextOverlay[accId]
           : undefined;
       const music = acc?.platform === 'instagram' ? instagramMusic[accId] : undefined;
-      const productTagItems =
-        acc?.platform === 'instagram' && !isIgStory ? instagramProductsList[accId] : undefined;
       const linkSticker = isIgStory ? instagramLinkSticker[accId] : undefined;
 
       const overrideObj: PlatformCaptionOverride = {
@@ -1660,8 +1645,6 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
         collaborator: collab,
         textOverlay,
         music,
-        productTagItems,
-        productTags: productTagItems?.map((p) => p.name),
         linkSticker,
       };
 
@@ -1709,7 +1692,6 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
     instagramAiLabel,
     instagramMusic,
     instagramTextOverlay,
-    instagramProductsList,
     instagramLinkSticker,
     isInstagramCollabEnabled,
     instagramCollaborators,
@@ -1766,7 +1748,6 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
         youtubePrivacies,
         instagramMusic,
         instagramTextOverlay,
-        instagramProductsList,
         instagramLinkSticker,
         instagramAiLabel,
         facebookAiLabel,
@@ -1803,7 +1784,6 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
     youtubePrivacies,
     instagramMusic,
     instagramTextOverlay,
-    instagramProductsList,
     instagramLinkSticker,
     instagramAiLabel,
     facebookAiLabel,
@@ -1835,7 +1815,6 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
       if (d.youtubePrivacies) setYoutubePrivacies(d.youtubePrivacies);
       if (d.instagramMusic) setInstagramMusic(d.instagramMusic);
       if (d.instagramTextOverlay) setInstagramTextOverlay(d.instagramTextOverlay);
-      if (d.instagramProductsList) setInstagramProductsList(d.instagramProductsList);
       if (d.instagramLinkSticker) setInstagramLinkSticker(d.instagramLinkSticker);
       if (d.instagramAiLabel !== undefined) setInstagramAiLabel(d.instagramAiLabel);
       if (d.facebookAiLabel !== undefined) setFacebookAiLabel(d.facebookAiLabel);
@@ -2368,8 +2347,6 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
             : undefined;
         const igMusic = acc.platform === 'instagram' ? instagramMusic[accId] : undefined;
         const igLinkSticker = isIgStory ? instagramLinkSticker[accId] : undefined;
-        const igProducts =
-          acc.platform === 'instagram' && !isIgStory ? instagramProductsList[accId] : undefined;
 
         const baseAccMedia =
           customizeMediaPerPlatform && platformMediaMap[accId] !== undefined
@@ -2504,8 +2481,6 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                   : undefined,
               }
             : undefined,
-          productTagItems: igProducts,
-          productTags: igProducts?.map((p) => p.name),
           linkSticker: igLinkSticker,
         };
 
@@ -3790,8 +3765,8 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                                   <div className="flex items-center gap-1.5 flex-wrap">
                                     {(() => {
                                       // Exact per-format feature sets:
-                                      // Post: Music, Tagged Products (Text omitted)
-                                      // Reel: Music, Text, Tagged Products
+                                      // Post: Music
+                                      // Reel: Music, Text
                                       // Story: Text, Link, Music
                                       const featureList =
                                         activeFormat === 'story'
@@ -3833,12 +3808,6 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                                                 icon: <span className="font-bold text-xs shrink-0">Aa</span>,
                                                 hasValue: Boolean(instagramTextOverlay[acc.id]?.text?.trim()),
                                               },
-                                              {
-                                                id: 'products' as const,
-                                                label: 'Tagged Products',
-                                                icon: <ShoppingBag className="w-3.5 h-3.5 shrink-0" />,
-                                                hasValue: (instagramProductsList[acc.id] || []).length > 0,
-                                              },
                                             ]
                                           : [
                                               {
@@ -3848,12 +3817,6 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                                                 hasValue: Boolean(
                                                   instagramMusic[acc.id]?.title?.trim() || instagramMusic[acc.id]?.audioUrl
                                                 ),
-                                              },
-                                              {
-                                                id: 'products' as const,
-                                                label: 'Tagged Products',
-                                                icon: <ShoppingBag className="w-3.5 h-3.5 shrink-0" />,
-                                                hasValue: (instagramProductsList[acc.id] || []).length > 0,
                                               },
                                             ];
 
@@ -3867,7 +3830,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                                               setInstagramOpenFeatures((prev) => ({
                                                 ...prev,
                                                 [acc.id]: {
-                                                  ...(prev[acc.id] || { music: false, text: false, products: false, link: false }),
+                                                  ...(prev[acc.id] || { music: false, text: false, link: false }),
                                                   [feat.id]: !prev[acc.id]?.[feat.id],
                                                 },
                                               }))
@@ -4190,46 +4153,11 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                                             }
                                             className="rounded border-gray-300"
                                           />
-                                          <span>Bake visual link badge onto Story media</span>
+                                          <span>Display visual link pill on Story image (non-clickable)</span>
                                         </label>
                                         <p className="text-[10px] text-gray-400 leading-tight">
-                                          Meta&apos;s API does not inject clickable native Story Link Stickers; enabling this renders the link label visually onto the Story image.
+                                          Meta&apos;s Stories API blocks clickable interactive Link Stickers from all third-party schedulers. When checked, the link label renders visibly onto the Story image; for a clickable tap link, add the native Link Sticker inside the Instagram app.
                                         </p>
-                                      </div>
-                                    )}
-
-                                  {/* SEPARATE BOX 4: TAGGED PRODUCTS (Posts & Reels ONLY) */}
-                                  {(activeFormat === 'post' || activeFormat === 'reel') &&
-                                    (instagramOpenFeatures[acc.id]?.products || (instagramProductsList[acc.id] || []).length > 0) && (
-                                      <div className="p-3.5 bg-white rounded-2xl border border-gray-200/90 shadow-xs space-y-2.5 animate-in fade-in duration-150">
-                                        <div className="flex items-center justify-between">
-                                          <div className="flex items-center space-x-1.5">
-                                            <ShoppingBag className="w-4 h-4 text-gray-700" />
-                                            <span className="text-xs font-bold text-gray-900">
-                                              Tagged Products (Instagram Shop)
-                                            </span>
-                                          </div>
-                                          {(instagramProductsList[acc.id] || []).length > 0 && (
-                                            <button
-                                              type="button"
-                                              onClick={() =>
-                                                setInstagramProductsList((prev) => ({ ...prev, [acc.id]: [] }))
-                                              }
-                                              className="text-[10px] text-rose-600 hover:text-rose-700 font-semibold cursor-pointer"
-                                            >
-                                              Clear All
-                                            </button>
-                                          )}
-                                        </div>
-                                        <InstagramTaggedProductsPicker
-                                          items={instagramProductsList[acc.id] || []}
-                                          onChange={(next) =>
-                                            setInstagramProductsList((prev) => ({ ...prev, [acc.id]: next }))
-                                          }
-                                          accountId={acc.id}
-                                          workspaceId={workspaceId}
-                                          isReel={activeFormat === 'reel'}
-                                        />
                                       </div>
                                     )}
                                 </div>

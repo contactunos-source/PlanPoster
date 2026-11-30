@@ -21,9 +21,6 @@ function parseMetaErrorMessage(err: any): string {
   const msg = err?.message || '';
   const lower = msg.toLowerCase();
 
-  if (lower.includes('product_tag') || lower.includes('catalog') || lower.includes('shopping')) {
-    return "Instagram Shopping Notice: Meta product tagging ('product_tags') requires an approved Instagram Shop with a synced Commerce Catalog, a numeric Meta Catalog Product ID, and the 'instagram_shopping_tag_products' permission on a Business account.";
-  }
   if (lower.includes('invalid user id') || lower.includes('collaborator')) {
     return "Instagram Collaborator Notice: Meta rejected one of the collaborator usernames ('Invalid user id'). Meta only accepts exact lowercase usernames of public Instagram Professional (Business or Creator) accounts with collaborator tagging enabled, and does not allow collaborators on Stories.";
   }
@@ -39,34 +36,6 @@ function parseMetaErrorMessage(err: any): string {
   return msg || 'Failed to communicate with Instagram API.';
 }
 
-interface RawProductTagInput {
-  productId?: string;
-  product_id?: string;
-  x?: number;
-  y?: number;
-}
-
-function buildValidProductTagsPayload(
-  rawTags: unknown,
-  isVideoTarget: boolean
-): Array<{ product_id: string; x?: number; y?: number }> {
-  if (!Array.isArray(rawTags)) return [];
-  const valid: Array<{ product_id: string; x?: number; y?: number }> = [];
-  for (const item of rawTags as RawProductTagInput[]) {
-    const pid = String(item?.productId || item?.product_id || '').trim();
-    if (!/^\d+$/.test(pid)) continue;
-    if (isVideoTarget) {
-      valid.push({ product_id: pid });
-    } else {
-      const rx = typeof item?.x === 'number' && item.x >= 0 && item.x <= 1 ? Number(item.x.toFixed(3)) : 0.5;
-      const ry = typeof item?.y === 'number' && item.y >= 0 && item.y <= 1 ? Number(item.y.toFixed(3)) : 0.5;
-      valid.push({ product_id: pid, x: rx, y: ry });
-    }
-    if (valid.length >= (isVideoTarget ? 30 : 20)) break;
-  }
-  return valid;
-}
-
 function appendPublishMetadata(
   params: URLSearchParams,
   opts: {
@@ -77,7 +46,6 @@ function appendPublishMetadata(
     isAiGenerated?: boolean;
     collaborators?: string | string[] | null;
     audioName?: string;
-    productTags?: unknown;
   }
 ) {
   if (!opts.isStory && opts.caption) {
@@ -98,13 +66,6 @@ function appendPublishMetadata(
   if (!opts.isStory && opts.isVideo && !opts.isCarousel && opts.audioName && opts.audioName.trim()) {
     params.append('audio_name', opts.audioName.trim().slice(0, 120));
   }
-  // Meta Graph API supports 'product_tags' on Feed Photos, Carousels, and Reels (not Stories)
-  if (!opts.isStory && !opts.isCarousel) {
-    const validProductTags = buildValidProductTagsPayload(opts.productTags, opts.isVideo);
-    if (validProductTags.length > 0) {
-      params.append('product_tags', JSON.stringify(validProductTags));
-    }
-  }
 }
 
 export async function POST(req: NextRequest) {
@@ -120,7 +81,6 @@ export async function POST(req: NextRequest) {
       isAiGenerated,
       collaborators,
       audioName,
-      productTags,
     } = body;
     const mediaUrls: string[] = Array.isArray(rawMediaUrls) && rawMediaUrls.length > 0
       ? rawMediaUrls
@@ -267,12 +227,6 @@ export async function POST(req: NextRequest) {
           itemParams.append('image_url', publicSlideUrl);
         }
 
-        // Attach valid product tags onto carousel slide container (up to 5 per slide)
-        const slideTags = buildValidProductTagsPayload(productTags, isSlideVideo);
-        if (slideTags.length > 0) {
-          itemParams.append('product_tags', JSON.stringify(slideTags.slice(0, 5)));
-        }
-
         const itemRes = await fetch(`${apiHost}/${encodeURIComponent(cleanIgUserId)}/media`, {
           method: 'POST',
           body: itemParams,
@@ -364,7 +318,6 @@ export async function POST(req: NextRequest) {
         isAiGenerated: Boolean(isAiGenerated),
         collaborators,
         audioName,
-        productTags,
       });
 
       const initRes = await fetch(`${apiHost}/${encodeURIComponent(cleanIgUserId)}/media`, {
@@ -509,7 +462,6 @@ export async function POST(req: NextRequest) {
         isAiGenerated: Boolean(isAiGenerated),
         collaborators,
         audioName,
-        productTags,
       });
 
       if (isVideo) {
@@ -550,7 +502,6 @@ export async function POST(req: NextRequest) {
             isAiGenerated: Boolean(isAiGenerated),
             collaborators,
             audioName,
-            productTags,
           });
           if (isVideo) {
             retryParams.append('media_type', isStory ? 'STORIES' : 'REELS');
