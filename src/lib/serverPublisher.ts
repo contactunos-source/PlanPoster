@@ -65,7 +65,7 @@ interface DbPlatformOverride {
   isAiGenerated?: boolean;
   media?: DbMediaItem[];
   postType?: string;
-  music?: { title?: string; artist?: string; audioName?: string };
+  music?: { title?: string; artist?: string; audioName?: string; audioId?: string };
   thumbnailUrl?: string;
   tags?: string[];
   categoryId?: string;
@@ -443,6 +443,7 @@ async function executeLockedPost(
               !isIgStory && accountOverride.music?.title
                 ? `${accountOverride.music.title}${accountOverride.music.artist ? ` - ${accountOverride.music.artist}` : ''}`
                 : accountOverride.music?.audioName,
+            audioId: !isIgStory ? accountOverride.music?.audioId : undefined,
           });
           const latency = Date.now() - startTime;
           const nowIso = new Date().toISOString();

@@ -36,7 +36,6 @@ import {
   AlertCircle,
   FileUp,
   Hash,
-  Link as LinkIcon,
   MessageSquare,
   Users,
   Eye,
@@ -77,6 +76,8 @@ import { SubscriptionService, MonthlyUsageSummary } from '@/lib/subscription';
 import { OFFICIAL_YOUTUBE_CATEGORIES } from '@/app/api/youtube/categories/route';
 import { SUPABASE_PUBLIC_URL, SUPABASE_PUBLIC_ANON_KEY } from '@/lib/supabase';
 import { InstagramCollaboratorPicker } from '@/components/InstagramCollaboratorPicker';
+import { InstagramMusicEditor, InstagramMusicState } from '@/components/InstagramMusicEditor';
+import { BUILTIN_AUDIO_PRESETS, getBuiltInAudioBlobUrl } from '@/lib/audioPresets';
 import { renderStoryImageWithTextOverlay } from '@/lib/storyTextCanvas';
 import { composeInstagramMp4Media } from '@/lib/videoCompositor';
 
@@ -1206,21 +1207,24 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
   const [dismissedYoutubeWarnings, setDismissedYoutubeWarnings] = useState<Record<string, boolean>>({});
   // Live Feed Preview carousel index
   const [previewCarouselIndex, setPreviewCarouselIndex] = useState<number>(0);
-  // Instagram per-account independent feature boxes ('music' | 'text' | 'link')
+  // Instagram per-account independent feature boxes ('music' | 'text')
   const [instagramOpenFeatures, setInstagramOpenFeatures] = useState<
-    Record<string, Record<'music' | 'text' | 'link', boolean>>
+    Record<string, Record<'music' | 'text', boolean>>
   >({});
-  const [instagramMusic, setInstagramMusic] = useState<
-    Record<string, { title: string; artist: string; audioUrl?: string }>
-  >(() => {
-    const initial: Record<string, { title: string; artist: string; audioUrl?: string }> = {};
+  const [instagramMusic, setInstagramMusic] = useState<Record<string, InstagramMusicState>>(() => {
+    const initial: Record<string, InstagramMusicState> = {};
     const overrides = initialPost?.accountOverrides || initialPost?.platformOverrides || {};
     for (const [k, ov] of Object.entries(overrides)) {
-      if (ov?.music?.title || ov?.music?.audioUrl) {
+      if (ov?.music?.title || ov?.music?.audioUrl || ov?.music?.audioId) {
+        const matchedPreset = BUILTIN_AUDIO_PRESETS.find((p) => p.title === ov.music?.title);
+        const restoredAudioUrl =
+          ov.music.audioUrl ||
+          (matchedPreset ? getBuiltInAudioBlobUrl(matchedPreset.id) || undefined : undefined);
         initial[k] = {
           title: ov.music.title || '',
           artist: ov.music.artist || '',
-          audioUrl: ov.music.audioUrl,
+          audioUrl: restoredAudioUrl,
+          audioId: ov.music.audioId,
         };
       }
     }
@@ -1238,22 +1242,6 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
           text: ov.textOverlay.text,
           position: pos === 'top' || pos === 'bottom' ? pos : 'center',
           style: styleVal === 'bold' || styleVal === 'neon' ? styleVal : 'classic',
-        };
-      }
-    }
-    return initial;
-  });
-  const [instagramLinkSticker, setInstagramLinkSticker] = useState<
-    Record<string, { url: string; text: string; bakeVisual: boolean }>
-  >(() => {
-    const initial: Record<string, { url: string; text: string; bakeVisual: boolean }> = {};
-    const overrides = initialPost?.accountOverrides || initialPost?.platformOverrides || {};
-    for (const [k, ov] of Object.entries(overrides)) {
-      if (ov?.linkSticker?.url) {
-        initial[k] = {
-          url: ov.linkSticker.url,
-          text: ov.linkSticker.text || '',
-          bakeVisual: ov.linkSticker.bakeVisual ?? true,
         };
       }
     }
@@ -1634,7 +1622,6 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
           ? instagramTextOverlay[accId]
           : undefined;
       const music = acc?.platform === 'instagram' ? instagramMusic[accId] : undefined;
-      const linkSticker = isIgStory ? instagramLinkSticker[accId] : undefined;
 
       const overrideObj: PlatformCaptionOverride = {
         ...(cap || {}),
@@ -1645,7 +1632,6 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
         collaborator: collab,
         textOverlay,
         music,
-        linkSticker,
       };
 
       overrides[accId] = overrideObj;
@@ -1692,7 +1678,6 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
     instagramAiLabel,
     instagramMusic,
     instagramTextOverlay,
-    instagramLinkSticker,
     isInstagramCollabEnabled,
     instagramCollaborators,
     facebookAiLabel,
@@ -1748,7 +1733,6 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
         youtubePrivacies,
         instagramMusic,
         instagramTextOverlay,
-        instagramLinkSticker,
         instagramAiLabel,
         facebookAiLabel,
         youtubeAiLabel,
@@ -1784,7 +1768,6 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
     youtubePrivacies,
     instagramMusic,
     instagramTextOverlay,
-    instagramLinkSticker,
     instagramAiLabel,
     facebookAiLabel,
     youtubeAiLabel,
@@ -1815,7 +1798,6 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
       if (d.youtubePrivacies) setYoutubePrivacies(d.youtubePrivacies);
       if (d.instagramMusic) setInstagramMusic(d.instagramMusic);
       if (d.instagramTextOverlay) setInstagramTextOverlay(d.instagramTextOverlay);
-      if (d.instagramLinkSticker) setInstagramLinkSticker(d.instagramLinkSticker);
       if (d.instagramAiLabel !== undefined) setInstagramAiLabel(d.instagramAiLabel);
       if (d.facebookAiLabel !== undefined) setFacebookAiLabel(d.facebookAiLabel);
       if (d.youtubeAiLabel !== undefined) setYoutubeAiLabel(d.youtubeAiLabel);
@@ -2346,7 +2328,6 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
             ? instagramTextOverlay[accId]
             : undefined;
         const igMusic = acc.platform === 'instagram' ? instagramMusic[accId] : undefined;
-        const igLinkSticker = isIgStory ? instagramLinkSticker[accId] : undefined;
 
         const baseAccMedia =
           customizeMediaPerPlatform && platformMediaMap[accId] !== undefined
@@ -2365,9 +2346,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
           resolvedAccMedia[0].url
         ) {
           const primary = resolvedAccMedia[0];
-          const hasVisualOverlay =
-            Boolean(igTextOverlay?.text?.trim()) ||
-            Boolean(isIgStory && igLinkSticker?.url?.trim() && igLinkSticker?.bakeVisual);
+          const hasVisualOverlay = Boolean(igTextOverlay?.text?.trim());
           const hasCustomAudio = Boolean(igMusic?.audioUrl?.trim());
           const shouldComposeVideo =
             (primary.type === 'video' && (hasVisualOverlay || hasCustomAudio)) ||
@@ -2380,7 +2359,6 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                 sourceUrl: primary.url,
                 sourceType: primary.type,
                 overlay: igTextOverlay,
-                linkSticker: isIgStory ? igLinkSticker : undefined,
                 audioUrl: igMusic?.audioUrl,
               });
               if (mp4Blob) {
@@ -2399,7 +2377,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                 }
               } else if (isIgStory && primary.type === 'image' && hasVisualOverlay) {
                 // Fallback to PNG canvas if MP4 recording isn't supported in browser
-                const bakedBlob = await renderStoryImageWithTextOverlay(primary.url, igTextOverlay, igLinkSticker);
+                const bakedBlob = await renderStoryImageWithTextOverlay(primary.url, igTextOverlay);
                 if (bakedBlob) {
                   const bakedFile = new File([bakedBlob], `story_text_${Date.now()}.png`, { type: 'image/png' });
                   const bakedUpload = await uploadFileWithProgress(bakedFile, () => {});
@@ -2415,7 +2393,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                   }
                 }
               } else {
-                showToast('Browser MP4 re-encoding is unavailable here; publishing original video with API metadata.');
+                showToast('Browser MP4 re-encoding is unavailable here; publishing original media with API metadata.');
               }
             } catch (videoErr) {
               console.warn('[VideoCompositor] Notice:', videoErr);
@@ -2423,21 +2401,17 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
             }
           } else if (isIgStory && primary.type === 'image' && hasVisualOverlay) {
             try {
-              const bakedBlob = await renderStoryImageWithTextOverlay(
-                primary.url,
-                igTextOverlay,
-                igLinkSticker
-              );
+              const bakedBlob = await renderStoryImageWithTextOverlay(primary.url, igTextOverlay);
               if (!bakedBlob) {
                 setSubmittingAction(null);
-                showToast('Could not render Story text/link onto image. Please re-upload the image or clear the overlay.');
+                showToast('Could not render Story text onto image. Please re-upload the image or clear the overlay.');
                 return;
               }
               const bakedFile = new File([bakedBlob], `story_text_${Date.now()}.png`, { type: 'image/png' });
               const bakedUpload = await uploadFileWithProgress(bakedFile, () => {});
               if (!bakedUpload.success || !bakedUpload.url) {
                 setSubmittingAction(null);
-                showToast('Failed to upload Story overlay image to storage. Please retry.');
+                showToast('Failed to upload Story text image to storage. Please retry.');
                 return;
               }
               resolvedAccMedia = [
@@ -2481,7 +2455,6 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                   : undefined,
               }
             : undefined,
-          linkSticker: igLinkSticker,
         };
 
         // Key by account ID for per-account precision
@@ -3385,19 +3358,18 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                                             </div>
                                           )}
 
-                                        {/* Story Link Badge Overlay */}
-                                        {acc.platform === 'instagram' &&
-                                          (accountFormats[acc.id] || (currentPostType === 'video' ? 'reel' : 'post')) === 'story' &&
-                                          instagramLinkSticker[acc.id]?.url && (
-                                            <div className="absolute z-20 bottom-3 left-1/2 -translate-x-1/2 pointer-events-none select-none">
-                                              <span className="inline-flex items-center gap-1 bg-white text-gray-900 text-[10px] font-bold px-2.5 py-1 rounded-full shadow-md max-w-[160px] truncate">
-                                                <LinkIcon className="w-3 h-3 text-blue-600 shrink-0" />
-                                                <span className="truncate">
-                                                  {instagramLinkSticker[acc.id].text || instagramLinkSticker[acc.id].url.replace(/^https?:\/\//, '')}
-                                                </span>
+                                        {/* Instagram Audio / Music Badge Overlay */}
+                                        {acc.platform === 'instagram' && instagramMusic[acc.id]?.title && (
+                                          <div className="absolute z-20 bottom-3 left-3 pointer-events-none select-none max-w-[85%]">
+                                            <span className="inline-flex items-center gap-1 bg-black/75 text-white text-[10px] font-semibold px-2.5 py-1 rounded-full backdrop-blur-xs shadow-md border border-white/10 truncate">
+                                              <Music2 className="w-3 h-3 shrink-0" />
+                                              <span className="truncate">
+                                                {instagramMusic[acc.id].title}
+                                                {instagramMusic[acc.id].artist ? ` · ${instagramMusic[acc.id].artist}` : ''}
                                               </span>
-                                            </div>
-                                          )}
+                                            </span>
+                                          </div>
+                                        )}
 
                                         {/* Upload Progress Overlay */}
                                         {(isUploading || uploadState.stage === 'error') && !customizeMediaPerPlatform && (
@@ -3767,7 +3739,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                                       // Exact per-format feature sets:
                                       // Post: Music
                                       // Reel: Music, Text
-                                      // Story: Text, Link, Music
+                                      // Story: Text, Music
                                       const featureList =
                                         activeFormat === 'story'
                                           ? [
@@ -3778,17 +3750,13 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                                                 hasValue: Boolean(instagramTextOverlay[acc.id]?.text?.trim()),
                                               },
                                               {
-                                                id: 'link' as const,
-                                                label: 'Link',
-                                                icon: <LinkIcon className="w-3.5 h-3.5 shrink-0" />,
-                                                hasValue: Boolean(instagramLinkSticker[acc.id]?.url?.trim()),
-                                              },
-                                              {
                                                 id: 'music' as const,
                                                 label: 'Music',
                                                 icon: <Music2 className="w-3.5 h-3.5 shrink-0" />,
                                                 hasValue: Boolean(
-                                                  instagramMusic[acc.id]?.title?.trim() || instagramMusic[acc.id]?.audioUrl
+                                                  instagramMusic[acc.id]?.title?.trim() ||
+                                                    instagramMusic[acc.id]?.audioUrl ||
+                                                    instagramMusic[acc.id]?.audioId
                                                 ),
                                               },
                                             ]
@@ -3799,7 +3767,9 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                                                 label: 'Music',
                                                 icon: <Music2 className="w-3.5 h-3.5 shrink-0" />,
                                                 hasValue: Boolean(
-                                                  instagramMusic[acc.id]?.title?.trim() || instagramMusic[acc.id]?.audioUrl
+                                                  instagramMusic[acc.id]?.title?.trim() ||
+                                                    instagramMusic[acc.id]?.audioUrl ||
+                                                    instagramMusic[acc.id]?.audioId
                                                 ),
                                               },
                                               {
@@ -3815,7 +3785,9 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                                                 label: 'Music',
                                                 icon: <Music2 className="w-3.5 h-3.5 shrink-0" />,
                                                 hasValue: Boolean(
-                                                  instagramMusic[acc.id]?.title?.trim() || instagramMusic[acc.id]?.audioUrl
+                                                  instagramMusic[acc.id]?.title?.trim() ||
+                                                    instagramMusic[acc.id]?.audioUrl ||
+                                                    instagramMusic[acc.id]?.audioId
                                                 ),
                                               },
                                             ];
@@ -3830,7 +3802,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                                               setInstagramOpenFeatures((prev) => ({
                                                 ...prev,
                                                 [acc.id]: {
-                                                  ...(prev[acc.id] || { music: false, text: false, link: false }),
+                                                  ...(prev[acc.id] || { music: false, text: false }),
                                                   [feat.id]: !prev[acc.id]?.[feat.id],
                                                 },
                                               }))
@@ -3858,151 +3830,49 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
 
                                   {/* SEPARATE BOX 1: MUSIC (Post, Reel & Story) */}
                                   {(instagramOpenFeatures[acc.id]?.music ||
-                                    Boolean(instagramMusic[acc.id]?.title?.trim() || instagramMusic[acc.id]?.audioUrl)) && (
-                                    <div className="p-3.5 bg-white rounded-2xl border border-gray-200/90 shadow-xs space-y-2.5 animate-in fade-in duration-150">
-                                      <div className="flex items-center justify-between">
-                                        <div className="flex items-center space-x-1.5">
-                                          <Music2 className="w-4 h-4 text-gray-700" />
-                                          <span className="text-xs font-bold text-gray-900">Audio Track & Music</span>
-                                        </div>
-                                        {(instagramMusic[acc.id]?.title || instagramMusic[acc.id]?.audioUrl) && (
-                                          <button
-                                            type="button"
-                                            onClick={() =>
-                                              setInstagramMusic((prev) => ({
-                                                ...prev,
-                                                [acc.id]: { title: '', artist: '', audioUrl: undefined },
-                                              }))
-                                            }
-                                            className="text-[10px] text-rose-600 hover:text-rose-700 font-semibold cursor-pointer"
-                                          >
-                                            Clear
-                                          </button>
-                                        )}
-                                      </div>
-
-                                      <div className="grid grid-cols-2 gap-2">
-                                        <input
-                                          type="text"
-                                          value={instagramMusic[acc.id]?.title || ''}
-                                          onChange={(e) =>
-                                            setInstagramMusic((prev) => ({
-                                              ...prev,
-                                              [acc.id]: {
-                                                title: e.target.value,
-                                                artist: prev[acc.id]?.artist || '',
-                                                audioUrl: prev[acc.id]?.audioUrl,
-                                              },
-                                            }))
-                                          }
-                                          placeholder="Track Title (e.g. Blinding Lights)"
-                                          className="text-xs border border-gray-200 rounded-xl p-2.5 focus:outline-none focus:border-gray-900 bg-gray-50/50"
-                                        />
-                                        <input
-                                          type="text"
-                                          value={instagramMusic[acc.id]?.artist || ''}
-                                          onChange={(e) =>
-                                            setInstagramMusic((prev) => ({
-                                              ...prev,
-                                              [acc.id]: {
-                                                title: prev[acc.id]?.title || '',
-                                                artist: e.target.value,
-                                                audioUrl: prev[acc.id]?.audioUrl,
-                                              },
-                                            }))
-                                          }
-                                          placeholder="Artist Name (e.g. The Weeknd)"
-                                          className="text-xs border border-gray-200 rounded-xl p-2.5 focus:outline-none focus:border-gray-900 bg-gray-50/50"
-                                        />
-                                      </div>
-
-                                      <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
-                                        <span className="text-[10px] text-gray-400 font-semibold">Suggested:</span>
-                                        {[
-                                          { title: 'Flowers', artist: 'Miley Cyrus' },
-                                          { title: 'As It Was', artist: 'Harry Styles' },
-                                          { title: 'Starboy', artist: 'The Weeknd' },
-                                        ].map((s) => (
-                                          <button
-                                            key={s.title}
-                                            type="button"
-                                            onClick={() =>
-                                              setInstagramMusic((prev) => ({
-                                                ...prev,
-                                                [acc.id]: {
-                                                  title: s.title,
-                                                  artist: s.artist,
-                                                  audioUrl: prev[acc.id]?.audioUrl,
-                                                },
-                                              }))
-                                            }
-                                            className="px-2 py-0.5 rounded-lg bg-[#f0f1f3] hover:bg-[#e4e6ea] text-[10px] text-gray-700 font-medium transition-colors cursor-pointer"
-                                          >
-                                            {s.title}
-                                          </button>
-                                        ))}
-                                      </div>
-
-                                      {/* Optional Real Audio File Upload (MP3/WAV/M4A) for Reel & Story Video Mixing */}
-                                      {(activeFormat === 'reel' || activeFormat === 'story') && (
-                                        <div className="pt-1 border-t border-gray-100 flex items-center justify-between gap-2">
-                                          <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#f0f1f3] hover:bg-[#e4e6ea] text-gray-700 text-[11px] font-semibold cursor-pointer border border-gray-200/80 transition-colors">
-                                            <Upload className="w-3.5 h-3.5" />
-                                            <span>
-                                              {instagramUploadingAudio[acc.id]
-                                                ? 'Uploading audio...'
-                                                : instagramMusic[acc.id]?.audioUrl
-                                                ? 'Replace MP3/M4A Audio'
-                                                : 'Attach MP3/M4A Audio File'}
-                                            </span>
-                                            <input
-                                              type="file"
-                                              accept="audio/*"
-                                              className="hidden"
-                                              onChange={async (e) => {
-                                                const audioFile = e.target.files?.[0];
-                                                if (!audioFile) return;
-                                                setInstagramUploadingAudio((prev) => ({ ...prev, [acc.id]: true }));
-                                                try {
-                                                  const upRes = await uploadFileWithProgress(audioFile, () => {});
-                                                  const resolvedAudioUrl =
-                                                    upRes.success && upRes.url
-                                                      ? upRes.url
-                                                      : URL.createObjectURL(audioFile);
-                                                  setInstagramMusic((prev) => ({
-                                                    ...prev,
-                                                    [acc.id]: {
-                                                      title:
-                                                        prev[acc.id]?.title ||
-                                                        audioFile.name.replace(/\.[^/.]+$/, ''),
-                                                      artist: prev[acc.id]?.artist || '',
-                                                      audioUrl: resolvedAudioUrl,
-                                                    },
-                                                  }));
-                                                  showToast('Audio track attached for video rendering.');
-                                                } finally {
-                                                  setInstagramUploadingAudio((prev) => ({ ...prev, [acc.id]: false }));
-                                                  e.target.value = '';
-                                                }
-                                              }}
-                                            />
-                                          </label>
-                                          {instagramMusic[acc.id]?.audioUrl && (
-                                            <span className="text-[10px] text-emerald-700 font-semibold truncate">
-                                              Audio attached
-                                            </span>
-                                          )}
-                                        </div>
-                                      )}
-
-                                      <p className="text-[10px] text-gray-400 leading-tight">
-                                        {activeFormat === 'reel'
-                                          ? 'Sends your track name to Meta\'s official audio_name parameter on Reels. Attach an MP3/M4A file to embed real audible audio into your Reel video.'
-                                          : activeFormat === 'story'
-                                          ? 'Meta\'s Stories API does not support attaching copyrighted Music Library songs; attach an MP3/M4A audio file to render an audible Story video.'
-                                          : 'Meta Graph API supports audio parameters on Reels/video rather than static Feed photos; switch format to Reel to attach live audio on Instagram.'}
-                                      </p>
-                                    </div>
+                                    Boolean(
+                                      instagramMusic[acc.id]?.title?.trim() ||
+                                        instagramMusic[acc.id]?.audioUrl ||
+                                        instagramMusic[acc.id]?.audioId
+                                    )) && (
+                                    <InstagramMusicEditor
+                                      value={instagramMusic[acc.id] || { title: '', artist: '' }}
+                                      onChange={(nextMusic) =>
+                                        setInstagramMusic((prev) => ({
+                                          ...prev,
+                                          [acc.id]: nextMusic,
+                                        }))
+                                      }
+                                      accountId={acc.id}
+                                      workspaceId={workspaceId}
+                                      activeFormat={activeFormat}
+                                      isUploadingAudio={Boolean(instagramUploadingAudio[acc.id])}
+                                      onSwitchToReel={() => setAccountFormats((prev) => ({ ...prev, [acc.id]: 'reel' }))}
+                                      onUploadAudioFile={async (audioFile) => {
+                                        setInstagramUploadingAudio((prev) => ({ ...prev, [acc.id]: true }));
+                                        try {
+                                          const upRes = await uploadFileWithProgress(audioFile, () => {});
+                                          const resolvedAudioUrl =
+                                            upRes.success && upRes.url
+                                              ? upRes.url
+                                              : URL.createObjectURL(audioFile);
+                                          setInstagramMusic((prev) => ({
+                                            ...prev,
+                                            [acc.id]: {
+                                              title:
+                                                prev[acc.id]?.title ||
+                                                audioFile.name.replace(/\.[^/.]+$/, ''),
+                                              artist: prev[acc.id]?.artist || '',
+                                              audioUrl: resolvedAudioUrl,
+                                              audioId: undefined,
+                                            },
+                                          }));
+                                          showToast('Audio track attached for video rendering.');
+                                        } finally {
+                                          setInstagramUploadingAudio((prev) => ({ ...prev, [acc.id]: false }));
+                                        }
+                                      }}
+                                    />
                                   )}
 
                                   {/* SEPARATE BOX 2: TEXT OVERLAY (Reels & Stories ONLY — excluded from Post) */}
@@ -4077,86 +3947,6 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                                         </div>
                                         <p className="text-[10px] text-gray-400 leading-tight">
                                           Automatically baked onto your Story image (and MP4 video in supported browsers) when publishing or scheduling.
-                                        </p>
-                                      </div>
-                                    )}
-
-                                  {/* SEPARATE BOX 3: LINK STICKER (Stories ONLY) */}
-                                  {activeFormat === 'story' &&
-                                    (instagramOpenFeatures[acc.id]?.link || Boolean(instagramLinkSticker[acc.id]?.url?.trim())) && (
-                                      <div className="p-3.5 bg-white rounded-2xl border border-gray-200/90 shadow-xs space-y-2.5 animate-in fade-in duration-150">
-                                        <div className="flex items-center justify-between">
-                                          <div className="flex items-center space-x-1.5">
-                                            <LinkIcon className="w-4 h-4 text-gray-700" />
-                                            <span className="text-xs font-bold text-gray-900">Story Link Sticker</span>
-                                          </div>
-                                          {instagramLinkSticker[acc.id]?.url && (
-                                            <button
-                                              type="button"
-                                              onClick={() =>
-                                                setInstagramLinkSticker((prev) => ({
-                                                  ...prev,
-                                                  [acc.id]: { url: '', text: '', bakeVisual: true },
-                                                }))
-                                              }
-                                              className="text-[10px] text-rose-600 hover:text-rose-700 font-semibold cursor-pointer"
-                                            >
-                                              Clear
-                                            </button>
-                                          )}
-                                        </div>
-                                        <input
-                                          type="url"
-                                          value={instagramLinkSticker[acc.id]?.url || ''}
-                                          onChange={(e) =>
-                                            setInstagramLinkSticker((prev) => ({
-                                              ...prev,
-                                              [acc.id]: {
-                                                url: e.target.value,
-                                                text: prev[acc.id]?.text || '',
-                                                bakeVisual: prev[acc.id]?.bakeVisual ?? true,
-                                              },
-                                            }))
-                                          }
-                                          placeholder="https://example.com/collection"
-                                          className="w-full text-xs border border-gray-200 rounded-xl p-2.5 focus:outline-none focus:border-gray-900 bg-gray-50/50"
-                                        />
-                                        <input
-                                          type="text"
-                                          value={instagramLinkSticker[acc.id]?.text || ''}
-                                          onChange={(e) =>
-                                            setInstagramLinkSticker((prev) => ({
-                                              ...prev,
-                                              [acc.id]: {
-                                                url: prev[acc.id]?.url || '',
-                                                text: e.target.value,
-                                                bakeVisual: prev[acc.id]?.bakeVisual ?? true,
-                                              },
-                                            }))
-                                          }
-                                          placeholder="Custom sticker text (e.g. Shop The Drop)"
-                                          className="w-full text-xs border border-gray-200 rounded-xl p-2 focus:outline-none focus:border-gray-900 bg-gray-50/50"
-                                        />
-                                        <label className="flex items-center gap-2 text-[11px] text-gray-700 cursor-pointer pt-0.5">
-                                          <input
-                                            type="checkbox"
-                                            checked={instagramLinkSticker[acc.id]?.bakeVisual ?? true}
-                                            onChange={(e) =>
-                                              setInstagramLinkSticker((prev) => ({
-                                                ...prev,
-                                                [acc.id]: {
-                                                  url: prev[acc.id]?.url || '',
-                                                  text: prev[acc.id]?.text || '',
-                                                  bakeVisual: e.target.checked,
-                                                },
-                                              }))
-                                            }
-                                            className="rounded border-gray-300"
-                                          />
-                                          <span>Display visual link pill on Story image (non-clickable)</span>
-                                        </label>
-                                        <p className="text-[10px] text-gray-400 leading-tight">
-                                          Meta&apos;s Stories API blocks clickable interactive Link Stickers from all third-party schedulers. When checked, the link label renders visibly onto the Story image; for a clickable tap link, add the native Link Sticker inside the Instagram app.
                                         </p>
                                       </div>
                                     )}

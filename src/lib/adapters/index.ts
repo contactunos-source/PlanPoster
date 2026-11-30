@@ -147,6 +147,7 @@ export const instagramAdapter: PlatformAdapter = {
             audioName: !isStory && override?.music?.title
               ? `${override.music.title}${override.music.artist ? ` - ${override.music.artist}` : ''}`
               : override?.music?.audioName,
+            audioId: !isStory ? override?.music?.audioId : undefined,
           }),
         });
 

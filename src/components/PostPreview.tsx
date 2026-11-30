@@ -20,7 +20,6 @@ import {
   Music2,
   Check,
   ExternalLink,
-  Link as LinkIcon,
   Info,
   Download,
   X,
@@ -137,26 +136,27 @@ export const PostPreview: React.FC<PostPreviewProps> = ({
               )}
             </div>
 
+            {/* Story Music Bar (matches native Instagram Story audio bar) */}
+            {override?.music?.title && (
+              <div className="relative z-20 mx-3.5 mt-1">
+                <div className="inline-flex items-center gap-1.5 bg-black/55 backdrop-blur-md text-white text-[11px] font-semibold px-2.5 py-1 rounded-full border border-white/15 max-w-full shadow-sm">
+                  <Music2 className="w-3 h-3 text-white shrink-0" />
+                  <span className="truncate">
+                    {override.music.title}
+                    {override.music.artist ? ` · ${override.music.artist}` : ''}
+                  </span>
+                </div>
+              </div>
+            )}
+
             {/* Story Text Overlay (rendered & baked onto Story image at publish) */}
             {override?.textOverlay?.text && (
               <div className={`absolute z-20 left-4 right-4 ${
-                override.textOverlay.position === 'top' ? 'top-16' : override.textOverlay.position === 'bottom' ? 'bottom-24' : 'top-1/2 -translate-y-1/2'
+                override.textOverlay.position === 'top' ? 'top-20' : override.textOverlay.position === 'bottom' ? 'bottom-20' : 'top-1/2 -translate-y-1/2'
               } text-center`}>
                 <span className="inline-block bg-black/65 text-white font-bold text-sm px-4 py-2 rounded-2xl backdrop-blur-xs shadow-lg border border-white/10">
                   {override.textOverlay.text}
                 </span>
-              </div>
-            )}
-
-            {/* Story Link Sticker Preview */}
-            {override?.linkSticker?.url && (
-              <div className="absolute z-20 bottom-16 left-1/2 -translate-x-1/2">
-                <div className="bg-white text-gray-900 px-3.5 py-1.5 rounded-full text-xs font-bold flex items-center space-x-1.5 shadow-xl border border-gray-100">
-                  <LinkIcon className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                  <span className="truncate max-w-[140px]">
-                    {override.linkSticker.text || override.linkSticker.url.replace(/^https?:\/\//, '')}
-                  </span>
-                </div>
               </div>
             )}
 
@@ -283,7 +283,19 @@ export const PostPreview: React.FC<PostPreviewProps> = ({
                       </span>
                     )}
                   </div>
-                  <div className="text-[10px] text-gray-400">Sponsored • Original Audio</div>
+                  <div className="text-[10px] text-gray-500 flex items-center gap-1 max-w-[200px]">
+                    {override?.music?.title ? (
+                      <>
+                        <Music2 className="w-2.5 h-2.5 text-gray-700 shrink-0" />
+                        <span className="truncate font-medium text-gray-700">
+                          {override.music.title}
+                          {override.music.artist ? ` · ${override.music.artist}` : ''}
+                        </span>
+                      </>
+                    ) : (
+                      <span>Original Audio</span>
+                    )}
+                  </div>
                 </div>
               </div>
               <MoreHorizontal className="w-4 h-4 text-gray-400 cursor-pointer" />

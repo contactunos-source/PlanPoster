@@ -4,12 +4,6 @@ export interface StoryTextOverlayConfig {
   style?: 'classic' | 'bold' | 'neon';
 }
 
-export interface StoryLinkStickerConfig {
-  url: string;
-  text?: string;
-  bakeVisual?: boolean;
-}
-
 function drawRoundedRectPath(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -88,112 +82,75 @@ export async function loadUntaintedImage(imageUrl: string): Promise<{
 }
 
 /**
- * Draws configured Text Overlay and optional Story Link badge onto a 2D canvas.
+ * Draws configured Text Overlay onto a 2D canvas.
  * Shared across static PNG export and animated video frame compositing.
  */
 export function drawOverlaysOnCanvasContext(
   ctx: CanvasRenderingContext2D,
   width: number,
   height: number,
-  overlay?: StoryTextOverlayConfig,
-  linkSticker?: StoryLinkStickerConfig
+  overlay?: StoryTextOverlayConfig
 ) {
   const trimmedText = overlay?.text?.trim() || '';
-  if (trimmedText) {
-    const fontSize = Math.max(22, Math.round(width * 0.044));
-    const lineHeight = Math.round(fontSize * 1.32);
-    const padX = Math.round(fontSize * 1.05);
-    const padY = Math.round(fontSize * 0.58);
-    const maxPillWidth = Math.round(width * 0.86);
-    const maxTextWidth = Math.max(120, maxPillWidth - padX * 2);
+  if (!trimmedText) return;
 
-    ctx.font = `700 ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
+  const fontSize = Math.max(22, Math.round(width * 0.044));
+  const lineHeight = Math.round(fontSize * 1.32);
+  const padX = Math.round(fontSize * 1.05);
+  const padY = Math.round(fontSize * 0.58);
+  const maxPillWidth = Math.round(width * 0.86);
+  const maxTextWidth = Math.max(120, maxPillWidth - padX * 2);
 
-    const lines = wrapTextLines(ctx, trimmedText, maxTextWidth);
-    const widestLine = lines.reduce((max, line) => Math.max(max, ctx.measureText(line).width), 0);
-    const boxWidth = Math.min(maxPillWidth, Math.ceil(widestLine + padX * 2));
-    const boxHeight = lines.length * lineHeight + padY * 2;
-    const boxX = Math.round((width - boxWidth) / 2);
+  ctx.font = `700 ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
 
-    let boxY: number;
-    if (overlay?.position === 'top') {
-      boxY = Math.round(height * 0.12);
-    } else if (overlay?.position === 'bottom') {
-      boxY = Math.max(Math.round(height * 0.1), Math.round(height * 0.82 - boxHeight));
-    } else {
-      boxY = Math.round((height - boxHeight) / 2);
-    }
+  const lines = wrapTextLines(ctx, trimmedText, maxTextWidth);
+  const widestLine = lines.reduce((max, line) => Math.max(max, ctx.measureText(line).width), 0);
+  const boxWidth = Math.min(maxPillWidth, Math.ceil(widestLine + padX * 2));
+  const boxHeight = lines.length * lineHeight + padY * 2;
+  const boxX = Math.round((width - boxWidth) / 2);
 
-    ctx.save();
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.38)';
-    ctx.shadowBlur = Math.round(fontSize * 0.7);
-    ctx.shadowOffsetY = Math.round(fontSize * 0.18);
-    drawRoundedRectPath(ctx, boxX, boxY, boxWidth, boxHeight, Math.round(fontSize * 0.72));
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.74)';
-    ctx.fill();
-    ctx.restore();
-
-    ctx.save();
-    drawRoundedRectPath(ctx, boxX, boxY, boxWidth, boxHeight, Math.round(fontSize * 0.72));
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
-    ctx.lineWidth = Math.max(1.5, fontSize * 0.05);
-    ctx.stroke();
-    ctx.restore();
-
-    ctx.fillStyle = '#FFFFFF';
-    const firstLineCenterY = boxY + padY + lineHeight / 2;
-    for (let i = 0; i < lines.length; i++) {
-      ctx.fillText(lines[i], width / 2, firstLineCenterY + i * lineHeight, maxTextWidth);
-    }
+  let boxY: number;
+  if (overlay?.position === 'top') {
+    boxY = Math.round(height * 0.12);
+  } else if (overlay?.position === 'bottom') {
+    boxY = Math.max(Math.round(height * 0.1), Math.round(height * 0.82 - boxHeight));
+  } else {
+    boxY = Math.round((height - boxHeight) / 2);
   }
 
-  const trimmedUrl = linkSticker?.url?.trim() || '';
-  if (trimmedUrl && linkSticker?.bakeVisual) {
-    const label =
-      linkSticker.text?.trim() || trimmedUrl.replace(/^https?:\/\//i, '').replace(/\/$/, '');
-    const pillText = `🔗 ${label}`;
-    const fontSize = Math.max(18, Math.round(width * 0.034));
-    const padX = Math.round(fontSize * 1.1);
-    const padY = Math.round(fontSize * 0.55);
-    const maxPillWidth = Math.round(width * 0.78);
+  ctx.save();
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.38)';
+  ctx.shadowBlur = Math.round(fontSize * 0.7);
+  ctx.shadowOffsetY = Math.round(fontSize * 0.18);
+  drawRoundedRectPath(ctx, boxX, boxY, boxWidth, boxHeight, Math.round(fontSize * 0.72));
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.74)';
+  ctx.fill();
+  ctx.restore();
 
-    ctx.font = `700 ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
+  ctx.save();
+  drawRoundedRectPath(ctx, boxX, boxY, boxWidth, boxHeight, Math.round(fontSize * 0.72));
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+  ctx.lineWidth = Math.max(1.5, fontSize * 0.05);
+  ctx.stroke();
+  ctx.restore();
 
-    const measured = Math.min(maxPillWidth - padX * 2, ctx.measureText(pillText).width);
-    const pillW = Math.ceil(measured + padX * 2);
-    const pillH = Math.ceil(fontSize * 1.3 + padY * 2);
-    const pillX = Math.round((width - pillW) / 2);
-    const pillY = Math.round(height * 0.87 - pillH / 2);
-
-    ctx.save();
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.28)';
-    ctx.shadowBlur = Math.round(fontSize * 0.6);
-    ctx.shadowOffsetY = Math.round(fontSize * 0.14);
-    drawRoundedRectPath(ctx, pillX, pillY, pillW, pillH, Math.round(pillH / 2));
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fill();
-    ctx.restore();
-
-    ctx.fillStyle = '#111827';
-    ctx.fillText(pillText, width / 2, pillY + pillH / 2, maxPillWidth - padX * 2);
+  ctx.fillStyle = '#FFFFFF';
+  const firstLineCenterY = boxY + padY + lineHeight / 2;
+  for (let i = 0; i < lines.length; i++) {
+    ctx.fillText(lines[i], width / 2, firstLineCenterY + i * lineHeight, maxTextWidth);
   }
 }
 
 /**
- * Renders configured Story text / optional visual link pill onto an untainted PNG Blob.
+ * Renders configured Story text overlay onto an untainted PNG Blob.
  */
 export async function renderStoryImageWithTextOverlay(
   imageUrl: string,
-  overlay?: StoryTextOverlayConfig,
-  linkSticker?: StoryLinkStickerConfig
+  overlay?: StoryTextOverlayConfig
 ): Promise<Blob | null> {
-  const hasText = Boolean(overlay?.text?.trim());
-  const hasVisualLink = Boolean(linkSticker?.url?.trim() && linkSticker?.bakeVisual);
-  if (typeof window === 'undefined' || (!hasText && !hasVisualLink)) {
+  if (typeof window === 'undefined' || !overlay?.text?.trim()) {
     return null;
   }
 
@@ -213,7 +170,7 @@ export async function renderStoryImageWithTextOverlay(
     if (!ctx) return null;
 
     ctx.drawImage(image, 0, 0, width, height);
-    drawOverlaysOnCanvasContext(ctx, width, height, overlay, linkSticker);
+    drawOverlaysOnCanvasContext(ctx, width, height, overlay);
 
     return await new Promise<Blob | null>((resolve) => {
       canvas.toBlob((blob) => resolve(blob), 'image/png', 0.95);

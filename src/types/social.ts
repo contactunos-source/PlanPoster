@@ -38,7 +38,7 @@ export interface PlatformCaptionOverride {
   media?: PostMedia[]; // Per-platform customized media assets
   postType?: string; // Per-platform format (post, reel, story, video, short)
   aspectRatio?: '1:1' | '4:5' | '9:16' | '16:9';
-  music?: { title: string; artist?: string; audioUrl?: string; audioName?: string };
+  music?: { title: string; artist?: string; audioUrl?: string; audioName?: string; audioId?: string };
   textOverlay?: { text: string; position?: string; style?: string };
   topics?: string[];
   productTags?: string[];

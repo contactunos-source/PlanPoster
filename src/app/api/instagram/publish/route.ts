@@ -46,6 +46,7 @@ function appendPublishMetadata(
     isAiGenerated?: boolean;
     collaborators?: string | string[] | null;
     audioName?: string;
+    audioId?: string;
   }
 ) {
   if (!opts.isStory && opts.caption) {
@@ -62,9 +63,14 @@ function appendPublishMetadata(
       params.append('collaborators', JSON.stringify(list.slice(0, 5)));
     }
   }
-  // Meta Graph API supports 'audio_name' on Reels (media_type=REELS)
-  if (!opts.isStory && opts.isVideo && !opts.isCarousel && opts.audioName && opts.audioName.trim()) {
-    params.append('audio_name', opts.audioName.trim().slice(0, 120));
+  // Meta Graph API supports 'audio_name' and FB-linked 'audio_id' on Reels (media_type=REELS)
+  if (!opts.isStory && opts.isVideo && !opts.isCarousel) {
+    if (opts.audioName && opts.audioName.trim()) {
+      params.append('audio_name', opts.audioName.trim().slice(0, 120));
+    }
+    if (opts.audioId && opts.audioId.trim()) {
+      params.append('audio_id', opts.audioId.trim());
+    }
   }
 }
 
@@ -81,6 +87,7 @@ export async function POST(req: NextRequest) {
       isAiGenerated,
       collaborators,
       audioName,
+      audioId,
     } = body;
     const mediaUrls: string[] = Array.isArray(rawMediaUrls) && rawMediaUrls.length > 0
       ? rawMediaUrls
@@ -318,6 +325,7 @@ export async function POST(req: NextRequest) {
         isAiGenerated: Boolean(isAiGenerated),
         collaborators,
         audioName,
+        audioId,
       });
 
       const initRes = await fetch(`${apiHost}/${encodeURIComponent(cleanIgUserId)}/media`, {
@@ -462,6 +470,7 @@ export async function POST(req: NextRequest) {
         isAiGenerated: Boolean(isAiGenerated),
         collaborators,
         audioName,
+        audioId,
       });
 
       if (isVideo) {
@@ -502,6 +511,7 @@ export async function POST(req: NextRequest) {
             isAiGenerated: Boolean(isAiGenerated),
             collaborators,
             audioName,
+            audioId,
           });
           if (isVideo) {
             retryParams.append('media_type', isStory ? 'STORIES' : 'REELS');

@@ -1,7 +1,6 @@
 import {
   drawOverlaysOnCanvasContext,
   loadUntaintedImage,
-  StoryLinkStickerConfig,
   StoryTextOverlayConfig,
 } from './storyTextCanvas';
 
@@ -26,15 +25,14 @@ export function getSupportedMp4RecorderMimeType(): string | null {
 }
 
 /**
- * Composites an image (as a 6s Story/Reel video with audio) OR an existing video with
- * visual Text/Link overlays and optional custom audio track into a Meta-compatible H.264 MP4 Blob.
+ * Composites an image (as an 8s Story/Reel video with audio) OR an existing video with
+ * visual Text overlays and optional audio track into a Meta-compatible H.264 MP4 Blob.
  * Returns null gracefully if the browser lacks native video/mp4 MediaRecorder encoding.
  */
 export async function composeInstagramMp4Media(options: {
   sourceUrl: string;
   sourceType: 'image' | 'video';
   overlay?: StoryTextOverlayConfig;
-  linkSticker?: StoryLinkStickerConfig;
   audioUrl?: string;
 }): Promise<Blob | null> {
   const mimeType = getSupportedMp4RecorderMimeType();
@@ -43,9 +41,11 @@ export async function composeInstagramMp4Media(options: {
   }
 
   const hasText = Boolean(options.overlay?.text?.trim());
-  const hasVisualLink = Boolean(options.linkSticker?.url?.trim() && options.linkSticker?.bakeVisual);
   const hasAudio = Boolean(options.audioUrl?.trim());
-  if (!hasText && !hasVisualLink && !(options.sourceType === 'image' && hasAudio) && !(options.sourceType === 'video' && hasAudio)) {
+  if (!hasText && !hasAudio) {
+    return null;
+  }
+  if (options.sourceType === 'image' && !hasAudio) {
     return null;
   }
 
@@ -60,7 +60,7 @@ export async function composeInstagramMp4Media(options: {
     const canvas = document.createElement('canvas');
     let width = 1080;
     let height = 1920;
-    let durationSec = 6;
+    let durationSec = 8;
     let loadedImg: HTMLImageElement | null = null;
 
     if (options.sourceType === 'image') {
@@ -70,7 +70,6 @@ export async function composeInstagramMp4Media(options: {
       const scale = Math.min(1, 1080 / Math.max(loadedImg.naturalWidth || 1080, loadedImg.naturalHeight || 1920));
       width = Math.max(360, Math.round((loadedImg.naturalWidth || 1080) * scale));
       height = Math.max(360, Math.round((loadedImg.naturalHeight || 1920) * scale));
-      // Ensure even dimensions required by H.264 encoders
       width = width % 2 === 0 ? width : width + 1;
       height = height % 2 === 0 ? height : height + 1;
     } else {
@@ -81,7 +80,7 @@ export async function composeInstagramMp4Media(options: {
       videoEl = document.createElement('video');
       videoEl.crossOrigin = 'anonymous';
       videoEl.playsInline = true;
-      videoEl.muted = Boolean(hasAudio); // Replace original audio cleanly when custom track is attached
+      videoEl.muted = Boolean(hasAudio);
       videoEl.src = srcToUse;
 
       await new Promise<void>((resolve, reject) => {
@@ -110,29 +109,38 @@ export async function composeInstagramMp4Media(options: {
     const dest = audioCtx.createMediaStreamDestination();
 
     if (hasAudio && options.audioUrl) {
-      const audioRes = await fetch(options.audioUrl, { mode: 'cors' });
-      const audioBlob = audioRes.ok ? await audioRes.blob() : null;
-      const audioSrc = audioBlob ? (audioObjectUrl = URL.createObjectURL(audioBlob)) : options.audioUrl;
+      let audioSrc = options.audioUrl;
+      if (!audioSrc.startsWith('blob:') && !audioSrc.startsWith('data:')) {
+        try {
+          const audioRes = await fetch(audioSrc, { mode: 'cors' });
+          if (audioRes.ok) {
+            const audioBlob = await audioRes.blob();
+            audioObjectUrl = URL.createObjectURL(audioBlob);
+            audioSrc = audioObjectUrl;
+          }
+        } catch {}
+      }
 
       audioEl = document.createElement('audio');
       audioEl.crossOrigin = 'anonymous';
       audioEl.src = audioSrc;
       audioEl.loop = true;
+      audioEl.volume = 1;
 
       await new Promise<void>((resolve, reject) => {
         if (!audioEl) return reject(new Error('Missing audio element'));
         audioEl.onloadedmetadata = () => resolve();
-        audioEl.onerror = () => reject(new Error('Unable to decode uploaded audio track.'));
+        audioEl.onerror = () => reject(new Error('Unable to decode selected audio track.'));
       });
 
+      // Route strictly to MediaStreamDestination (keeps speakers silent while recording full volume)
       const audioSource = audioCtx.createMediaElementSource(audioEl);
       audioSource.connect(dest);
       combinedTracks.push(...dest.stream.getAudioTracks());
     } else if (videoEl) {
-      // Preserve video's original audio track cleanly through AudioContext
       try {
         videoEl.muted = false;
-        videoEl.volume = 0.0001; // Keep active audio pipeline without blasting speaker
+        videoEl.volume = 1;
         const vidSource = audioCtx.createMediaElementSource(videoEl);
         vidSource.connect(dest);
         combinedTracks.push(...dest.stream.getAudioTracks());
@@ -200,7 +208,7 @@ export async function composeInstagramMp4Media(options: {
         }
         ctx.drawImage(loadedImg, 0, 0, width, height);
       }
-      drawOverlaysOnCanvasContext(ctx, width, height, options.overlay, options.linkSticker);
+      drawOverlaysOnCanvasContext(ctx, width, height, options.overlay);
       requestAnimationFrame(drawFrame);
     };
 
