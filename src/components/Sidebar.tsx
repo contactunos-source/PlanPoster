@@ -9,6 +9,7 @@ import {
   Settings,
   ChevronDown,
   BarChart3,
+  TrendingUp,
   X,
 
   LogOut,
@@ -167,12 +168,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-72 sm:w-80 lg:w-64 bg-white border-r border-gray-200 flex flex-col h-screen select-none shrink-0 font-sans transition-transform duration-300 ease-in-out lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 w-72 sm:w-80 lg:w-64 bg-gradient-to-b from-white/90 via-white/80 to-[#f3f5fb]/85 backdrop-blur-2xl backdrop-saturate-150 border-r border-white/90 lg:border lg:border-white/95 lg:ring-1 lg:ring-slate-900/[0.05] lg:my-2.5 lg:ml-2.5 lg:h-[calc(100vh-1.25rem)] lg:rounded-3xl shadow-[0_10px_36px_rgba(79,91,246,0.10),0_2px_12px_rgba(15,23,42,0.04)] flex flex-col h-screen select-none shrink-0 font-sans transition-transform duration-300 ease-in-out lg:static lg:translate-x-0 ${
           isMobileOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full lg:translate-x-0'
         }`}
       >
         {/* Brand Header */}
-        <div className="p-4 border-b border-gray-100 flex items-center justify-between">
+        <div className="px-4 py-3.5 border-b border-gray-200/50 flex items-center justify-between">
           <PlanPosterLogo
             size="md"
             href="/dashboard"
@@ -187,7 +188,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           />
           <button
             onClick={onCloseMobile}
-            className="lg:hidden p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer shrink-0 ml-1"
+            className="lg:hidden p-1.5 rounded-full text-gray-400 hover:text-gray-700 hover:bg-white/80 transition-colors cursor-pointer shrink-0 ml-1"
             aria-label="Close menu"
           >
             <X className="w-5 h-5" />
@@ -195,19 +196,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
 
         {/* Navigation Sections */}
-        <div className="flex-1 overflow-y-auto px-3 py-3 space-y-4 text-sm">
+        <div className="flex-1 overflow-y-auto px-3 py-3.5 space-y-4 text-sm">
           {/* Main Navigation */}
           <div>
-            <nav className="space-y-0.5">
+            <nav className="space-y-1">
               <button
                 onClick={() => handleTabClick('new-post')}
-                className={`w-full flex items-center space-x-2.5 px-2.5 py-1.5 rounded-2xl text-xs font-medium transition-colors cursor-pointer ${
+                className={`w-full flex items-center space-x-2.5 px-3 py-2 rounded-full text-xs font-medium transition-all cursor-pointer ${
                   activeTab === 'new-post' || activeTab === 'create-composer'
-                    ? 'bg-[#f4eeff] text-[#6d3ee8] font-semibold shadow-2xs'
-                    : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+                    ? 'bg-[#4F5BF6] text-white font-semibold shadow-[0_6px_16px_rgba(79,91,246,0.28)]'
+                    : 'text-gray-700 hover:bg-white/80 hover:text-gray-950 hover:shadow-[0_2px_8px_rgba(15,23,42,0.04)]'
                 }`}
               >
-                <FileText className="w-4 h-4" />
+                <FileText className="w-4 h-4 shrink-0" />
                 <span>New post</span>
               </button>
             </nav>
@@ -215,118 +216,134 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
           {/* Content */}
           <div>
-            <div className="text-[10px] font-bold text-gray-400 uppercase tracking-wider px-3 mb-1.5 mt-2">
+            <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider px-3 mb-1.5 mt-1">
               Content
             </div>
-            <nav className="space-y-0.5">
+            <nav className="space-y-1">
               <button
                 onClick={() => handleTabClick('posts-all')}
-                className={`w-full flex items-center space-x-2.5 px-2.5 py-1.5 rounded-2xl text-xs font-medium transition-colors cursor-pointer ${
+                className={`w-full flex items-center space-x-2.5 px-3 py-2 rounded-full text-xs font-medium transition-all cursor-pointer ${
                   activeTab.startsWith('posts-')
-                    ? 'bg-[#f4eeff] text-[#6d3ee8] font-semibold shadow-2xs'
-                    : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+                    ? 'bg-[#4F5BF6] text-white font-semibold shadow-[0_6px_16px_rgba(79,91,246,0.28)]'
+                    : 'text-gray-700 hover:bg-white/80 hover:text-gray-950 hover:shadow-[0_2px_8px_rgba(15,23,42,0.04)]'
                 }`}
               >
-                <Grid className="w-4 h-4" />
+                <Grid className="w-4 h-4 shrink-0" />
                 <span>Posts</span>
               </button>
               <button
                 onClick={() => handleTabClick('calendar')}
-                className={`w-full flex items-center space-x-2.5 px-2.5 py-1.5 rounded-2xl text-xs font-medium transition-colors cursor-pointer ${
+                className={`w-full flex items-center space-x-2.5 px-3 py-2 rounded-full text-xs font-medium transition-all cursor-pointer ${
                   activeTab === 'calendar'
-                    ? 'bg-[#f4eeff] text-[#6d3ee8] font-semibold shadow-2xs'
-                    : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+                    ? 'bg-[#4F5BF6] text-white font-semibold shadow-[0_6px_16px_rgba(79,91,246,0.28)]'
+                    : 'text-gray-700 hover:bg-white/80 hover:text-gray-950 hover:shadow-[0_2px_8px_rgba(15,23,42,0.04)]'
                 }`}
               >
-                <Calendar className="w-4 h-4" />
+                <Calendar className="w-4 h-4 shrink-0" />
                 <span>Calendar</span>
               </button>
             </nav>
           </div>
 
-          {/* Analytics */}
+          {/* Analytics / Insights Tree */}
           <div>
-            <div className="text-[10px] font-bold text-gray-400 uppercase tracking-wider px-3 mb-1.5 mt-2 flex items-center justify-between">
-              <button
-                type="button"
-                onClick={() => {
-                  handleTabClick('insights');
-                  if (onSelectInsightsAccount) onSelectInsightsAccount('all');
-                }}
-                className={`text-[11px] font-semibold uppercase tracking-wider transition-colors cursor-pointer text-left ${
-                  activeTab === 'insights' && (!selectedInsightsAccountId || selectedInsightsAccountId === 'all')
-                    ? 'text-[#6d3ee8] font-bold'
-                    : 'text-gray-400 hover:text-gray-700'
-                }`}
-              >
-                Analytics
-              </button>
-            </div>
-            <nav className="space-y-0.5">
-              {/* List of Connected Social Accounts */}
-              {connectedAccounts.map((acc) => {
-                const isSelected = activeTab === 'insights' && selectedInsightsAccountId === acc.id;
-                return (
-                  <button
-                    key={acc.id}
-                    onClick={() => {
-                      handleTabClick('insights');
-                      if (onSelectInsightsAccount) onSelectInsightsAccount(acc.id);
-                    }}
-                    className={`w-full flex items-center space-x-2.5 px-2.5 py-1.5 pl-4 rounded-lg text-xs font-medium transition-colors truncate cursor-pointer ${
-                      isSelected
-                        ? 'bg-[#f4eeff] text-[#6d3ee8] font-semibold shadow-2xs'
-                        : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
-                    }`}
-                    title={acc.displayName || acc.username}
-                  >
-                    <div className="w-4 h-4 rounded-full flex items-center justify-center shrink-0">
-                      <PlatformLogo platform={acc.platform} className="w-3.5 h-3.5" />
-                    </div>
-                    <span className="truncate">{acc.displayName || acc.username}</span>
-                  </button>
-                );
-              })}
-            </nav>
+            <button
+              type="button"
+              onClick={() => {
+                handleTabClick('insights');
+                if (onSelectInsightsAccount) onSelectInsightsAccount('all');
+              }}
+              className={`w-full flex items-center justify-between px-3 py-2 rounded-full text-xs font-medium transition-all cursor-pointer ${
+                activeTab === 'insights'
+                  ? 'bg-[#4F5BF6] text-white font-semibold shadow-[0_6px_16px_rgba(79,91,246,0.28)]'
+                  : 'text-gray-700 hover:bg-white/80 hover:text-gray-950 hover:shadow-[0_2px_8px_rgba(15,23,42,0.04)]'
+              }`}
+            >
+              <span className="flex items-center space-x-2.5">
+                <TrendingUp className="w-4 h-4 shrink-0" />
+                <span>Analytics</span>
+              </span>
+              {connectedAccounts.length > 0 && (
+                <ChevronDown
+                  className={`w-3.5 h-3.5 shrink-0 transition-transform duration-200 ${
+                    activeTab === 'insights' ? 'text-white/90' : 'text-gray-400'
+                  }`}
+                />
+              )}
+            </button>
+
+            {connectedAccounts.length > 0 && (
+              <nav className="relative ml-4 pl-3 mt-1.5 space-y-1">
+                {/* Vertical tree guide line matching frosted sidebar design */}
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-0 top-1.5 bottom-1.5 w-[1.5px] rounded-full bg-gray-300/90"
+                />
+                {/* List of Connected Social Accounts */}
+                {connectedAccounts.map((acc) => {
+                  const isSelected = activeTab === 'insights' && selectedInsightsAccountId === acc.id;
+                  return (
+                    <button
+                      key={acc.id}
+                      onClick={() => {
+                        handleTabClick('insights');
+                        if (onSelectInsightsAccount) onSelectInsightsAccount(acc.id);
+                      }}
+                      className={`w-full flex items-center space-x-2.5 px-3 py-1.5 rounded-full text-xs font-medium transition-all truncate cursor-pointer ${
+                        isSelected
+                          ? 'bg-white/95 text-gray-950 font-semibold shadow-[0_2px_10px_rgba(15,23,42,0.06)] ring-1 ring-black/[0.04]'
+                          : 'text-gray-600 hover:bg-white/70 hover:text-gray-950'
+                      }`}
+                      title={acc.displayName || acc.username}
+                    >
+                      <div className="w-4 h-4 rounded-full flex items-center justify-center shrink-0">
+                        <PlatformLogo platform={acc.platform} className="w-3.5 h-3.5" />
+                      </div>
+                      <span className="truncate">{acc.displayName || acc.username}</span>
+                    </button>
+                  );
+                })}
+              </nav>
+            )}
           </div>
 
           {/* Workspace */}
           <div>
-            <div className="text-[10px] font-bold text-[#6d3ee8] uppercase tracking-wider px-3 mb-1.5 mt-2">
+            <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider px-3 mb-1.5 mt-1">
               WORKSPACE
             </div>
-            <nav className="space-y-0.5">
+            <nav className="space-y-1">
               <button
                 onClick={() => handleTabClick('connections')}
-                className={`w-full flex items-center space-x-2.5 px-2.5 py-1.5 rounded-2xl text-xs font-medium transition-colors cursor-pointer ${
+                className={`w-full flex items-center space-x-2.5 px-3 py-2 rounded-full text-xs font-medium transition-all cursor-pointer ${
                   activeTab === 'connections'
-                    ? 'bg-[#f4eeff] text-[#6d3ee8] font-semibold shadow-2xs'
-                    : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+                    ? 'bg-[#4F5BF6] text-white font-semibold shadow-[0_6px_16px_rgba(79,91,246,0.28)]'
+                    : 'text-gray-700 hover:bg-white/80 hover:text-gray-950 hover:shadow-[0_2px_8px_rgba(15,23,42,0.04)]'
                 }`}
               >
-                <Link2 className="w-4 h-4" />
+                <Link2 className="w-4 h-4 shrink-0" />
                 <span>Connections</span>
               </button>
               <button
                 onClick={() => handleTabClick('analytics')}
-                className={`w-full flex items-center space-x-2.5 px-2.5 py-1.5 rounded-2xl text-xs font-medium transition-colors cursor-pointer ${
+                className={`w-full flex items-center space-x-2.5 px-3 py-2 rounded-full text-xs font-medium transition-all cursor-pointer ${
                   activeTab === 'analytics'
-                    ? 'bg-[#f4eeff] text-[#6d3ee8] font-semibold shadow-2xs'
-                    : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+                    ? 'bg-[#4F5BF6] text-white font-semibold shadow-[0_6px_16px_rgba(79,91,246,0.28)]'
+                    : 'text-gray-700 hover:bg-white/80 hover:text-gray-950 hover:shadow-[0_2px_8px_rgba(15,23,42,0.04)]'
                 }`}
               >
-                <BarChart3 className="w-4 h-4" />
+                <BarChart3 className="w-4 h-4 shrink-0" />
                 <span>Analytics</span>
               </button>
               <button
                 onClick={() => handleTabClick('settings')}
-                className={`w-full flex items-center space-x-2.5 px-2.5 py-1.5 rounded-2xl text-xs font-medium transition-colors cursor-pointer ${
+                className={`w-full flex items-center space-x-2.5 px-3 py-2 rounded-full text-xs font-medium transition-all cursor-pointer ${
                   activeTab === 'settings'
-                    ? 'bg-[#f4eeff] text-[#6d3ee8] font-semibold shadow-2xs'
-                    : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+                    ? 'bg-[#4F5BF6] text-white font-semibold shadow-[0_6px_16px_rgba(79,91,246,0.28)]'
+                    : 'text-gray-700 hover:bg-white/80 hover:text-gray-950 hover:shadow-[0_2px_8px_rgba(15,23,42,0.04)]'
                 }`}
               >
-                <Settings className="w-4 h-4" />
+                <Settings className="w-4 h-4 shrink-0" />
                 <span>Settings</span>
               </button>
             </nav>
@@ -334,7 +351,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
 
         {/* User Profile & Organization Footer */}
-        <div className="p-3 border-t border-gray-100 relative">
+        <div className="p-3 border-t border-gray-200/50 relative">
           {/* Smooth Profile Popover Menu */}
           {isProfileMenuOpen && (
             <div
@@ -423,8 +440,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <div
             ref={profileTriggerRef}
             onClick={() => setIsProfileMenuOpen((prev) => !prev)}
-            className={`flex items-center justify-between p-1.5 rounded-lg transition-colors cursor-pointer ${
-              isProfileMenuOpen ? 'bg-gray-100 ring-1 ring-gray-200' : 'hover:bg-gray-100'
+            className={`flex items-center justify-between p-2 rounded-2xl transition-all cursor-pointer ${
+              isProfileMenuOpen ? 'bg-white/95 shadow-2xs ring-1 ring-black/[0.05]' : 'hover:bg-white/80'
             }`}
             title="Open Profile & Organization menu"
           >
