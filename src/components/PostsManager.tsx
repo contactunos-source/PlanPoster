@@ -673,13 +673,13 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
               className="bg-white border border-gray-200/90 hover:bg-gray-50 text-gray-700 font-semibold py-2 px-3 rounded-xl text-xs shadow-2xs transition-all flex items-center space-x-1.5 cursor-pointer disabled:opacity-50"
               title="Fetch latest posts from database and real-time social analytics"
             >
-              <RefreshCw className={`w-3.5 h-3.5 text-emerald-600 ${isRefreshingAll ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 text-zinc-900 ${isRefreshingAll ? 'animate-spin' : ''}`} />
               <span>{isRefreshingAll ? 'Refreshing...' : 'Refresh Posts & Analytics'}</span>
             </button>
 
             <button
               onClick={openCreateModal}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2 px-3.5 rounded-xl text-xs shadow-xs transition-all flex items-center space-x-1.5 cursor-pointer"
+              className="bg-zinc-900 hover:bg-black text-white font-semibold py-2 px-3.5 rounded-xl text-xs shadow-xs transition-all flex items-center space-x-1.5 cursor-pointer"
             >
               <span>+ Create Post</span>
             </button>
@@ -690,7 +690,7 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
           {[
             { id: 'all', label: 'All Posts', count: counts.all, icon: FileText, color: 'text-gray-700', bg: 'bg-white border-gray-200/90', activeBg: 'bg-gray-50/80 border-gray-300' },
-            { id: 'published', label: 'Published / Live', count: counts.published, icon: CheckCircle2, color: 'text-emerald-600', bg: 'bg-white border-gray-200/90', activeBg: 'bg-emerald-50/70 border-emerald-300' },
+            { id: 'published', label: 'Published / Live', count: counts.published, icon: CheckCircle2, color: 'text-zinc-900', bg: 'bg-white border-gray-200/90', activeBg: 'bg-zinc-100/70 border-zinc-300' },
             { id: 'scheduled', label: 'Scheduled', count: counts.scheduled, icon: Clock, color: 'text-sky-600', bg: 'bg-white border-gray-200/90', activeBg: 'bg-sky-50/70 border-sky-300' },
             { id: 'draft', label: 'Drafts', count: counts.draft, icon: FileEdit, color: 'text-slate-600', bg: 'bg-white border-gray-200/90', activeBg: 'bg-slate-50/80 border-slate-300' },
             { id: 'failed', label: 'Failed Alerts', count: counts.failed, icon: AlertTriangle, color: 'text-rose-600', bg: 'bg-white border-gray-200/90', activeBg: 'bg-rose-50/70 border-rose-300' },
@@ -704,7 +704,7 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
                 onClick={() => setActiveTab(item.id as any)}
                 className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer ${
                   isCurrent
-                    ? `${item.activeBg} ring-2 ring-emerald-500/20 shadow-xs scale-[1.01]`
+                    ? `${item.activeBg} ring-2 ring-zinc-900/15 shadow-xs scale-[1.01]`
                     : 'bg-white border-gray-200/90 hover:border-gray-300 hover:shadow-xs'
                 }`}
               >
@@ -734,7 +734,7 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
                 placeholder="Search caption, tags, account..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full text-xs pl-8 pr-8 py-2.5 rounded-xl border border-gray-200/90 bg-gray-50/50 text-gray-800 placeholder:text-gray-400 focus:outline-hidden focus:border-emerald-500 focus:bg-white transition-all shadow-2xs"
+                className="w-full text-xs pl-8 pr-8 py-2.5 rounded-xl border border-gray-200/90 bg-gray-50/50 text-gray-800 placeholder:text-gray-400 focus:outline-hidden focus:border-zinc-900 focus:bg-white transition-all shadow-2xs"
               />
               {searchTerm && (
                 <button
@@ -750,7 +750,7 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
             <select
               value={platformFilter}
               onChange={(e) => setPlatformFilter(e.target.value as any)}
-              className="text-xs py-2.5 px-3 rounded-xl border border-gray-200/90 bg-gray-50/50 text-gray-700 focus:outline-hidden focus:border-emerald-500 focus:bg-white cursor-pointer shadow-2xs font-medium"
+              className="text-xs py-2.5 px-3 rounded-xl border border-gray-200/90 bg-gray-50/50 text-gray-700 focus:outline-hidden focus:border-zinc-900 focus:bg-white cursor-pointer shadow-2xs font-medium"
             >
               <option value="all">All Channels</option>
               <option value="facebook">Facebook</option>
@@ -810,7 +810,7 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
         {/* Posts List / Timeline */}
         {filteredPosts.length === 0 ? (
           <div className="text-center py-20 bg-white rounded-2xl border border-gray-200 p-8 shadow-xs">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center mx-auto mb-3">
+            <div className="w-12 h-12 rounded-2xl bg-zinc-100 text-zinc-900 border border-zinc-200 flex items-center justify-center mx-auto mb-3">
               <CheckCircle2 className="w-6 h-6" />
             </div>
             <h3 className="text-sm font-bold text-gray-900">No posts found</h3>
@@ -823,7 +823,7 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
             </p>
             <button
               onClick={openCreateModal}
-              className="mt-4 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+              className="mt-4 px-4 py-2 rounded-xl bg-zinc-900 hover:bg-black text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
             >
               Create your first post
             </button>
@@ -835,7 +835,7 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
               <div key={dateKey} className="space-y-4">
                 {/* Date Header */}
                 <div className="flex items-center space-x-3">
-                  <div className="w-2 h-2 rounded-full bg-emerald-500"></div>
+                  <div className="w-2 h-2 rounded-full bg-zinc-900"></div>
                   <h3 className="text-sm font-bold text-gray-800 tracking-tight">
                     {dateKey}
                   </h3>
@@ -913,8 +913,8 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
                           {/* Status Badge */}
                           <div className="shrink-0">
                             {post.status === 'published' ? (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200">
-                                <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold text-zinc-800 bg-zinc-100 border border-zinc-200">
+                                <CheckCircle2 className="w-3 h-3 text-zinc-900" />
                                 <span>Live</span>
                               </span>
                             ) : post.status === 'publishing' ? (
@@ -1014,8 +1014,8 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
                               {/* Left: Prominent Status Badge */}
                               <div className="flex items-center space-x-2">
                                 {post.status === 'published' ? (
-                                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200/90 shadow-2xs">
-                                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold text-zinc-800 bg-zinc-100 border border-zinc-200 shadow-2xs">
+                                    <CheckCircle2 className="w-3.5 h-3.5 text-zinc-900" />
                                     <span>Published & Live</span>
                                   </span>
                                 ) : post.status === 'publishing' ? (
@@ -1079,7 +1079,7 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
                                         <span className="font-semibold text-gray-800 max-w-[130px] truncate">{acc.displayName || acc.username}</span>
 
                                         {post.status === 'published' && isAccSuccess && (
-                                          <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100/80 px-1.5 py-0.2 rounded">✓</span>
+                                          <span className="text-[10px] font-bold text-zinc-800 bg-zinc-200/80 px-1.5 py-0.2 rounded">✓</span>
                                         )}
                                         {post.status === 'scheduled' && (
                                           <span className="text-[10px] font-bold text-sky-700 bg-sky-100/80 px-1.5 py-0.2 rounded">⏱</span>
@@ -1094,7 +1094,7 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
 
                                 <button
                                   onClick={() => setSelectedPostForDetails(post)}
-                                  className="text-xs font-semibold text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100/80 border border-emerald-200/80 px-2.5 py-1 rounded-xl flex items-center space-x-1 cursor-pointer transition-colors"
+                                  className="text-xs font-semibold text-zinc-800 hover:text-zinc-800 bg-zinc-100 hover:bg-zinc-200/80 border border-zinc-200 px-2.5 py-1 rounded-xl flex items-center space-x-1 cursor-pointer transition-colors"
                                 >
                                   <Info className="w-3.5 h-3.5" />
                                   <span className="hidden sm:inline">Details</span>
@@ -1169,7 +1169,7 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
                                 {isLongContent && (
                                   <button
                                     onClick={() => toggleContentExpansion(post.id)}
-                                    className="text-xs font-semibold text-emerald-600 hover:text-emerald-700 cursor-pointer block"
+                                    className="text-xs font-semibold text-zinc-900 hover:text-zinc-800 cursor-pointer block"
                                   >
                                     {isExpanded ? 'Show less' : 'Show more'}
                                   </button>
@@ -1178,8 +1178,8 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
                                 {/* Tags & AI Badges */}
                                 <div className="flex flex-wrap items-center gap-1.5 pt-1">
                                   {post.isAiGenerated && (
-                                    <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-purple-50 text-purple-700 border border-purple-200/80 font-bold">
-                                      <Sparkles className="w-3 h-3 text-purple-600" />
+                                    <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-800 border border-zinc-200 font-bold">
+                                      <Sparkles className="w-3 h-3 text-zinc-900" />
                                       <span>AI Generated</span>
                                     </span>
                                   )}
@@ -1271,7 +1271,7 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
                               <div className="bg-slate-50 border border-slate-200/90 rounded-2xl p-4 space-y-3">
                                 <div className="flex items-center justify-between text-xs">
                                   <div className="flex items-center space-x-2">
-                                    <BarChart3 className="w-3.5 h-3.5 text-emerald-600" />
+                                    <BarChart3 className="w-3.5 h-3.5 text-zinc-900" />
                                     <span className="font-bold text-gray-800">Verified Platform Analytics</span>
                                   </div>
 
@@ -1290,10 +1290,10 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
                                     <button
                                       onClick={() => handleRefreshSinglePost(post)}
                                       disabled={isPostRefreshing}
-                                      className="p-1 text-gray-400 hover:text-emerald-600 hover:bg-white rounded-lg transition-colors cursor-pointer border border-transparent hover:border-gray-200 disabled:opacity-40"
+                                      className="p-1 text-gray-400 hover:text-zinc-900 hover:bg-white rounded-lg transition-colors cursor-pointer border border-transparent hover:border-gray-200 disabled:opacity-40"
                                       title="Fetch fresh real-time analytics from official platform APIs"
                                     >
-                                      <RefreshCw className={`w-3.5 h-3.5 ${isPostRefreshing ? 'animate-spin text-emerald-600' : ''}`} />
+                                      <RefreshCw className={`w-3.5 h-3.5 ${isPostRefreshing ? 'animate-spin text-zinc-900' : ''}`} />
                                     </button>
                                   </div>
                                 </div>
@@ -1316,7 +1316,7 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
                                   {/* Impressions / Reach */}
                                   <div className="bg-white border border-gray-200/80 rounded-xl p-2.5 shadow-2xs">
                                     <div className="flex items-center space-x-1 text-[11px] font-medium text-gray-500 mb-1">
-                                      <TrendingUp className="w-3 h-3 text-indigo-500" />
+                                      <TrendingUp className="w-3 h-3 text-zinc-700" />
                                       <span>Impressions</span>
                                     </div>
                                     <div className="text-sm font-bold text-gray-900">
@@ -1353,7 +1353,7 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
                                   {/* Shares */}
                                   <div className="bg-white border border-gray-200/80 rounded-xl p-2.5 shadow-2xs">
                                     <div className="flex items-center space-x-1 text-[11px] font-medium text-gray-500 mb-1">
-                                      <Share2 className="w-3 h-3 text-emerald-500" />
+                                      <Share2 className="w-3 h-3 text-zinc-700" />
                                       <span>Shares</span>
                                     </div>
                                     <div className="text-sm font-bold text-gray-900">
@@ -1366,7 +1366,7 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
                                   {/* Engagement Rate */}
                                   <div className="bg-white border border-gray-200/80 rounded-xl p-2.5 shadow-2xs">
                                     <div className="flex items-center space-x-1 text-[11px] font-medium text-gray-500 mb-1">
-                                      <Sparkles className="w-3 h-3 text-purple-500" />
+                                      <Sparkles className="w-3 h-3 text-zinc-700" />
                                       <span>Engagement</span>
                                     </div>
                                     <div className="text-sm font-bold text-gray-900">
@@ -1414,8 +1414,8 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
                                   </span>
                                 )}
                                 {post.publishedAt && (
-                                  <span className="flex items-center space-x-1 font-medium text-emerald-800">
-                                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                                  <span className="flex items-center space-x-1 font-medium text-zinc-800">
+                                    <CheckCircle2 className="w-3.5 h-3.5 text-zinc-900" />
                                     <span>Published: {formatDateTimeWithSeconds(post.publishedAt)}</span>
                                   </span>
                                 )}
@@ -1426,7 +1426,7 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
                                 {post.status === 'scheduled' && (
                                   <button
                                     onClick={() => onPublishNow(post)}
-                                    className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center space-x-1.5 shadow-2xs transition-colors cursor-pointer"
+                                    className="px-3.5 py-1.5 rounded-xl bg-zinc-900 hover:bg-black text-white text-xs font-bold flex items-center space-x-1.5 shadow-2xs transition-colors cursor-pointer"
                                   >
                                     <Send className="w-3 h-3" />
                                     <span>Publish Now</span>
@@ -1543,7 +1543,7 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
                   <span
                     className={`text-xs px-2.5 py-0.5 rounded-full font-bold ${
                       selectedPostForDetails.status === 'published'
-                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                        ? 'bg-zinc-100 text-zinc-800 border border-zinc-200'
                         : selectedPostForDetails.status === 'publishing' || selectedPostForDetails.status === 'partially_published'
                         ? 'bg-amber-50 text-amber-800 border border-amber-200'
                         : selectedPostForDetails.status === 'scheduled'
@@ -1640,8 +1640,8 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
                     <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block">
                       Actual Publishing Time
                     </span>
-                    <span className="font-semibold text-emerald-700 flex items-center space-x-1.5">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                    <span className="font-semibold text-zinc-800 flex items-center space-x-1.5">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-zinc-900 shrink-0" />
                       <span className="truncate">{formatDateTimeWithSeconds(selectedPostForDetails.publishedAt)}</span>
                     </span>
                   </div>
@@ -1662,7 +1662,7 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
                   <div className="space-y-3 bg-slate-50 border border-slate-200 rounded-xl p-4">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center space-x-2">
-                        <BarChart3 className="w-4 h-4 text-emerald-600" />
+                        <BarChart3 className="w-4 h-4 text-zinc-900" />
                         <span className="text-xs font-bold text-gray-900">
                           Official Platform Analytics &amp; Engagement
                         </span>
@@ -1671,7 +1671,7 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
                       <button
                         onClick={() => handleRefreshSinglePost(selectedPostForDetails)}
                         disabled={isPostRefreshing}
-                        className="text-xs font-semibold text-emerald-600 hover:text-emerald-700 flex items-center space-x-1 cursor-pointer disabled:opacity-40"
+                        className="text-xs font-semibold text-zinc-900 hover:text-zinc-800 flex items-center space-x-1 cursor-pointer disabled:opacity-40"
                       >
                         <RefreshCw className={`w-3 h-3 ${isPostRefreshing ? 'animate-spin' : ''}`} />
                         <span>{isPostRefreshing ? 'Fetching...' : 'Refresh Now'}</span>
@@ -1778,8 +1778,8 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
                           {/* Status & Link */}
                           <div className="flex items-center space-x-2">
                             {isSuccess && (
-                              <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200 flex items-center space-x-1">
-                                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                              <span className="text-xs font-bold text-zinc-800 bg-zinc-100 px-2.5 py-1 rounded-lg border border-zinc-200 flex items-center space-x-1">
+                                <CheckCircle2 className="w-3.5 h-3.5 text-zinc-900" />
                                 <span>Published Successfully</span>
                               </span>
                             )}
@@ -1802,7 +1802,7 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
                                 href={getPlatformDestinationUrl(acc, res)}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="p-1.5 hover:bg-gray-100 rounded-lg text-gray-500 hover:text-emerald-700 transition-colors"
+                                className="p-1.5 hover:bg-gray-100 rounded-lg text-gray-500 hover:text-zinc-800 transition-colors"
                                 title={`Open on ${acc.platform}`}
                               >
                                 <ExternalLink className="w-4 h-4" />

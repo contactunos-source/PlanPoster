@@ -70,7 +70,7 @@ export const DeleteChannelModal: React.FC<DeleteChannelModalProps> = ({
       if (OAUTH_REFRESH_PLATFORMS.has(account.platform)) {
         window.location.href = `/api/auth/${account.platform}?workspace_id=${encodeURIComponent(
           workspaceId || ''
-        )}&user_id=${encodeURIComponent(resolvedUserId)}`;
+        )}&user_id=${encodeURIComponent(resolvedUserId)}&reconnect=true`;
         return;
       }
 
@@ -215,7 +215,7 @@ export const DeleteChannelModal: React.FC<DeleteChannelModalProps> = ({
                 type="button"
                 onClick={handleRefreshConnection}
                 disabled={isBusy}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-gray-100 hover:bg-emerald-50 border border-gray-200 hover:border-emerald-300 text-xs font-bold text-gray-900 hover:text-emerald-700 transition-colors cursor-pointer disabled:opacity-50 align-middle"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-gray-100 hover:bg-zinc-100 border border-gray-200 hover:border-zinc-300 text-xs font-bold text-gray-900 hover:text-zinc-800 transition-colors cursor-pointer disabled:opacity-50 align-middle"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
                 <span>{isRefreshing ? 'Connecting...' : 'Refresh Connection'}</span>

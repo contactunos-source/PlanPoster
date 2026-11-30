@@ -39,10 +39,10 @@ export const PlanPosterIcon: React.FC<PlanPosterIconProps> = ({
     );
   }
 
-  const src =
-    theme === 'dark'
-      ? '/images/plan-poster-bird-white.png'
-      : '/images/plan-poster-bird-black.png';
+  const isDarkTheme = theme === 'dark';
+  const src = isDarkTheme
+    ? '/images/plan-poster-bird-white.png'
+    : '/images/plan-poster-bird-black.png';
 
   return (
     <img
@@ -50,7 +50,9 @@ export const PlanPosterIcon: React.FC<PlanPosterIconProps> = ({
       alt="Plan Poster"
       draggable={false}
       style={{ width: numericSize, height: numericSize }}
-      className={`object-contain select-none shrink-0 transition-transform ${className}`}
+      className={`object-contain select-none shrink-0 transition-transform ${
+        isDarkTheme ? '' : 'dark:invert'
+      } ${className}`}
     />
   );
 };
@@ -115,14 +117,14 @@ export const PlanPosterLogo: React.FC<PlanPosterLogoProps> = ({
         <div className="flex items-center space-x-1.5">
           <span
             className={`font-bold tracking-tight ${textSizes[size]} ${
-              theme === 'dark' ? 'text-white' : 'text-gray-900'
-            } ${isInteractive ? 'group-hover:text-black transition-colors' : ''}`}
+              theme === 'dark' ? 'text-white' : 'text-gray-900 dark:text-white'
+            } ${isInteractive ? 'group-hover:text-black dark:group-hover:text-zinc-200 transition-colors' : ''}`}
           >
-            Plan <span className="text-emerald-600">Poster</span>
+            Plan <span className="text-zinc-500 dark:text-zinc-400">Poster</span>
           </span>
 
           {badge && (
-            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80 leading-none">
+            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-zinc-100 text-zinc-700 border border-zinc-200/80 dark:bg-zinc-800 dark:text-zinc-300 dark:border-zinc-700 leading-none">
               {badge}
             </span>
           )}

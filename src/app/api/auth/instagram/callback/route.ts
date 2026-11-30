@@ -456,18 +456,16 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    // Persist discovered Instagram accounts directly to Supabase database
+    // Persist discovered Instagram accounts directly to Supabase database with channel limit enforcement
+    let savedCount = 0;
+    let lastLimitBlock: { limit?: number; current?: number; planId?: string } | null = null;
+    const savedChannels: DetectedChannel[] = [];
+
     for (const ch of detectedChannels) {
       const cleanUsername = (ch.name || 'instagram_account').replace(/^@/, '').toLowerCase().replace(/\s+/g, '');
       const accountId = `ig_${ch.id}`;
       const permAvatar = ch.avatarUrl;
 
-      // Non-blocking mirror to permanent storage in background; save raw avatar immediately for instant redirect
-      if (permAvatar && !permAvatar.includes('supabase.co/storage')) {
-        mirrorAvatarToPermanentStorage(accountId, permAvatar).catch((err) => {
-          console.warn('[InstagramOAuth] Background avatar mirror notice:', err);
-        });
-      }
       const igAcc: SocialAccount = {
         id: accountId,
         userId: userId || undefined,
@@ -486,10 +484,35 @@ export async function GET(req: NextRequest) {
         tokenExpiresAt: ch.tokenExpiresAt || new Date(Date.now() + 60 * 24 * 60 * 60 * 1000).toISOString(),
       };
 
-      await DatabaseService.saveAccount(igAcc, userId, workspaceId);
+      const saveRes = await DatabaseService.saveAccount(igAcc, userId, workspaceId);
+      if (saveRes.success) {
+        savedCount++;
+        savedChannels.push(ch);
+        if (permAvatar && !permAvatar.includes('supabase.co/storage')) {
+          mirrorAvatarToPermanentStorage(accountId, permAvatar).catch((err) => {
+            console.warn('[InstagramOAuth] Background avatar mirror notice:', err);
+          });
+        }
+      } else if (saveRes.limitReached) {
+        lastLimitBlock = {
+          limit: saveRes.limit,
+          current: saveRes.current,
+          planId: saveRes.planId,
+        };
+      }
     }
 
-    const firstChannel = detectedChannels[0];
+    if (savedCount === 0 && lastLimitBlock) {
+      return makeRedirect({
+        limit_reached: 'true',
+        platform: 'instagram',
+        limit: String(lastLimitBlock.limit || 3),
+        current: String(lastLimitBlock.current || 3),
+        plan_id: lastLimitBlock.planId || 'free',
+      });
+    }
+
+    const firstChannel = savedChannels[0] || detectedChannels[0];
 
     // Redirect to Connections tab with genuinely discovered Instagram profiles
     return makeRedirect({
@@ -497,7 +520,7 @@ export async function GET(req: NextRequest) {
       platform: 'instagram',
       connected_account_name: firstChannel ? firstChannel.name : 'Instagram Account',
       connected_account_avatar: firstChannel ? firstChannel.avatarUrl : '',
-      discovered_pages: JSON.stringify(detectedChannels),
+      discovered_pages: JSON.stringify(savedChannels.length > 0 ? savedChannels : detectedChannels),
     });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : 'Failed to complete Instagram OAuth flow';

@@ -247,7 +247,7 @@ export const PostPreview: React.FC<PostPreviewProps> = ({
                 <span className="text-xs font-bold text-white">@{username}{collaborator ? ` & @${collaborator.replace(/^@/, '')}` : ''}</span>
                 {isAiGenerated && (
                   <span className="inline-flex items-center gap-0.5 text-[9px] font-semibold text-white bg-black/50 border border-white/20 px-1.5 py-0.5 rounded-full backdrop-blur-xs">
-                    <Sparkles className="w-2.5 h-2.5 text-purple-300" />AI
+                    <Sparkles className="w-2.5 h-2.5 text-zinc-300" />AI
                   </span>
                 )}
                 <button type="button" className="text-[10px] font-bold bg-white/20 hover:bg-white/30 px-2 py-0.5 rounded-full backdrop-blur-xs">
@@ -278,8 +278,8 @@ export const PostPreview: React.FC<PostPreviewProps> = ({
                   <div className="flex items-center space-x-1.5">
                     <div className="text-xs font-bold text-gray-900 leading-tight">{collaborator ? `${username} and @${collaborator.replace(/^@/, '')}` : username}</div>
                     {isAiGenerated && (
-                      <span className="inline-flex items-center gap-0.5 text-[9px] font-semibold text-purple-700 bg-purple-50 border border-purple-100 px-1.5 py-0.5 rounded-full">
-                        <Sparkles className="w-2.5 h-2.5 text-purple-600" />AI
+                      <span className="inline-flex items-center gap-0.5 text-[9px] font-semibold text-zinc-800 bg-zinc-100 border border-zinc-200 px-1.5 py-0.5 rounded-full">
+                        <Sparkles className="w-2.5 h-2.5 text-zinc-900" />AI
                       </span>
                     )}
                   </div>
@@ -481,8 +481,8 @@ export const PostPreview: React.FC<PostPreviewProps> = ({
                   <div className="flex items-center space-x-1.5">
                     <div className="text-xs font-bold text-gray-900 leading-tight">{displayName}</div>
                     {isAiGenerated && (
-                      <span className="inline-flex items-center gap-0.5 text-[9px] font-semibold text-purple-700 bg-purple-50 border border-purple-100 px-1.5 py-0.5 rounded-full">
-                        <Sparkles className="w-2.5 h-2.5 text-purple-600" />AI info
+                      <span className="inline-flex items-center gap-0.5 text-[9px] font-semibold text-zinc-800 bg-zinc-100 border border-zinc-200 px-1.5 py-0.5 rounded-full">
+                        <Sparkles className="w-2.5 h-2.5 text-zinc-900" />AI info
                       </span>
                     )}
                   </div>

@@ -77,7 +77,7 @@ export const SystemHealthView: React.FC<SystemHealthViewProps> = ({
             <span
               className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
                 overallStatus === 'healthy'
-                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                  ? 'bg-zinc-100 text-zinc-800 border border-zinc-200'
                   : overallStatus === 'warning'
                   ? 'bg-amber-50 text-amber-700 border border-amber-200'
                   : 'bg-rose-50 text-rose-700 border border-rose-200'
@@ -107,12 +107,12 @@ export const SystemHealthView: React.FC<SystemHealthViewProps> = ({
         <div className="bg-white p-5 rounded-2xl border border-gray-200/90 shadow-xs space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-2">
-              <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <div className="w-8 h-8 rounded-xl bg-zinc-100 text-zinc-900 flex items-center justify-center">
                 <Database className="w-4 h-4" />
               </div>
               <span className="text-xs font-bold text-gray-900">Supabase PostgreSQL</span>
             </div>
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+            <span className="w-2 h-2 rounded-full bg-zinc-900 animate-pulse" />
           </div>
 
           <div>
@@ -145,7 +145,7 @@ export const SystemHealthView: React.FC<SystemHealthViewProps> = ({
           </div>
 
           <div className="pt-2 border-t border-gray-100 text-xs text-gray-600">
-            Idempotency Mutex: <strong className="text-emerald-700">Active (45s window)</strong>
+            Idempotency Mutex: <strong className="text-zinc-800">Active (45s window)</strong>
           </div>
         </div>
 
@@ -153,12 +153,12 @@ export const SystemHealthView: React.FC<SystemHealthViewProps> = ({
         <div className="bg-white p-5 rounded-2xl border border-gray-200/90 shadow-xs space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-2">
-              <div className="w-8 h-8 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
+              <div className="w-8 h-8 rounded-xl bg-zinc-100 text-zinc-900 flex items-center justify-center">
                 <Zap className="w-4 h-4" />
               </div>
               <span className="text-xs font-bold text-gray-900">Social OAuth APIs</span>
             </div>
-            <span className="w-2 h-2 rounded-full bg-purple-500 animate-pulse" />
+            <span className="w-2 h-2 rounded-full bg-zinc-800 animate-pulse" />
           </div>
 
           <div>
@@ -192,7 +192,7 @@ export const SystemHealthView: React.FC<SystemHealthViewProps> = ({
                 <span
                   className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full uppercase ${
                     item.status === 'operational'
-                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                      ? 'bg-zinc-100 text-zinc-800 border border-zinc-200'
                       : 'bg-amber-50 text-amber-700 border border-amber-200'
                   }`}
                 >
@@ -221,7 +221,7 @@ export const SystemHealthView: React.FC<SystemHealthViewProps> = ({
             <div key={tableName} className="p-3 rounded-xl border border-gray-200/80 bg-gray-50/50 space-y-1">
               <span className="text-[10px] font-mono text-gray-400 truncate block">{tableName}</span>
               <div className="text-base font-black text-gray-900">{data.count.toLocaleString()}</div>
-              <span className="text-[9px] font-semibold text-emerald-600 uppercase block">✓ Active</span>
+              <span className="text-[9px] font-semibold text-zinc-900 uppercase block">✓ Active</span>
             </div>
           ))}
         </div>
@@ -236,7 +236,7 @@ export const SystemHealthView: React.FC<SystemHealthViewProps> = ({
               <div className="flex items-center space-x-2">
                 <span
                   className={`px-1.5 py-0.2 rounded text-[9px] font-bold uppercase ${
-                    d.level === 'warning' ? 'bg-amber-500 text-black' : 'bg-emerald-500 text-black'
+                    d.level === 'warning' ? 'bg-amber-500 text-black' : 'bg-zinc-900 text-black'
                   }`}
                 >
                   {d.level}

@@ -10,7 +10,7 @@ export async function GET(req: NextRequest) {
     const workspaceId = searchParams.get('workspaceId') || '';
 
     const subscription = await SubscriptionService.getUserSubscription(userId, email);
-    const accounts = await DatabaseService.getAccounts(workspaceId, userId);
+    const accounts = await DatabaseService.getAccounts(userId, workspaceId);
     const posts = await DatabaseService.getPosts(userId, workspaceId);
     const transactions = await SubscriptionService.getUserTransactions(userId, email);
 
@@ -80,11 +80,12 @@ export async function GET(req: NextRequest) {
         },
       },
     });
-  } catch (err: any) {
-    if (err?.digest?.startsWith('NEXT_')) throw err;
+  } catch (err: unknown) {
+    const digestErr = err as { digest?: string; message?: string };
+    if (digestErr?.digest?.startsWith('NEXT_')) throw err;
     console.error('[BillingSubscriptionAPI] Error:', err);
     return NextResponse.json(
-      { success: false, error: err?.message || 'Failed to fetch subscription' },
+      { success: false, error: digestErr?.message || 'Failed to fetch subscription' },
       { status: 500 }
     );
   }

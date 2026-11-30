@@ -33,12 +33,21 @@ import { PLATFORM_CONFIGS } from '@/lib/constants';
 import { DeleteChannelModal } from './DeleteChannelModal';
 import { UpgradePlanModal } from '@/components/UpgradePlanModal';
 import { SubscriptionService } from '@/lib/subscription';
+import { OFFICIAL_PLANS, PlanId } from '@/lib/pricing-config';
 
 interface ConnectedAccountsProps {
   accounts: SocialAccount[];
   posts?: any[];
   currentWorkspaceId?: string;
-  onAddAccount: (account: SocialAccount) => Promise<{ success: boolean; isDuplicate?: boolean; message?: string } | void> | void;
+  onAddAccount: (account: SocialAccount) => Promise<{
+    success: boolean;
+    isDuplicate?: boolean;
+    limitReached?: boolean;
+    limit?: number;
+    current?: number;
+    planId?: string;
+    message?: string;
+  } | void> | void;
   onRemoveAccount: (id: string) => void;
   onRefreshAccount: (id: string) => void;
   onNavigateToTab?: (tab: any) => void;
@@ -126,7 +135,11 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
   };
 
   // Subscription and Limit Enforcement State
-  const [subscriptionData, setSubscriptionData] = useState<{ planId: string; channelsCount: number } | null>(null);
+  const [subscriptionData, setSubscriptionData] = useState<{
+    planId: string;
+    channelsCount: number;
+    channelsLimit?: number;
+  } | null>(null);
   const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState(false);
   const [channelLimitModal, setChannelLimitModal] = useState<{
     isOpen: boolean;
@@ -137,14 +150,31 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
 
   const [, setUsageTick] = useState(0);
 
+  const validConnectedAccounts = accounts.filter(
+    (a) => a.id !== 'li_org_planposter' && a.pageId !== 'urn:li:organization:planposter' && a.platform !== 'pinterest'
+  );
+
+  const resolveChannelLimit = (): { planId: PlanId; limit: number } => {
+    const normalizedPlan = SubscriptionService.normalizePlanId(subscriptionData?.planId);
+    const planConfig = OFFICIAL_PLANS[normalizedPlan] || OFFICIAL_PLANS.free;
+    const limit =
+      normalizedPlan === 'free'
+        ? OFFICIAL_PLANS.free.channelsLimit
+        : subscriptionData?.channelsLimit || subscriptionData?.channelsCount || planConfig.channelsLimit;
+    return { planId: normalizedPlan, limit };
+  };
+
   const fetchSubscription = () => {
     const uId = authUser?.id || '';
     const uEmail = authUser?.email || '';
-    fetch(`/api/billing/subscription?userId=${encodeURIComponent(uId)}&email=${encodeURIComponent(uEmail)}`)
+    fetch(`/api/billing/subscription?userId=${encodeURIComponent(uId)}&email=${encodeURIComponent(uEmail)}&workspaceId=${encodeURIComponent(currentWorkspaceId || '')}`)
       .then((r) => r.json())
       .then((d) => {
         if (d.success && d.subscription) {
-          setSubscriptionData(d.subscription);
+          setSubscriptionData({
+            ...d.subscription,
+            channelsLimit: d.usage?.channels?.limit || d.planConfig?.channelsLimit || d.subscription.channelsLimit,
+          });
           if (Array.isArray(d.usage?.monthlyPosts?.burnedPostIds)) {
             const { monthKey } = SubscriptionService.getMonthWindow(new Date());
             for (const pid of d.usage.monthlyPosts.burnedPostIds) {
@@ -313,6 +343,10 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
     const isYtSuccess = urlParams.get('youtube_connect_success') === 'true';
     const isLiSelect = urlParams.get('li_select_accounts') === 'true';
     const isAlreadyConnected = urlParams.get('already_connected') === 'true';
+    const isLimitReached = urlParams.get('limit_reached') === 'true';
+    const limitParam = parseInt(urlParams.get('limit') || '', 10);
+    const currentParam = parseInt(urlParams.get('current') || '', 10);
+    const planIdParam = urlParams.get('plan_id') || '';
     const rawConnectedName = safeDecode(urlParams.get('connected_account_name'));
     const rawConnectedAvatar = safeDecode(urlParams.get('connected_account_avatar'));
     const noIgFound = urlParams.get('no_instagram_found') === 'true';
@@ -339,6 +373,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
         isYtSuccess ||
         isLiSelect ||
         isAlreadyConnected ||
+        isLimitReached ||
         noIgFound ||
         authError ||
         authNotice
@@ -370,7 +405,16 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
     const connectedAvatar = rawConnectedAvatar || matchedAccount?.avatarUrl || '';
 
     const applyOAuthFeedback = () => {
-      if (isLiSelect && discoveredJson) {
+      if (isLimitReached) {
+        const { planId: fallbackPlan, limit: fallbackLimit } = resolveChannelLimit();
+        setChannelLimitModal({
+          isOpen: true,
+          limit: Number.isFinite(limitParam) && limitParam > 0 ? limitParam : fallbackLimit,
+          current: Number.isFinite(currentParam) && currentParam >= 0 ? currentParam : validConnectedAccounts.length,
+          planId: planIdParam || fallbackPlan,
+        });
+        setConnectingPlatform(null);
+      } else if (isLiSelect && discoveredJson) {
         try {
           const parsed = JSON.parse(discoveredJson);
           if (Array.isArray(parsed) && parsed.length > 0) {
@@ -478,16 +522,14 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
   };
 
   const handleStartConnect = (platform: SocialPlatform) => {
-    // Enforce channel limits based on plan (Free: 3 channels, Pro: purchased channelsCount)
-    const planId = (subscriptionData?.planId || 'free').toLowerCase();
-    const maxChannels = (subscriptionData as any)?.channelsLimit || subscriptionData?.channelsCount || (planId === 'agency' ? 50 : planId === 'growth' ? 15 : planId === 'pro' ? 10 : planId === 'starter' ? 5 : 3);
-    const isExistingAccount = accounts.some((a) => a.platform === platform);
-    if (!isExistingAccount && accounts.length >= maxChannels) {
+    // Strictly enforce total connected channel limit across ALL platforms (Facebook, Instagram, LinkedIn, Threads)
+    const { planId, limit } = resolveChannelLimit();
+    if (validConnectedAccounts.length >= limit) {
       setChannelLimitModal({
         isOpen: true,
-        limit: maxChannels,
-        current: accounts.length,
-        planId: subscriptionData?.planId || 'free',
+        limit,
+        current: validConnectedAccounts.length,
+        planId,
       });
       return;
     }
@@ -625,6 +667,17 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
       }
 
       const result = await onAddAccount(newAcc);
+      if (result && result.limitReached) {
+        const { planId: fallbackPlan, limit: fallbackLimit } = resolveChannelLimit();
+        setConnectingPlatform(null);
+        setChannelLimitModal({
+          isOpen: true,
+          limit: result.limit || fallbackLimit,
+          current: result.current ?? validConnectedAccounts.length,
+          planId: result.planId || fallbackPlan,
+        });
+        return;
+      }
       if (result && result.isDuplicate) {
         setResultModal({
           isOpen: true,
@@ -688,7 +741,21 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
           pageId: isOrg ? `urn:li:organization:${target.id.replace('li_org_', '')}` : `urn:li:person:${target.id.replace('li_', '')}`,
         };
 
-        await onAddAccount(newAcc);
+        const addRes = await onAddAccount(newAcc);
+        if (addRes && addRes.limitReached) {
+          const { planId: fallbackPlan, limit: fallbackLimit } = resolveChannelLimit();
+          setConnectingPlatform(null);
+          setLiStep('auth');
+          setDiscoveredPages([]);
+          setSelectedPageIds([]);
+          setChannelLimitModal({
+            isOpen: true,
+            limit: addRes.limit || fallbackLimit,
+            current: addRes.current ?? validConnectedAccounts.length,
+            planId: addRes.planId || fallbackPlan,
+          });
+          return;
+        }
       }
 
       setConnectingPlatform(null);
@@ -748,9 +815,22 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
         duplicateCount++;
       } else {
         const res = await onAddAccount(newAcc);
+        if (res && res.limitReached) {
+          const { planId: fallbackPlan, limit: fallbackLimit } = resolveChannelLimit();
+          setConnectingPlatform(null);
+          setDiscoveredPages([]);
+          setSelectedPageIds([]);
+          setChannelLimitModal({
+            isOpen: true,
+            limit: res.limit || fallbackLimit,
+            current: res.current ?? validConnectedAccounts.length,
+            planId: res.planId || fallbackPlan,
+          });
+          return;
+        }
         if (res && res.isDuplicate) {
           duplicateCount++;
-        } else {
+        } else if (!res || res.success) {
           addedCount++;
         }
       }
@@ -802,7 +882,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
       platform: connectingPlatform,
       username: clean,
       displayName: clean,
-      avatarUrl: `https://ui-avatars.com/api/?name=${encodeURIComponent(clean)}&background=059669&color=fff&size=256&bold=true`,
+      avatarUrl: `https://ui-avatars.com/api/?name=${encodeURIComponent(clean)}&background=18181b&color=fff&size=256&bold=true`,
       status: 'connected',
       accessToken: genericToken.trim() || undefined,
       followersCount: 0,
@@ -821,6 +901,17 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
     }
 
     const res = await onAddAccount(newAcc);
+    if (res && res.limitReached) {
+      const { planId: fallbackPlan, limit: fallbackLimit } = resolveChannelLimit();
+      setConnectingPlatform(null);
+      setChannelLimitModal({
+        isOpen: true,
+        limit: res.limit || fallbackLimit,
+        current: res.current ?? validConnectedAccounts.length,
+        planId: res.planId || fallbackPlan,
+      });
+      return;
+    }
     if (res && res.isDuplicate) {
       setResultModal({
         isOpen: true,
@@ -876,11 +967,11 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
       {/* Toast Success Popup */}
       {toastMessage && (
         <div className="fixed top-4 right-4 left-4 sm:left-auto sm:right-8 sm:top-8 bg-gray-900 text-white px-5 py-3 rounded-2xl shadow-2xl flex items-center space-x-3 text-xs z-50 animate-in fade-in slide-in-from-top-4 border border-gray-800">
-          <div className="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold shrink-0">
+          <div className="w-6 h-6 rounded-full bg-zinc-500/20 text-zinc-300 flex items-center justify-center font-bold shrink-0">
             ✓
           </div>
           <div className="min-w-0">
-            <div className="font-bold text-emerald-400">Successful!</div>
+            <div className="font-bold text-zinc-300">Successful!</div>
             <div className="text-gray-200 mt-0.5 break-words">{toastMessage}</div>
           </div>
         </div>
@@ -972,7 +1063,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
                   </h2>
                 ) : resultModal.status === 'success' ? (
                   <>
-                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold mb-3">
+                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-zinc-100 border border-zinc-200 text-zinc-800 text-xs font-bold mb-3">
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       <span>{platformTitle} Verified</span>
                     </div>
@@ -1063,7 +1154,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
                   <button
                     type="button"
                     onClick={() => setResultModal(null)}
-                    className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-xs sm:text-sm transition-colors cursor-pointer shadow-xs"
+                    className="px-6 py-2.5 rounded-xl bg-zinc-900 hover:bg-black active:bg-zinc-800 text-white font-bold text-xs sm:text-sm transition-colors cursor-pointer shadow-xs"
                   >
                     Continue
                   </button>
@@ -1083,7 +1174,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
                         setResultModal(null);
                         handleStartConnect(plat);
                       }}
-                      className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-xs sm:text-sm transition-colors cursor-pointer shadow-xs"
+                      className="px-6 py-2.5 rounded-xl bg-zinc-900 hover:bg-black active:bg-zinc-800 text-white font-bold text-xs sm:text-sm transition-colors cursor-pointer shadow-xs"
                     >
                       Try Again
                     </button>
@@ -1102,9 +1193,9 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
             <div className="flex items-center gap-3">
               <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">Connected Accounts</h1>
               <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold ${
-                subscriptionData?.planId === 'pro'
-                  ? 'bg-purple-50 text-purple-700 border border-purple-200'
-                  : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                subscriptionData?.planId && subscriptionData.planId !== 'free'
+                  ? 'bg-zinc-900 text-white border border-zinc-900'
+                  : 'bg-zinc-100 text-zinc-800 border border-zinc-200'
               }`}>
                 {subscriptionData?.planId && subscriptionData.planId !== 'free' ? `★ ${subscriptionData.planId.toUpperCase()} Plan` : 'Free Plan (30 Shared Posts / Mo)'}
               </span>
@@ -1115,14 +1206,14 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
-            {subscriptionData?.planId !== 'pro' && (
+            {subscriptionData?.planId !== 'agency' && (
               <button
                 type="button"
                 onClick={() => setIsUpgradeModalOpen(true)}
-                className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-xs font-bold flex items-center space-x-1.5 transition-all shadow-xs cursor-pointer group"
+                className="px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-black active:bg-zinc-800 text-white text-xs font-bold flex items-center space-x-1.5 transition-all shadow-xs cursor-pointer group"
               >
                 <Zap className="w-3.5 h-3.5 fill-white group-hover:scale-110 transition-transform" />
-                <span>Upgrade to Pro</span>
+                <span>Upgrade Plan</span>
               </button>
             )}
 
@@ -1133,7 +1224,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
               className="px-4 py-2.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 active:bg-gray-100 text-xs font-semibold text-gray-700 flex items-center space-x-2 transition-all cursor-pointer shadow-2xs disabled:opacity-50"
               title="Re-synchronize connected accounts and channel profiles directly from database"
             >
-              <RefreshCw className={`w-3.5 h-3.5 text-emerald-600 ${isRefreshingAll ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 text-zinc-900 ${isRefreshingAll ? 'animate-spin' : ''}`} />
               <span>{isRefreshingAll ? 'Refreshing...' : 'Refresh Status'}</span>
             </button>
           </div>
@@ -1141,12 +1232,12 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
 
         {/* Quotas & Capacity Ribbon */}
         {(() => {
-          const isFreePlan = subscriptionData?.planId === 'free' || !subscriptionData?.planId;
-          const maxChannels = isFreePlan ? 3 : (subscriptionData?.channelsCount || 5);
-          const monthlyUsage = SubscriptionService.calculateMonthlyUsage(posts, accounts, isFreePlan ? 'free' : 'pro', {
+          const { planId: activePlanId, limit: maxChannels } = resolveChannelLimit();
+          const isFreePlan = activePlanId === 'free';
+          const monthlyUsage = SubscriptionService.calculateMonthlyUsage(posts, validConnectedAccounts, isFreePlan ? 'free' : 'pro', {
             userId: authUser?.id,
           });
-          const channelUsagePercent = Math.min(100, Math.round((accounts.length / maxChannels) * 100));
+          const channelUsagePercent = Math.min(100, Math.round((validConnectedAccounts.length / maxChannels) * 100));
           const postsUsagePercent = isFreePlan ? Math.min(100, Math.round((monthlyUsage.totalPostsUsed / 30) * 100)) : 0;
 
           return (
@@ -1156,18 +1247,18 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400">Connected Channels</span>
                   <span className="text-xs font-bold text-gray-900 bg-gray-100 px-2 py-0.5 rounded-full">
-                    {accounts.length} / {maxChannels} slots
+                    {validConnectedAccounts.length} / {maxChannels} slots
                   </span>
                 </div>
                 <div className="mt-3">
                   <div className="flex items-baseline justify-between mb-1.5">
-                    <span className="text-lg font-extrabold text-gray-900">{accounts.length} <span className="text-xs font-medium text-gray-500">active</span></span>
-                    <span className="text-[11px] text-gray-500 font-medium">{maxChannels - accounts.length} slots free</span>
+                    <span className="text-lg font-extrabold text-gray-900">{validConnectedAccounts.length} <span className="text-xs font-medium text-gray-500">active</span></span>
+                    <span className="text-[11px] text-gray-500 font-medium">{Math.max(0, maxChannels - validConnectedAccounts.length)} slots free</span>
                   </div>
                   <div className="w-full bg-gray-100 rounded-full h-1.5 overflow-hidden">
                     <div
                       className={`h-1.5 rounded-full transition-all duration-500 ${
-                        channelUsagePercent >= 100 ? 'bg-amber-500' : 'bg-emerald-500'
+                        channelUsagePercent >= 100 ? 'bg-amber-500' : 'bg-zinc-900'
                       }`}
                       style={{ width: `${channelUsagePercent}%` }}
                     />
@@ -1180,7 +1271,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400">Total Monthly Post Allowance</span>
                   <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                    isFreePlan ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/60' : 'bg-purple-50 text-purple-700'
+                    isFreePlan ? 'bg-zinc-100 text-zinc-800 border border-zinc-200' : 'bg-zinc-900 text-white'
                   }`}>
                     {isFreePlan ? 'Shared Across All Platforms' : 'Unlimited Posts'}
                   </span>
@@ -1193,7 +1284,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
                   <div className="w-full bg-gray-100 rounded-full h-1.5 overflow-hidden">
                     <div
                       className={`h-1.5 rounded-full transition-all duration-500 ${
-                        postsUsagePercent >= 90 ? 'bg-rose-500' : postsUsagePercent >= 60 ? 'bg-amber-500' : 'bg-emerald-500'
+                        postsUsagePercent >= 90 ? 'bg-rose-500' : postsUsagePercent >= 60 ? 'bg-amber-500' : 'bg-zinc-900'
                       }`}
                       style={{ width: isFreePlan ? `${postsUsagePercent}%` : '100%' }}
                     />
@@ -1212,7 +1303,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center space-x-2">
             <h2 className="text-base font-bold text-gray-900 tracking-tight">Active Connected Channels</h2>
-            <span className="text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-full">
+            <span className="text-xs font-bold text-zinc-800 bg-zinc-100 border border-zinc-200 px-2 py-0.5 rounded-full">
               {accounts.length}
             </span>
           </div>
@@ -1232,15 +1323,15 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
             return (
               /* Empty State */
               <div className="bg-white border border-gray-200/80 rounded-2xl p-8 sm:p-12 text-center shadow-2xs">
-                <div className="w-16 h-16 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto mb-4 border border-emerald-100 shadow-2xs">
+                <div className="w-16 h-16 bg-zinc-100 text-zinc-900 rounded-2xl flex items-center justify-center mx-auto mb-4 border border-zinc-200 shadow-2xs">
                   <Sparkles className="w-8 h-8" />
                 </div>
                 <h3 className="text-base font-bold text-gray-900 mb-1">No channels connected yet</h3>
                 <p className="text-xs sm:text-sm text-gray-500 max-w-md mx-auto mb-6">
                   Connect your Facebook Page, Instagram account, or LinkedIn profile/company page below to start scheduling and publishing high-performing content.
                 </p>
-                <div className="inline-flex items-center gap-2 text-xs font-semibold text-emerald-700 bg-emerald-50 px-3.5 py-1.5 rounded-xl border border-emerald-200">
-                  <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                <div className="inline-flex items-center gap-2 text-xs font-semibold text-zinc-800 bg-zinc-100 px-3.5 py-1.5 rounded-xl border border-zinc-200">
+                  <ShieldCheck className="w-4 h-4 text-zinc-900" />
                   <span>Free Plan includes up to 3 connected channels (30 shared posts/mo)</span>
                 </div>
               </div>
@@ -1315,7 +1406,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
                             {/* Name & Username/Handle */}
                             <div className="min-w-0 flex-1">
                               <h4
-                                className="text-sm font-bold text-gray-950 truncate tracking-tight group-hover:text-emerald-700 transition-colors"
+                                className="text-sm font-bold text-gray-950 truncate tracking-tight group-hover:text-zinc-800 transition-colors"
                                 title={account.displayName}
                               >
                                 {account.displayName}
@@ -1353,8 +1444,8 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
                                 Re-auth
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/80">
-                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-zinc-100 text-zinc-800 border border-zinc-200">
+                                <span className="w-1.5 h-1.5 rounded-full bg-zinc-900 animate-pulse"></span>
                                 Active
                               </span>
                             )}
@@ -1438,14 +1529,14 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
                       </div>
                       <div>
                         <h4 className="text-sm font-bold text-gray-950">{config.name}</h4>
-                        <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-100">
+                        <span className="text-[10px] font-semibold text-zinc-800 bg-zinc-100 px-1.5 py-0.5 rounded border border-zinc-200">
                           Direct API
                         </span>
                       </div>
                     </div>
 
                     {isConnected && (
-                      <span className="text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                      <span className="text-[11px] font-bold text-zinc-800 bg-zinc-100 border border-zinc-200 px-2 py-0.5 rounded-full">
                         {platformAccounts.length} Connected
                       </span>
                     )}
@@ -1576,7 +1667,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
                   <img
                     src="/images/plan-poster-bird-black.png"
                     alt="Plan Poster"
-                    className="w-5.5 h-5.5 object-contain select-none"
+                    className="w-5.5 h-5.5 object-contain select-none dark:invert"
                     draggable={false}
                   />
                 </div>
@@ -1630,7 +1721,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
                 <div className="bg-gray-50/90 border border-gray-200/90 rounded-2xl p-5 sm:p-6 space-y-5 text-left">
                   {/* Point 1: Open Instagram */}
                   <div className="flex items-start space-x-3.5">
-                    <div className="w-6 h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-bold shrink-0 mt-0.5 shadow-2xs">
+                    <div className="w-6 h-6 rounded-full bg-zinc-900 text-white flex items-center justify-center text-xs font-bold shrink-0 mt-0.5 shadow-2xs">
                       1
                     </div>
                     <div className="space-y-2.5 flex-1">
@@ -1642,7 +1733,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
                           href="https://www.instagram.com"
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-semibold text-xs transition-colors shadow-2xs cursor-pointer"
+                          className="inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl bg-zinc-900 hover:bg-black active:bg-zinc-800 text-white font-semibold text-xs transition-colors shadow-2xs cursor-pointer"
                         >
                           <ExternalLink className="w-3.5 h-3.5" />
                           <span>Open Instagram</span>
@@ -1653,7 +1744,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
 
                   {/* Point 2: Professional Account Requirement */}
                   <div className="flex items-start space-x-3.5">
-                    <div className="w-6 h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-bold shrink-0 mt-0.5 shadow-2xs">
+                    <div className="w-6 h-6 rounded-full bg-zinc-900 text-white flex items-center justify-center text-xs font-bold shrink-0 mt-0.5 shadow-2xs">
                       2
                     </div>
                     <div className="space-y-1 flex-1">
@@ -1668,7 +1759,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
 
                   {/* Point 3: Return & Continue */}
                   <div className="flex items-start space-x-3.5">
-                    <div className="w-6 h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-bold shrink-0 mt-0.5 shadow-2xs">
+                    <div className="w-6 h-6 rounded-full bg-zinc-900 text-white flex items-center justify-center text-xs font-bold shrink-0 mt-0.5 shadow-2xs">
                       3
                     </div>
                     <p className="text-xs sm:text-sm text-gray-800 font-medium leading-relaxed mt-0.5 flex-1">
@@ -1697,7 +1788,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
                         `/api/auth/instagram?workspace_id=${encodeURIComponent(currentWorkspaceId || "")}&user_id=${encodeURIComponent(authUser?.id || "")}`
                       );
                     }}
-                    className="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 disabled:opacity-75 disabled:cursor-not-allowed text-white transition-all shadow-sm flex items-center space-x-1.5 cursor-pointer"
+                    className="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-zinc-900 hover:bg-black active:bg-zinc-800 disabled:opacity-75 disabled:cursor-not-allowed text-white transition-all shadow-sm flex items-center space-x-1.5 cursor-pointer"
                   >
                     {redirectingPlatform === 'instagram' ? (
                       <>
@@ -1717,7 +1808,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
                 {showHelp && (
                   <div className="mt-3 p-4 rounded-xl bg-gray-50 border border-gray-200 text-xs text-gray-700 space-y-2 animate-in fade-in duration-150">
                     <div className="font-bold text-gray-900 flex items-center gap-1.5">
-                      <HelpCircle className="w-4 h-4 text-emerald-600" />
+                      <HelpCircle className="w-4 h-4 text-zinc-900" />
                       <span>How to switch to a free Professional account in 30 seconds:</span>
                     </div>
                     <ol className="list-decimal list-inside space-y-1 text-gray-600 pl-1 text-[11px] leading-relaxed">
@@ -1764,10 +1855,10 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
 
                     <div className="space-y-3">
                       {/* Option 1: Page */}
-                      <div className="p-4 rounded-xl border transition-all cursor-pointer flex items-start justify-between border-emerald-500 bg-emerald-50/50 ring-1 ring-emerald-500/30">
+                      <div className="p-4 rounded-xl border transition-all cursor-pointer flex items-start justify-between border-zinc-900 bg-zinc-100/50 ring-1 ring-zinc-900/20">
                         <div className="flex items-start space-x-3.5">
-                          <div className="w-9 h-9 rounded-lg bg-emerald-100 flex items-center justify-center text-emerald-700 shrink-0">
-                            <Flag className="w-4 h-4 text-emerald-700" />
+                          <div className="w-9 h-9 rounded-lg bg-zinc-200 flex items-center justify-center text-zinc-800 shrink-0">
+                            <Flag className="w-4 h-4 text-zinc-800" />
                           </div>
                           <div>
                             <div className="text-sm font-bold text-gray-950">Facebook Page</div>
@@ -1778,7 +1869,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
                         </div>
 
                         <div className="ml-3 shrink-0 pt-1">
-                          <div className="w-4 h-4 rounded-full border border-emerald-500 bg-emerald-500 flex items-center justify-center">
+                          <div className="w-4 h-4 rounded-full border border-zinc-900 bg-zinc-900 flex items-center justify-center">
                             <div className="w-1.5 h-1.5 rounded-full bg-white"></div>
                           </div>
                         </div>
@@ -1804,7 +1895,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
                             `/api/auth/facebook?workspace_id=${encodeURIComponent(currentWorkspaceId || "")}&user_id=${encodeURIComponent(authUser?.id || "")}`
                           );
                         }}
-                        className="px-6 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 disabled:opacity-75 disabled:cursor-not-allowed text-white transition-colors cursor-pointer shadow-sm flex items-center space-x-1.5"
+                        className="px-6 py-2.5 rounded-xl text-xs font-bold bg-zinc-900 hover:bg-black active:bg-zinc-800 disabled:opacity-75 disabled:cursor-not-allowed text-white transition-colors cursor-pointer shadow-sm flex items-center space-x-1.5"
                       >
                         {redirectingPlatform === 'facebook' ? (
                           <>
@@ -1955,7 +2046,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
                             }}
                             className={`p-3.5 rounded-2xl border transition-all cursor-pointer flex items-center justify-between ${
                               isChecked
-                                ? 'border-[#22c55e] bg-emerald-50/50 ring-1 ring-[#22c55e]/60 shadow-xs'
+                                ? 'border-zinc-900 bg-zinc-100/50 ring-1 ring-zinc-900/60 shadow-xs'
                                 : 'border-gray-200 bg-white hover:bg-gray-50'
                             }`}
                           >
@@ -1986,7 +2077,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
                             <div
                               className={`w-5 h-5 rounded-md border flex items-center justify-center transition-colors ${
                                 isChecked
-                                  ? 'border-[#22c55e] bg-[#22c55e] text-white font-bold'
+                                  ? 'border-zinc-900 bg-zinc-900 text-white font-bold'
                                   : 'border-gray-300'
                               }`}
                             >
@@ -2194,7 +2285,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
 
             <div className="bg-gray-50 rounded-xl p-3 border border-gray-100 flex items-center justify-between text-xs">
               <span className="text-gray-500 font-medium">Connected Channels</span>
-              <span className="font-bold text-gray-900">{accounts.length} / {channelLimitModal.limit} channels</span>
+              <span className="font-bold text-gray-900">{validConnectedAccounts.length} / {channelLimitModal.limit} channels</span>
             </div>
 
             <div className="flex items-center justify-end space-x-3 pt-2">
@@ -2211,7 +2302,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
                   setChannelLimitModal(null);
                   setIsUpgradeModalOpen(true);
                 }}
-                className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors flex items-center space-x-1.5 shadow-sm cursor-pointer"
+                className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-zinc-900 hover:bg-black transition-colors flex items-center space-x-1.5 shadow-sm cursor-pointer"
               >
                 <Zap className="w-3.5 h-3.5 fill-white" />
                 <span>Upgrade Plan</span>
@@ -2225,8 +2316,8 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
       <UpgradePlanModal
         isOpen={isUpgradeModalOpen}
         onClose={() => setIsUpgradeModalOpen(false)}
-        currentPlan={subscriptionData?.planId === 'pro' ? 'Pro' : 'Free'}
-        channelsCount={subscriptionData?.channelsCount || Math.max(1, accounts.length)}
+        currentPlan={OFFICIAL_PLANS[resolveChannelLimit().planId]?.name || 'Free'}
+        channelsCount={resolveChannelLimit().limit}
         onPlanUpdated={fetchSubscription}
       />
     </div>

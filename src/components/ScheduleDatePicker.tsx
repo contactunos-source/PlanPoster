@@ -210,17 +210,17 @@ export const ScheduleDatePicker: React.FC<ScheduleDatePickerProps> = ({
             onClick={() => setIsCalendarOpen(!isCalendarOpen)}
             className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border text-left text-xs font-semibold transition-all cursor-pointer ${
               isCalendarOpen
-                ? 'bg-white border-emerald-500 ring-2 ring-emerald-500/20 shadow-xs text-gray-900'
+                ? 'bg-white border-zinc-900 ring-2 ring-zinc-900/15 shadow-xs text-gray-900'
                 : 'bg-gray-50/80 hover:bg-white border-gray-200 hover:border-gray-300 text-gray-800'
             }`}
           >
             <div className="flex items-center space-x-2.5">
-              <div className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+              <div className="w-7 h-7 rounded-lg bg-zinc-100 text-zinc-900 flex items-center justify-center shrink-0">
                 <CalendarIcon className="w-4 h-4" />
               </div>
               <span className="font-bold text-gray-900 text-xs">{displayFormattedDate}</span>
             </div>
-            <ChevronRight className={`w-4 h-4 text-gray-400 transition-transform ${isCalendarOpen ? 'rotate-90 text-emerald-600' : ''}`} />
+            <ChevronRight className={`w-4 h-4 text-gray-400 transition-transform ${isCalendarOpen ? 'rotate-90 text-zinc-900' : ''}`} />
           </button>
 
           {/* Calendar Popover */}
@@ -289,11 +289,11 @@ export const ScheduleDatePicker: React.FC<ScheduleDatePickerProps> = ({
                       onClick={() => handleSelectDay(day)}
                       className={`w-8 h-8 rounded-xl text-xs font-semibold flex items-center justify-center transition-all cursor-pointer ${
                         isDaySelected
-                          ? 'bg-emerald-600 text-white font-bold shadow-xs scale-105'
+                          ? 'bg-zinc-900 text-white font-bold shadow-xs scale-105'
                           : isDayPast
                           ? 'text-gray-300 cursor-not-allowed line-through text-[11px]'
                           : isDayToday
-                          ? 'bg-emerald-50 text-emerald-800 border border-emerald-300 font-bold hover:bg-emerald-100'
+                          ? 'bg-zinc-100 text-zinc-800 border border-zinc-300 font-bold hover:bg-zinc-200'
                           : 'text-gray-700 hover:bg-gray-100'
                       }`}
                     >
@@ -314,7 +314,7 @@ export const ScheduleDatePicker: React.FC<ScheduleDatePickerProps> = ({
                     onDateChange(`${yStr}-${mStr}-${dStr}`);
                     setIsCalendarOpen(false);
                   }}
-                  className="text-emerald-600 font-bold hover:underline cursor-pointer"
+                  className="text-zinc-900 font-bold hover:underline cursor-pointer"
                 >
                   Select Today
                 </button>
@@ -347,13 +347,13 @@ export const ScheduleDatePicker: React.FC<ScheduleDatePickerProps> = ({
                 }}
                 className={`flex items-center space-x-1 px-3 py-1.5 rounded-lg border text-xs font-bold transition-all cursor-pointer shadow-2xs ${
                   isHourOpen
-                    ? 'bg-white border-emerald-500 ring-2 ring-emerald-500/20 text-emerald-800'
+                    ? 'bg-white border-zinc-900 ring-2 ring-zinc-900/15 text-zinc-800'
                     : 'bg-white border-gray-200 hover:border-gray-300 text-gray-900'
                 }`}
                 title="Select hour"
               >
                 <span className="font-mono text-sm tracking-wide">{String(hour12).padStart(2, '0')}</span>
-                <ChevronRight className={`w-3.5 h-3.5 text-gray-400 transition-transform ${isHourOpen ? 'rotate-90 text-emerald-600' : ''}`} />
+                <ChevronRight className={`w-3.5 h-3.5 text-gray-400 transition-transform ${isHourOpen ? 'rotate-90 text-zinc-900' : ''}`} />
               </button>
 
               {/* Hour Dropdown Popover */}
@@ -375,8 +375,8 @@ export const ScheduleDatePicker: React.FC<ScheduleDatePickerProps> = ({
                           }}
                           className={`py-1.5 rounded-lg text-xs font-semibold font-mono text-center transition-all cursor-pointer ${
                             isSelected
-                              ? 'bg-emerald-600 text-white font-bold shadow-2xs'
-                              : 'text-gray-700 hover:bg-emerald-50 hover:text-emerald-700'
+                              ? 'bg-zinc-900 text-white font-bold shadow-2xs'
+                              : 'text-gray-700 hover:bg-zinc-100 hover:text-zinc-800'
                           }`}
                         >
                           {String(h).padStart(2, '0')}
@@ -400,13 +400,13 @@ export const ScheduleDatePicker: React.FC<ScheduleDatePickerProps> = ({
                 }}
                 className={`flex items-center space-x-1 px-3 py-1.5 rounded-lg border text-xs font-bold transition-all cursor-pointer shadow-2xs ${
                   isMinuteOpen
-                    ? 'bg-white border-emerald-500 ring-2 ring-emerald-500/20 text-emerald-800'
+                    ? 'bg-white border-zinc-900 ring-2 ring-zinc-900/15 text-zinc-800'
                     : 'bg-white border-gray-200 hover:border-gray-300 text-gray-900'
                 }`}
                 title="Select minute"
               >
                 <span className="font-mono text-sm tracking-wide">{String(minute).padStart(2, '0')}</span>
-                <ChevronRight className={`w-3.5 h-3.5 text-gray-400 transition-transform ${isMinuteOpen ? 'rotate-90 text-emerald-600' : ''}`} />
+                <ChevronRight className={`w-3.5 h-3.5 text-gray-400 transition-transform ${isMinuteOpen ? 'rotate-90 text-zinc-900' : ''}`} />
               </button>
 
               {/* Minute Dropdown Popover */}
@@ -428,8 +428,8 @@ export const ScheduleDatePicker: React.FC<ScheduleDatePickerProps> = ({
                           }}
                           className={`py-1.5 rounded-lg text-xs font-semibold font-mono text-center transition-all cursor-pointer ${
                             isSelected
-                              ? 'bg-emerald-600 text-white font-bold shadow-2xs'
-                              : 'text-gray-700 hover:bg-emerald-50 hover:text-emerald-700'
+                              ? 'bg-zinc-900 text-white font-bold shadow-2xs'
+                              : 'text-gray-700 hover:bg-zinc-100 hover:text-zinc-800'
                           }`}
                         >
                           {String(m).padStart(2, '0')}
@@ -448,7 +448,7 @@ export const ScheduleDatePicker: React.FC<ScheduleDatePickerProps> = ({
                 onClick={() => handleTimeUpdate(hour12, minute, 'AM')}
                 className={`px-2.5 py-1 rounded-md transition-all cursor-pointer text-xs ${
                   period === 'AM'
-                    ? 'bg-white text-emerald-700 shadow-2xs font-extrabold'
+                    ? 'bg-white text-zinc-800 shadow-2xs font-extrabold'
                     : 'text-gray-500 hover:text-gray-800'
                 }`}
                 title="AM: Morning / Midnight"
@@ -460,7 +460,7 @@ export const ScheduleDatePicker: React.FC<ScheduleDatePickerProps> = ({
                 onClick={() => handleTimeUpdate(hour12, minute, 'PM')}
                 className={`px-2.5 py-1 rounded-md transition-all cursor-pointer text-xs ${
                   period === 'PM'
-                    ? 'bg-white text-emerald-700 shadow-2xs font-extrabold'
+                    ? 'bg-white text-zinc-800 shadow-2xs font-extrabold'
                     : 'text-gray-500 hover:text-gray-800'
                 }`}
                 title="PM: Afternoon / Evening / Night"
@@ -475,7 +475,7 @@ export const ScheduleDatePicker: React.FC<ScheduleDatePickerProps> = ({
       {/* 2. Detected Timezone Badge with Quick Switcher Button */}
       <div className="flex items-center justify-between px-1">
         <div className="flex items-center space-x-1.5 text-[11px] text-gray-500 truncate">
-          <Globe className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+          <Globe className="w-3.5 h-3.5 text-zinc-900 shrink-0" />
           <span className="shrink-0">Timezone:</span>
           <strong className="text-gray-800 font-bold truncate" title={tzInfo.label}>
             {tzInfo.label}
@@ -484,7 +484,7 @@ export const ScheduleDatePicker: React.FC<ScheduleDatePickerProps> = ({
         <button
           type="button"
           onClick={() => setIsTimezoneModalOpen(true)}
-          className="text-[11px] font-bold text-emerald-600 hover:text-emerald-700 hover:underline cursor-pointer ml-2 shrink-0"
+          className="text-[11px] font-bold text-zinc-900 hover:text-zinc-800 hover:underline cursor-pointer ml-2 shrink-0"
         >
           Change
         </button>
@@ -495,14 +495,14 @@ export const ScheduleDatePicker: React.FC<ScheduleDatePickerProps> = ({
         className={`p-3.5 rounded-xl border transition-all ${
           isPast
             ? 'bg-amber-50/80 border-amber-200 text-amber-900'
-            : 'bg-emerald-50/50 border-emerald-200/80 text-emerald-950'
+            : 'bg-zinc-100/50 border-zinc-200 text-zinc-950'
         }`}
       >
         <div className="flex items-start space-x-2.5">
           {isPast ? (
             <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
           ) : (
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+            <CheckCircle2 className="w-4 h-4 text-zinc-900 shrink-0 mt-0.5" />
           )}
           <div className="space-y-0.5">
             <span className="text-[10px] font-bold uppercase tracking-wider block opacity-75">

@@ -492,6 +492,7 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
         params.get('li_select_accounts') === 'true' ||
         params.get('no_instagram_found') === 'true' ||
         params.get('already_connected') === 'true' ||
+        params.get('limit_reached') === 'true' ||
         Boolean(params.get('error')) ||
         Boolean(params.get('notice'));
       const isOauthReturn = hasOauthFeedback || params.get('tab') === 'connections';
@@ -1040,12 +1041,29 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
     await handlePublishNow(post, { force: true });
   };
 
-  const handleAddAccount = async (account: SocialAccount): Promise<{ success: boolean; isDuplicate?: boolean; message?: string }> => {
+  const handleAddAccount = async (
+    account: SocialAccount
+  ): Promise<{
+    success: boolean;
+    isDuplicate?: boolean;
+    limitReached?: boolean;
+    limit?: number;
+    current?: number;
+    planId?: string;
+    message?: string;
+  }> => {
     const userId = authUser?.id;
     account.userId = userId;
 
-    // 1. Enforce backend / database duplicate protection scoped to this user
+    // 1. Enforce backend / database duplicate and channel quota protection scoped to this user
     const result = await DatabaseService.saveAccount(account, userId);
+
+    if (!result.success) {
+      if (result.isDuplicate) {
+        setSuccessToast(result.message || 'This account is already connected.');
+      }
+      return result;
+    }
 
     if (result.isDuplicate) {
       setSuccessToast(result.message || 'This account is already connected.');
@@ -1163,7 +1181,7 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
         {/* Dynamic Success Toast Popup */}
         {successToast && (
           <div className="fixed top-5 left-1/2 -translate-x-1/2 z-50 flex items-center space-x-3 px-4 sm:px-5 py-3 rounded-2xl bg-white text-gray-900 border border-gray-200 shadow-[0_16px_40px_rgba(0,0,0,0.12)] max-w-[92vw] sm:max-w-md animate-in fade-in slide-in-from-top-4 duration-300">
-            <div className="w-7 h-7 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0 shadow-sm">
+            <div className="w-7 h-7 rounded-full bg-zinc-900 text-white flex items-center justify-center shrink-0 shadow-sm">
               <CheckCircle2 className="w-4 h-4 stroke-[2.5]" />
             </div>
             <span className="text-xs font-bold text-gray-900 truncate">{successToast}</span>
@@ -1206,11 +1224,11 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
             <button
               type="button"
               onClick={() => setIsFeedbackOpen(true)}
-              className="w-8 h-8 rounded-full flex items-center justify-center bg-white hover:bg-gray-50 text-gray-700 hover:text-emerald-600 border border-gray-200 shadow-2xs active:bg-gray-100 transition-colors cursor-pointer"
+              className="w-8 h-8 rounded-full flex items-center justify-center bg-white hover:bg-gray-50 text-gray-700 hover:text-zinc-900 border border-gray-200 shadow-2xs active:bg-gray-100 transition-colors cursor-pointer"
               title="Share feedback or report an issue"
               aria-label="Share Feedback"
             >
-              <MessageSquareHeart className="w-4 h-4 text-emerald-600" />
+              <MessageSquareHeart className="w-4 h-4 text-zinc-900" />
             </button>
           )}
         </div>
@@ -1221,11 +1239,11 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
             <button
               type="button"
               onClick={() => setIsFeedbackOpen(true)}
-              className="w-9 h-9 rounded-full flex items-center justify-center bg-white/95 hover:bg-white text-gray-600 hover:text-emerald-600 hover:scale-105 active:scale-95 backdrop-blur-xs border border-gray-200/90 hover:border-gray-300 shadow-2xs hover:shadow-xs transition-all cursor-pointer select-none group"
+              className="w-9 h-9 rounded-full flex items-center justify-center bg-white/95 hover:bg-white text-gray-600 hover:text-zinc-900 hover:scale-105 active:scale-95 backdrop-blur-xs border border-gray-200/90 hover:border-gray-300 shadow-2xs hover:shadow-xs transition-all cursor-pointer select-none group"
               title="Share feedback or report an issue"
               aria-label="Share Feedback"
             >
-              <MessageSquareHeart className="w-4 h-4 text-emerald-600 group-hover:scale-110 transition-transform" />
+              <MessageSquareHeart className="w-4 h-4 text-zinc-900 group-hover:scale-110 transition-transform" />
             </button>
           </div>
         )}
@@ -1411,13 +1429,13 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
             }}
             className={`flex flex-col items-center justify-center py-1 px-3 rounded-xl text-[10px] font-semibold transition-colors cursor-pointer ${
               activeTab === 'new-post' || activeTab === 'create-composer'
-                ? 'text-emerald-600 font-bold'
+                ? 'text-zinc-900 font-bold'
                 : 'text-gray-500 hover:text-gray-900'
             }`}
           >
             <div
               className={`p-1 rounded-lg ${
-                activeTab === 'new-post' || activeTab === 'create-composer' ? 'bg-emerald-50 text-emerald-600' : ''
+                activeTab === 'new-post' || activeTab === 'create-composer' ? 'bg-zinc-100 text-zinc-900' : ''
               }`}
             >
               <Plus className="w-4 h-4" />
@@ -1431,10 +1449,10 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
               setIsMobileMenuOpen(false);
             }}
             className={`flex flex-col items-center justify-center py-1 px-3 rounded-xl text-[10px] font-semibold transition-colors cursor-pointer ${
-              activeTab.startsWith('posts-') ? 'text-emerald-600 font-bold' : 'text-gray-500 hover:text-gray-900'
+              activeTab.startsWith('posts-') ? 'text-zinc-900 font-bold' : 'text-gray-500 hover:text-gray-900'
             }`}
           >
-            <div className={`p-1 rounded-lg ${activeTab.startsWith('posts-') ? 'bg-emerald-50 text-emerald-600' : ''}`}>
+            <div className={`p-1 rounded-lg ${activeTab.startsWith('posts-') ? 'bg-zinc-100 text-zinc-900' : ''}`}>
               <Grid className="w-4 h-4" />
             </div>
             <span className="mt-0.5 leading-none">Posts</span>
@@ -1446,10 +1464,10 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
               setIsMobileMenuOpen(false);
             }}
             className={`flex flex-col items-center justify-center py-1 px-3 rounded-xl text-[10px] font-semibold transition-colors cursor-pointer ${
-              activeTab === 'calendar' ? 'text-emerald-600 font-bold' : 'text-gray-500 hover:text-gray-900'
+              activeTab === 'calendar' ? 'text-zinc-900 font-bold' : 'text-gray-500 hover:text-gray-900'
             }`}
           >
-            <div className={`p-1 rounded-lg ${activeTab === 'calendar' ? 'bg-emerald-50 text-emerald-600' : ''}`}>
+            <div className={`p-1 rounded-lg ${activeTab === 'calendar' ? 'bg-zinc-100 text-zinc-900' : ''}`}>
               <Calendar className="w-4 h-4" />
             </div>
             <span className="mt-0.5 leading-none">Calendar</span>
@@ -1461,10 +1479,10 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
               setIsMobileMenuOpen(false);
             }}
             className={`flex flex-col items-center justify-center py-1 px-3 rounded-xl text-[10px] font-semibold transition-colors cursor-pointer ${
-              activeTab === 'insights' ? 'text-emerald-600 font-bold' : 'text-gray-500 hover:text-gray-900'
+              activeTab === 'insights' ? 'text-zinc-900 font-bold' : 'text-gray-500 hover:text-gray-900'
             }`}
           >
-            <div className={`p-1 rounded-lg ${activeTab === 'insights' ? 'bg-emerald-50 text-emerald-600' : ''}`}>
+            <div className={`p-1 rounded-lg ${activeTab === 'insights' ? 'bg-zinc-100 text-zinc-900' : ''}`}>
               <TrendingUp className="w-4 h-4" />
             </div>
             <span className="mt-0.5 leading-none">Insights</span>
@@ -1473,10 +1491,10 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
           <button
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
             className={`flex flex-col items-center justify-center py-1 px-3 rounded-xl text-[10px] font-semibold transition-colors cursor-pointer ${
-              isMobileMenuOpen ? 'text-emerald-600 font-bold' : 'text-gray-500 hover:text-gray-900'
+              isMobileMenuOpen ? 'text-zinc-900 font-bold' : 'text-gray-500 hover:text-gray-900'
             }`}
           >
-            <div className={`p-1 rounded-lg ${isMobileMenuOpen ? 'bg-emerald-50 text-emerald-600' : ''}`}>
+            <div className={`p-1 rounded-lg ${isMobileMenuOpen ? 'bg-zinc-100 text-zinc-900' : ''}`}>
               <Menu className="w-4 h-4" />
             </div>
             <span className="mt-0.5 leading-none">Menu</span>

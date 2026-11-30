@@ -875,7 +875,15 @@ export const DatabaseService = {
     account: SocialAccount,
     userId?: string,
     workspaceId?: string
-  ): Promise<{ success: boolean; isDuplicate?: boolean; message?: string }> {
+  ): Promise<{
+    success: boolean;
+    isDuplicate?: boolean;
+    limitReached?: boolean;
+    limit?: number;
+    current?: number;
+    planId?: string;
+    message?: string;
+  }> {
     const resolvedUser = await getResolvedUserId(userId || account.userId);
     if (resolvedUser) {
       account.userId = resolvedUser;
@@ -935,17 +943,26 @@ export const DatabaseService = {
           }
         }
 
-        // New channel connection: enforce subscription channel capacity limit
-        const { count: currentTotalChannels } = await supabase
+        // New channel connection: enforce subscription channel capacity limit across user's accessible workspaces
+        const wsIds = resolvedUser ? await getUserAccessibleWorkspaceIds(resolvedUser, targetWsId) : [targetWsId];
+        let countQuery = supabase
           .from('connected_accounts')
-          .select('*', { count: 'exact', head: true })
-          .eq('workspace_id', targetWsId);
+          .select('id, platform, page_id');
+        if (wsIds.length === 1) {
+          countQuery = countQuery.eq('workspace_id', wsIds[0]);
+        } else if (wsIds.length > 1) {
+          countQuery = countQuery.in('workspace_id', wsIds);
+        }
+        const { data: wsAccountRows } = await countQuery;
+        const validTotalChannels = (wsAccountRows || []).filter(
+          (r) => r.id !== 'li_org_planposter' && r.page_id !== 'urn:li:organization:planposter' && r.platform !== 'pinterest'
+        ).length;
 
         const { SubscriptionService } = await import('@/lib/subscription');
         const limitCheck = await SubscriptionService.checkCanConnectChannel(
           resolvedUser || undefined,
           undefined,
-          currentTotalChannels || 0
+          validTotalChannels
         );
 
         if (!limitCheck.allowed) {
@@ -953,6 +970,10 @@ export const DatabaseService = {
           return {
             success: false,
             isDuplicate: false,
+            limitReached: true,
+            limit: limitCheck.limit,
+            current: limitCheck.current,
+            planId: limitCheck.planId,
             message: limitCheck.reason,
           };
         }

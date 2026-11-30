@@ -177,18 +177,16 @@ export async function GET(req: NextRequest) {
       };
     });
 
-    // 4. Directly persist discovered channels to Supabase database
+    // 4. Directly persist discovered channels to Supabase database with channel limit enforcement
+    let savedCount = 0;
+    let lastLimitBlock: { limit?: number; current?: number; planId?: string } | null = null;
+    const savedChannels = [] as typeof discoveredChannels;
+
     for (const ch of discoveredChannels) {
       const cleanHandle = (ch.username || ch.name).replace(/^@/, '').toLowerCase().replace(/\s+/g, '');
       const accountId = `yt_${ch.id}`;
       const channelAvatar = ch.avatarUrl;
 
-      // Non-blocking mirror to permanent storage in background; save raw avatar immediately for instant redirect
-      if (channelAvatar && !channelAvatar.includes('supabase.co/storage')) {
-        mirrorAvatarToPermanentStorage(accountId, channelAvatar).catch((err) => {
-          console.warn('[YouTubeOAuth] Background avatar mirror notice:', err);
-        });
-      }
       const ytAcc: SocialAccount = {
         id: accountId,
         userId: userId || undefined,
@@ -206,10 +204,35 @@ export async function GET(req: NextRequest) {
         pageId: ch.id,
       };
 
-      await DatabaseService.saveAccount(ytAcc, userId, workspaceId);
+      const saveRes = await DatabaseService.saveAccount(ytAcc, userId, workspaceId);
+      if (saveRes.success) {
+        savedCount++;
+        savedChannels.push(ch);
+        if (channelAvatar && !channelAvatar.includes('supabase.co/storage')) {
+          mirrorAvatarToPermanentStorage(accountId, channelAvatar).catch((err) => {
+            console.warn('[YouTubeOAuth] Background avatar mirror notice:', err);
+          });
+        }
+      } else if (saveRes.limitReached) {
+        lastLimitBlock = {
+          limit: saveRes.limit,
+          current: saveRes.current,
+          planId: saveRes.planId,
+        };
+      }
     }
 
-    const firstChannel = discoveredChannels[0];
+    if (savedCount === 0 && lastLimitBlock) {
+      return makeRedirect({
+        limit_reached: 'true',
+        platform: 'youtube',
+        limit: String(lastLimitBlock.limit || 3),
+        current: String(lastLimitBlock.current || 3),
+        plan_id: lastLimitBlock.planId || 'free',
+      });
+    }
+
+    const firstChannel = savedChannels[0] || discoveredChannels[0];
 
     // 5. Return successful callback with discovered channels payload
     return makeRedirect({
@@ -217,7 +240,7 @@ export async function GET(req: NextRequest) {
       platform: 'youtube',
       connected_account_name: firstChannel ? firstChannel.name : 'YouTube Channel',
       connected_account_avatar: firstChannel ? firstChannel.avatarUrl : '',
-      discovered_channels: JSON.stringify(discoveredChannels),
+      discovered_channels: JSON.stringify(savedChannels.length > 0 ? savedChannels : discoveredChannels),
     });
   } catch (err: unknown) {
     console.error('[YouTube OAuth] Unexpected callback exception:', err);

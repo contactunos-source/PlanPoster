@@ -240,7 +240,11 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    // 6. Direct Supabase Persistence: Guarantee all discovered Facebook pages are stored
+    // 6. Direct Supabase Persistence: Enforce channel quota before saving new Facebook pages
+    let savedCount = 0;
+    let lastLimitBlock: { limit?: number; current?: number; planId?: string } | null = null;
+    const savedChannels: DetectedChannel[] = [];
+
     for (const ch of detectedChannels) {
       const cleanUsername = (ch.name || 'facebook_page').toLowerCase().replace(/\s+/g, '_');
       const accountId = `fb_${ch.id}`;
@@ -248,13 +252,6 @@ export async function GET(req: NextRequest) {
         ch.avatarUrl ||
         `https://graph.facebook.com/${ch.id}/picture?type=large` ||
         `https://ui-avatars.com/api/?name=${encodeURIComponent(ch.name || 'Facebook Page')}&background=1877F2&color=fff&size=256&bold=true`;
-
-      // Non-blocking mirror to permanent storage in background; save raw avatar immediately for instant redirect
-      if (pageAvatar && !pageAvatar.includes('supabase.co/storage')) {
-        mirrorAvatarToPermanentStorage(accountId, pageAvatar).catch((err) => {
-          console.warn('[FacebookOAuth] Background avatar mirror notice:', err);
-        });
-      }
 
       const fbAcc: SocialAccount = {
         id: accountId,
@@ -271,10 +268,35 @@ export async function GET(req: NextRequest) {
         pageId: ch.id,
       };
 
-      await DatabaseService.saveAccount(fbAcc, userId, workspaceId);
+      const saveRes = await DatabaseService.saveAccount(fbAcc, userId, workspaceId);
+      if (saveRes.success) {
+        savedCount++;
+        savedChannels.push(ch);
+        if (pageAvatar && !pageAvatar.includes('supabase.co/storage')) {
+          mirrorAvatarToPermanentStorage(accountId, pageAvatar).catch((err) => {
+            console.warn('[FacebookOAuth] Background avatar mirror notice:', err);
+          });
+        }
+      } else if (saveRes.limitReached) {
+        lastLimitBlock = {
+          limit: saveRes.limit,
+          current: saveRes.current,
+          planId: saveRes.planId,
+        };
+      }
     }
 
-    const firstChannel = detectedChannels[0];
+    if (savedCount === 0 && lastLimitBlock) {
+      return makeRedirect({
+        limit_reached: 'true',
+        platform: 'facebook',
+        limit: String(lastLimitBlock.limit || 3),
+        current: String(lastLimitBlock.current || 3),
+        plan_id: lastLimitBlock.planId || 'free',
+      });
+    }
+
+    const firstChannel = savedChannels[0] || detectedChannels[0];
 
     // Redirect to Connections tab with discovered Facebook accounts
     return makeRedirect({
@@ -282,7 +304,7 @@ export async function GET(req: NextRequest) {
       platform: 'facebook',
       connected_account_name: firstChannel ? firstChannel.name : 'Facebook Page',
       connected_account_avatar: firstChannel ? firstChannel.avatarUrl : '',
-      discovered_pages: JSON.stringify(detectedChannels),
+      discovered_pages: JSON.stringify(savedChannels.length > 0 ? savedChannels : detectedChannels),
     });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : 'Failed to complete Facebook OAuth flow';

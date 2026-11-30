@@ -28,8 +28,8 @@ export default function SecurityPage() {
       <div className="space-y-12 text-sm text-gray-700 leading-relaxed max-w-4xl">
         {/* Top Highlight Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200/80">
-            <div className="w-8 h-8 rounded-xl bg-emerald-500 text-white flex items-center justify-center mb-2 shadow-xs">
+          <div className="p-4 rounded-2xl bg-zinc-100/70 border border-zinc-200">
+            <div className="w-8 h-8 rounded-xl bg-zinc-900 text-white flex items-center justify-center mb-2 shadow-xs">
               <Lock className="w-4 h-4" />
             </div>
             <div className="font-bold text-gray-900 text-xs">AES-256 Encryption</div>
@@ -48,8 +48,8 @@ export default function SecurityPage() {
             </div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-purple-50/70 border border-purple-200/80">
-            <div className="w-8 h-8 rounded-xl bg-purple-600 text-white flex items-center justify-center mb-2 shadow-xs">
+          <div className="p-4 rounded-2xl bg-zinc-100/70 border border-zinc-200">
+            <div className="w-8 h-8 rounded-xl bg-zinc-900 text-white flex items-center justify-center mb-2 shadow-xs">
               <ShieldCheck className="w-4 h-4" />
             </div>
             <div className="font-bold text-gray-900 text-xs">TLS 1.3 in Transit</div>
@@ -62,11 +62,11 @@ export default function SecurityPage() {
         {/* 1. Architecture */}
         <section id="architecture" className="space-y-4">
           <div className="flex items-center space-x-2 text-gray-900">
-            <span className="font-mono text-xs font-bold text-emerald-600">01</span>
+            <span className="font-mono text-xs font-bold text-zinc-900">01</span>
             <h2 className="text-xl font-bold">Cloud Infrastructure &amp; Edge Delivery</h2>
           </div>
 
-          <div className="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200/70 text-xs text-emerald-950">
+          <div className="p-4 rounded-2xl bg-zinc-100/60 border border-zinc-200 text-xs text-zinc-950">
             <strong className="block font-bold mb-1">Summary in Plain English:</strong>
             Plan Poster runs on globally distributed, SOC-2 compliant serverless cloud networks provided by Vercel and Supabase. There are no single points of failure.
           </div>
@@ -84,11 +84,11 @@ export default function SecurityPage() {
         {/* 2. Multi-Tenant Isolation */}
         <section id="isolation" className="space-y-4">
           <div className="flex items-center space-x-2 text-gray-900">
-            <span className="font-mono text-xs font-bold text-emerald-600">02</span>
+            <span className="font-mono text-xs font-bold text-zinc-900">02</span>
             <h2 className="text-xl font-bold">Multi-Tenant Row-Level Security (RLS)</h2>
           </div>
 
-          <div className="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200/70 text-xs text-emerald-950">
+          <div className="p-4 rounded-2xl bg-zinc-100/60 border border-zinc-200 text-xs text-zinc-950">
             <strong className="block font-bold mb-1">Summary in Plain English:</strong>
             Even though many agencies and creators use Plan Poster, your database records are mathematically locked to your workspace. No other user can ever view or query your channels or posts.
           </div>
@@ -110,11 +110,11 @@ export default function SecurityPage() {
         {/* 3. Token Hygiene */}
         <section id="tokens" className="space-y-4">
           <div className="flex items-center space-x-2 text-gray-900">
-            <span className="font-mono text-xs font-bold text-emerald-600">03</span>
+            <span className="font-mono text-xs font-bold text-zinc-900">03</span>
             <h2 className="text-xl font-bold">OAuth 2.0 Credential Hygiene &amp; Token Shielding</h2>
           </div>
 
-          <div className="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200/70 text-xs text-emerald-950">
+          <div className="p-4 rounded-2xl bg-zinc-100/60 border border-zinc-200 text-xs text-zinc-950">
             <strong className="block font-bold mb-1">Summary in Plain English:</strong>
             We never store your social media passwords. We use official OAuth 2.0 tokens that are encrypted and stored server-side. They are never sent to the browser.
           </div>
@@ -133,7 +133,7 @@ export default function SecurityPage() {
         {/* 4. Authentication Security */}
         <section id="auth" className="space-y-4">
           <div className="flex items-center space-x-2 text-gray-900">
-            <span className="font-mono text-xs font-bold text-emerald-600">04</span>
+            <span className="font-mono text-xs font-bold text-zinc-900">04</span>
             <h2 className="text-xl font-bold">Authentication &amp; Session Defense</h2>
           </div>
 
@@ -150,7 +150,7 @@ export default function SecurityPage() {
         {/* 5. Backups & Disaster Recovery */}
         <section id="backups" className="space-y-4">
           <div className="flex items-center space-x-2 text-gray-900">
-            <span className="font-mono text-xs font-bold text-emerald-600">05</span>
+            <span className="font-mono text-xs font-bold text-zinc-900">05</span>
             <h2 className="text-xl font-bold">Backups &amp; Business Continuity</h2>
           </div>
           <p className="text-xs text-gray-600 leading-relaxed">
@@ -161,7 +161,7 @@ export default function SecurityPage() {
         {/* 6. Vulnerability Disclosure */}
         <section id="responsible-disclosure" className="space-y-4">
           <div className="flex items-center space-x-2 text-gray-900">
-            <span className="font-mono text-xs font-bold text-emerald-600">06</span>
+            <span className="font-mono text-xs font-bold text-zinc-900">06</span>
             <h2 className="text-xl font-bold">Responsible Vulnerability Disclosure</h2>
           </div>
 

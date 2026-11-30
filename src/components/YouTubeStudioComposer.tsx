@@ -438,7 +438,7 @@ export const YouTubeStudioComposer: React.FC<YouTubeStudioComposerProps> = ({
             </h4>
           </div>
           {hasVideo && (
-            <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200 flex items-center space-x-1">
+            <span className="text-[11px] font-semibold text-zinc-800 bg-zinc-100 px-2.5 py-0.5 rounded-full border border-zinc-200 flex items-center space-x-1">
               <Check className="w-3 h-3" />
               <span>Video Ready</span>
             </span>
@@ -603,7 +603,7 @@ export const YouTubeStudioComposer: React.FC<YouTubeStudioComposerProps> = ({
 
           {/* Active Thumbnail Badge */}
           {activeThumbnail && (
-            <div className="flex items-center space-x-1.5 bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full text-xs font-bold border border-emerald-200 self-start sm:self-auto">
+            <div className="flex items-center space-x-1.5 bg-zinc-100 text-zinc-800 px-3 py-1 rounded-full text-xs font-bold border border-zinc-200 self-start sm:self-auto">
               <Check className="w-3.5 h-3.5" />
               <span>Custom Thumbnail Set</span>
             </div>

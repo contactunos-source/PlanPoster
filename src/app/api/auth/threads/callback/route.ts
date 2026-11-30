@@ -180,7 +180,16 @@ export async function GET(req: NextRequest) {
       tokenExpiresAt: new Date(Date.now() + expiresInSec * 1000).toISOString(),
     };
 
-    await DatabaseService.saveAccount(threadsAccount, userId, workspaceId);
+    const saveRes = await DatabaseService.saveAccount(threadsAccount, userId, workspaceId);
+    if (!saveRes.success && saveRes.limitReached) {
+      return makeRedirect({
+        limit_reached: 'true',
+        platform: 'threads',
+        limit: String(saveRes.limit || 3),
+        current: String(saveRes.current || 3),
+        plan_id: saveRes.planId || 'free',
+      });
+    }
 
     // 6. Return to Connections page with success state
     return makeRedirect({

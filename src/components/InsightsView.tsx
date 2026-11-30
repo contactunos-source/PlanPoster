@@ -552,7 +552,7 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white border border-gray-200/90 rounded-2xl p-4 sm:p-5 shadow-xs">
         <div>
           <div className="flex items-center space-x-2.5">
-            <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 shadow-2xs shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-zinc-100 border border-zinc-200 flex items-center justify-center text-zinc-900 shadow-2xs shrink-0">
               <TrendingUp className="w-5 h-5" />
             </div>
             <div className="min-w-0">
@@ -580,7 +580,7 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
             disabled={isRefreshing}
             className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-gray-900 hover:bg-black text-white transition-all shadow-xs flex items-center space-x-2 cursor-pointer disabled:opacity-50 shrink-0"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-emerald-400' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-zinc-300' : ''}`} />
             <span>{isRefreshing ? 'Fetching...' : 'Refresh Insights'}</span>
           </button>
         </div>
@@ -599,7 +599,7 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
           onClick={() => setSelectedAccountId('all')}
           className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-all shrink-0 flex items-center space-x-2 cursor-pointer ${
             selectedAccountId === 'all'
-              ? 'bg-emerald-600 text-white shadow-xs'
+              ? 'bg-zinc-900 text-white shadow-xs'
               : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'
           }`}
         >
@@ -615,7 +615,7 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
               onClick={() => setSelectedAccountId(account.id)}
               className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-all shrink-0 flex items-center space-x-2 cursor-pointer ${
                 isSelected
-                  ? 'bg-emerald-600 text-white shadow-xs'
+                  ? 'bg-zinc-900 text-white shadow-xs'
                   : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'
               }`}
             >
@@ -638,7 +638,7 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
                 <span className="font-bold text-gray-900 text-sm truncate">
                   {activeAccount.displayName || activeAccount.username}
                 </span>
-                <span className="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full uppercase tracking-wider shrink-0">
+                <span className="text-[10px] bg-zinc-200 text-zinc-800 font-bold px-2 py-0.5 rounded-full uppercase tracking-wider shrink-0">
                   Live &amp; Connected
                 </span>
               </div>
@@ -648,7 +648,7 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
             </div>
           </div>
           <div className="flex items-center space-x-2 text-xs text-gray-500 font-medium ml-auto sm:ml-0">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <CheckCircle2 className="w-4 h-4 text-zinc-900 shrink-0" />
             <span>Automatic Sync Active</span>
           </div>
         </div>
@@ -684,14 +684,14 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
               type="date"
               value={customStartDate}
               onChange={(e) => setCustomStartDate(e.target.value)}
-              className="px-2.5 py-1 rounded-lg border border-gray-200 text-gray-800 bg-gray-50 text-xs focus:outline-hidden focus:border-emerald-500"
+              className="px-2.5 py-1 rounded-lg border border-gray-200 text-gray-800 bg-gray-50 text-xs focus:outline-hidden focus:border-zinc-900"
             />
             <span className="text-gray-400 font-medium">To</span>
             <input
               type="date"
               value={customEndDate}
               onChange={(e) => setCustomEndDate(e.target.value)}
-              className="px-2.5 py-1 rounded-lg border border-gray-200 text-gray-800 bg-gray-50 text-xs focus:outline-hidden focus:border-emerald-500"
+              className="px-2.5 py-1 rounded-lg border border-gray-200 text-gray-800 bg-gray-50 text-xs focus:outline-hidden focus:border-zinc-900"
             />
           </div>
         )}
@@ -710,7 +710,7 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
         <div className="bg-white border border-gray-200/90 rounded-2xl p-5 shadow-xs space-y-2">
           <div className="flex items-center justify-between text-gray-400">
             <span className="text-xs font-semibold uppercase tracking-wider">Posts Published</span>
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+            <CheckCircle2 className="w-4 h-4 text-zinc-900" />
           </div>
           <div className="text-2xl font-extrabold text-gray-900">
             {currentMetrics.postCount}
@@ -720,7 +720,7 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
             {postsChange !== null && (
               <span
                 className={`font-semibold flex items-center space-x-0.5 ${
-                  postsChange >= 0 ? 'text-emerald-600' : 'text-rose-600'
+                  postsChange >= 0 ? 'text-zinc-900' : 'text-rose-600'
                 }`}
               >
                 {postsChange >= 0 ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
@@ -734,7 +734,7 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
         <div className="bg-white border border-gray-200/90 rounded-2xl p-5 shadow-xs space-y-2">
           <div className="flex items-center justify-between text-gray-400">
             <span className="text-xs font-semibold uppercase tracking-wider">Views / Reach</span>
-            <Eye className="w-4 h-4 text-indigo-600" />
+            <Eye className="w-4 h-4 text-zinc-900" />
           </div>
           <div className="text-2xl font-extrabold text-gray-900">
             {currentMetrics.views !== null ? currentMetrics.views.toLocaleString() : 'Not available'}
@@ -744,7 +744,7 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
             {viewsChange !== null && (
               <span
                 className={`font-semibold flex items-center space-x-0.5 ${
-                  viewsChange >= 0 ? 'text-emerald-600' : 'text-rose-600'
+                  viewsChange >= 0 ? 'text-zinc-900' : 'text-rose-600'
                 }`}
               >
                 {viewsChange >= 0 ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
@@ -768,7 +768,7 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
             {interactionsChange !== null && (
               <span
                 className={`font-semibold flex items-center space-x-0.5 ${
-                  interactionsChange >= 0 ? 'text-emerald-600' : 'text-rose-600'
+                  interactionsChange >= 0 ? 'text-zinc-900' : 'text-rose-600'
                 }`}
               >
                 {interactionsChange >= 0 ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
@@ -793,7 +793,7 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
           </div>
           <div className="text-xs text-gray-500 flex items-center justify-between pt-1 border-t border-gray-100">
             <span>Per viewed audience</span>
-            <span className="text-emerald-600 font-semibold">Active</span>
+            <span className="text-zinc-900 font-semibold">Active</span>
           </div>
         </div>
       </div>
@@ -873,7 +873,7 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
             const areaD = `${pathD} L ${points[points.length - 1].x} ${height - paddingY} L ${points[0].x} ${height - paddingY} Z`;
 
             return (
-              <div className="w-full h-full relative">
+              <div className="w-full h-full relative text-zinc-900 dark:text-white">
                 <svg
                   viewBox={`0 0 ${width} ${height}`}
                   className="w-full h-full overflow-visible"
@@ -881,8 +881,8 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
                 >
                   <defs>
                     <linearGradient id="chartGradient" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#10b981" stopOpacity="0.25" />
-                      <stop offset="100%" stopColor="#10b981" stopOpacity="0.0" />
+                      <stop offset="0%" stopColor="currentColor" stopOpacity="0.22" />
+                      <stop offset="100%" stopColor="currentColor" stopOpacity="0.0" />
                     </linearGradient>
                   </defs>
 
@@ -897,7 +897,8 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
                           y1={y}
                           x2={width - paddingX}
                           y2={y}
-                          stroke="#f3f4f6"
+                          stroke="currentColor"
+                          strokeOpacity="0.1"
                           strokeWidth="1"
                         />
                         <text
@@ -917,7 +918,7 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
                   <path d={areaD} fill="url(#chartGradient)" />
 
                   {/* Line stroke */}
-                  <path d={pathD} fill="none" stroke="#059669" strokeWidth="2.5" strokeLinecap="round" />
+                  <path d={pathD} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
 
                   {/* Data points */}
                   {points.map((p, idx) => (
@@ -926,7 +927,7 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
                       cx={p.x}
                       cy={p.y}
                       r={hoveredChartPoint?.fullDateStr === p.data.fullDateStr ? 5 : 3}
-                      className="cursor-pointer transition-all fill-emerald-600 stroke-white stroke-2"
+                      className="cursor-pointer transition-all fill-zinc-900 dark:fill-white stroke-white dark:stroke-zinc-950 stroke-2"
                       onMouseEnter={() => setHoveredChartPoint(p.data)}
                     />
                   ))}
@@ -953,7 +954,7 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
                       </div>
                       <div className="flex items-center justify-between space-x-3">
                         <span className="text-gray-400">Posts Dispatched:</span>
-                        <span className="font-bold text-emerald-400">{hoveredChartPoint.posts}</span>
+                        <span className="font-bold text-zinc-300">{hoveredChartPoint.posts}</span>
                       </div>
                     </div>
                   </div>
@@ -984,7 +985,7 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
                 placeholder="Search caption..."
                 value={tableSearch}
                 onChange={(e) => setTableSearch(e.target.value)}
-                className="pl-8 pr-3 py-1.5 text-xs rounded-xl border border-gray-200 text-gray-800 focus:outline-hidden focus:border-emerald-500 w-full"
+                className="pl-8 pr-3 py-1.5 text-xs rounded-xl border border-gray-200 text-gray-800 focus:outline-hidden focus:border-zinc-900 w-full"
               />
             </div>
 
@@ -992,7 +993,7 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
             <select
               value={tableSort}
               onChange={(e) => setTableSort(e.target.value as TableSortType)}
-              className="px-3 py-1.5 text-xs font-semibold text-gray-700 border border-gray-200 rounded-xl bg-gray-50 focus:outline-hidden focus:border-emerald-500 cursor-pointer"
+              className="px-3 py-1.5 text-xs font-semibold text-gray-700 border border-gray-200 rounded-xl bg-gray-50 focus:outline-hidden focus:border-zinc-900 cursor-pointer"
             >
               <option value="recent">Most Recent</option>
               <option value="top">Top Performing</option>
@@ -1174,7 +1175,7 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
                       </td>
 
                       {/* Engagement Rate */}
-                      <td className="py-3 text-right font-semibold text-emerald-700">
+                      <td className="py-3 text-right font-semibold text-zinc-800">
                         {rate !== null ? `${rate.toFixed(2)}%` : totalInteractions > 0 ? `${totalInteractions} actions` : '—'}
                       </td>
 
@@ -1185,7 +1186,7 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
                             e.stopPropagation();
                             setInspectedPost(post);
                           }}
-                          className="px-2.5 py-1 rounded-lg border border-gray-200 hover:border-emerald-500 hover:bg-emerald-50 text-gray-700 hover:text-emerald-700 text-[11px] font-semibold transition-all cursor-pointer"
+                          className="px-2.5 py-1 rounded-lg border border-gray-200 hover:border-zinc-900 hover:bg-zinc-100 text-gray-700 hover:text-zinc-800 text-[11px] font-semibold transition-all cursor-pointer"
                         >
                           Inspect
                         </button>
@@ -1208,7 +1209,7 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
           >
             <div className="flex items-center justify-between border-b border-gray-100 pb-3">
               <div className="flex items-center space-x-2">
-                <span className="text-xs font-bold text-emerald-800 bg-emerald-100 px-2.5 py-0.5 rounded-full">
+                <span className="text-xs font-bold text-zinc-800 bg-zinc-200 px-2.5 py-0.5 rounded-full">
                   PUBLISHED
                 </span>
                 <span className="text-xs text-gray-500">
@@ -1278,7 +1279,7 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
                               href={res.externalPostUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="text-emerald-600 hover:text-emerald-700 font-semibold flex items-center space-x-1"
+                              className="text-zinc-900 hover:text-zinc-800 font-semibold flex items-center space-x-1"
                             >
                               <span>View live</span>
                               <ExternalLink className="w-3 h-3" />

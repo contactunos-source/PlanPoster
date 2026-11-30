@@ -178,6 +178,7 @@ export async function GET(req: NextRequest) {
     }
 
     const discoveredAccounts: DiscoveredAccount[] = [];
+    let lastLimitBlock: { limit?: number; current?: number; planId?: string } | null = null;
 
     // Personal Profile Account Model
     const personalAccount: SocialAccount = {
@@ -261,10 +262,18 @@ export async function GET(req: NextRequest) {
                 };
 
                 const orgSaveRes = await DatabaseService.saveAccount(orgAccount, userId, workspaceId);
-                discoveredAccounts.push({
-                  account: orgAccount,
-                  isDuplicate: orgSaveRes.isDuplicate,
-                });
+                if (orgSaveRes.success) {
+                  discoveredAccounts.push({
+                    account: orgAccount,
+                    isDuplicate: orgSaveRes.isDuplicate,
+                  });
+                } else if (orgSaveRes.limitReached) {
+                  lastLimitBlock = {
+                    limit: orgSaveRes.limit,
+                    current: orgSaveRes.current,
+                    planId: orgSaveRes.planId,
+                  };
+                }
               }
             } catch (orgErr) {
               console.warn(`[LinkedIn OAuth] Failed to fetch organization details for ${orgUrn}:`, orgErr);
@@ -278,10 +287,28 @@ export async function GET(req: NextRequest) {
 
     // 4. Save Personal Account
     const personalSaveRes = await DatabaseService.saveAccount(personalAccount, userId, workspaceId);
-    discoveredAccounts.push({
-      account: personalAccount,
-      isDuplicate: personalSaveRes.isDuplicate,
-    });
+    if (personalSaveRes.success) {
+      discoveredAccounts.push({
+        account: personalAccount,
+        isDuplicate: personalSaveRes.isDuplicate,
+      });
+    } else if (personalSaveRes.limitReached) {
+      lastLimitBlock = {
+        limit: personalSaveRes.limit,
+        current: personalSaveRes.current,
+        planId: personalSaveRes.planId,
+      };
+    }
+
+    if (discoveredAccounts.length === 0 && lastLimitBlock) {
+      return makeRedirect({
+        limit_reached: 'true',
+        platform: 'linkedin',
+        limit: String(lastLimitBlock.limit || 3),
+        current: String(lastLimitBlock.current || 3),
+        plan_id: lastLimitBlock.planId || 'free',
+      });
+    }
 
     // Check if multiple accounts were discovered (e.g. Profile + Page(s), Buffer style)
     if (discoveredAccounts.length > 1) {
