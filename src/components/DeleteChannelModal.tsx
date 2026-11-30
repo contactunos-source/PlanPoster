@@ -3,30 +3,48 @@
 import React, { useState, useRef } from 'react';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import { SocialAccount } from '@/types/social';
-import { AlertTriangle, Trash2, X, ShieldAlert, Loader2 } from 'lucide-react';
+import { PlatformLogo } from './SocialIcons';
+import { PLATFORM_CONFIGS } from '@/lib/constants';
+import { supabase } from '@/lib/supabase';
+import { RefreshCw, Trash2, X, Loader2 } from 'lucide-react';
 
 interface DeleteChannelModalProps {
   account: SocialAccount;
   workspaceId?: string;
+  userId?: string;
   isOpen: boolean;
   onClose: () => void;
   onConfirmDelete: (accountId: string) => Promise<void> | void;
 }
 
+const OAUTH_REFRESH_PLATFORMS = new Set([
+  'facebook',
+  'instagram',
+  'linkedin',
+  'threads',
+  'youtube',
+  'twitter',
+]);
+
 export const DeleteChannelModal: React.FC<DeleteChannelModalProps> = ({
   account,
   workspaceId,
+  userId,
   isOpen,
   onClose,
   onConfirmDelete,
 }) => {
   const [confirmationInput, setConfirmationInput] = useState('');
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [avatarFailed, setAvatarFailed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const modalBoxRef = useRef<HTMLDivElement>(null);
 
+  const isBusy = isDeleting || isRefreshing;
+
   useClickOutside(modalBoxRef, () => {
-    if (!isDeleting) onClose();
+    if (!isBusy) onClose();
   }, {
     enabled: isOpen,
   });
@@ -35,14 +53,42 @@ export const DeleteChannelModal: React.FC<DeleteChannelModalProps> = ({
 
   const REQUIRED_TEXT = 'DELETE CHANNEL';
   const isMatch = confirmationInput.trim() === REQUIRED_TEXT;
+  const platformConfig = PLATFORM_CONFIGS[account.platform];
+
+  const handleRefreshConnection = async () => {
+    if (isBusy) return;
+    setError(null);
+    setIsRefreshing(true);
+
+    try {
+      let resolvedUserId = userId || account.userId || '';
+      if (!resolvedUserId) {
+        const { data } = await supabase.auth.getUser();
+        resolvedUserId = data.user?.id || '';
+      }
+
+      if (OAUTH_REFRESH_PLATFORMS.has(account.platform)) {
+        window.location.href = `/api/auth/${account.platform}?workspace_id=${encodeURIComponent(
+          workspaceId || ''
+        )}&user_id=${encodeURIComponent(resolvedUserId)}`;
+        return;
+      }
+
+      window.location.href = '/dashboard?tab=connections';
+    } catch (err) {
+      console.error('Failed to initiate connection refresh:', err);
+      setIsRefreshing(false);
+      setError('Could not start connection refresh. Please try again.');
+    }
+  };
 
   const handleDelete = async () => {
-    if (!isMatch || isDeleting) return;
+    if (!isMatch || isBusy) return;
     setIsDeleting(true);
     setError(null);
 
     try {
-      // 1. Call secure channel deletion API to revoke tokens and clean up jobs
+      // 1. Call channel deletion API to disconnect channel and clean up queued jobs
       const res = await fetch('/api/channels/delete', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -54,31 +100,39 @@ export const DeleteChannelModal: React.FC<DeleteChannelModalProps> = ({
 
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        throw new Error(data.error || 'Failed to revoke channel connection on server');
+        throw new Error(data.error || 'Failed to disconnect channel on server');
       }
 
       // 2. Trigger parent callback to update local state and database
       await onConfirmDelete(account.id);
       onClose();
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Channel deletion failed:', err);
-      setError(err?.message || 'Failed to delete channel. Please try again.');
+      const msg = err instanceof Error ? err.message : 'Failed to disconnect channel. Please try again.';
+      setError(msg);
     } finally {
       setIsDeleting(false);
     }
   };
 
-  const platformLabel = account.platform === 'facebook'
-    ? 'Facebook Page'
-    : account.platform === 'instagram'
-    ? 'Instagram Business Account'
-    : account.platform.charAt(0).toUpperCase() + account.platform.slice(1);
+  const platformLabel =
+    account.platform === 'facebook'
+      ? 'Facebook Page'
+      : account.platform === 'instagram'
+      ? 'Instagram Professional Account'
+      : account.platform === 'linkedin'
+      ? 'LinkedIn Account'
+      : account.platform === 'threads'
+      ? 'Threads Profile'
+      : account.platform === 'youtube'
+      ? 'YouTube Channel'
+      : platformConfig?.name || account.platform.charAt(0).toUpperCase() + account.platform.slice(1);
 
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-fade-in"
       onClick={(e) => {
-        if (e.target === e.currentTarget && !isDeleting) onClose();
+        if (e.target === e.currentTarget && !isBusy) onClose();
       }}
     >
       <div
@@ -86,20 +140,21 @@ export const DeleteChannelModal: React.FC<DeleteChannelModalProps> = ({
         className="bg-white rounded-2xl max-w-md w-full border border-gray-200 shadow-2xl overflow-hidden animate-scale-in"
       >
         {/* Header */}
-        <div className="px-6 pt-6 pb-4 flex items-start justify-between border-b border-gray-100">
-          <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200/80 flex items-center justify-center text-rose-600 shrink-0">
-              <ShieldAlert className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="text-sm font-bold text-gray-900">Disconnect Social Channel</h3>
-              <p className="text-xs text-gray-500">Permanent channel removal & token revocation</p>
-            </div>
+        <div className="px-6 pt-5 pb-4 flex items-start justify-between border-b border-gray-100">
+          <div className="min-w-0 pr-3">
+            <h3 className="text-base font-bold text-gray-900 truncate">
+              Disconnect {account.displayName || 'Channel'}
+            </h3>
+            <p className="text-xs text-gray-500 mt-0.5">
+              Remove this connected channel from PlanPoster
+            </p>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            disabled={isDeleting}
-            className="text-gray-400 hover:text-gray-600 p-1 rounded-lg transition-colors"
+            disabled={isBusy}
+            aria-label="Close dialog"
+            className="text-gray-400 hover:text-gray-600 p-1 rounded-lg transition-colors cursor-pointer disabled:opacity-40"
           >
             <X className="w-4 h-4" />
           </button>
@@ -109,58 +164,84 @@ export const DeleteChannelModal: React.FC<DeleteChannelModalProps> = ({
         <div className="p-6 space-y-4">
           {/* Target Account Badge */}
           <div className="bg-gray-50 border border-gray-200 rounded-xl p-3 flex items-center space-x-3">
-            {account.avatarUrl ? (
-              <img
-                src={account.avatarUrl}
-                alt={account.displayName}
-                className="w-10 h-10 rounded-full object-cover ring-2 ring-white shadow-2xs"
-                referrerPolicy="no-referrer"
-              />
-            ) : (
-              <div className="w-10 h-10 rounded-full bg-blue-600 text-white font-bold text-sm flex items-center justify-center">
-                {account.displayName.charAt(0)}
-              </div>
-            )}
+            <div className="relative shrink-0">
+              {account.avatarUrl && !avatarFailed ? (
+                <img
+                  src={account.avatarUrl}
+                  alt={account.displayName}
+                  className="w-10 h-10 rounded-full object-cover ring-2 ring-white shadow-2xs"
+                  referrerPolicy="no-referrer"
+                  onError={() => setAvatarFailed(true)}
+                />
+              ) : (
+                <div className="w-10 h-10 rounded-full bg-gray-200 text-gray-700 font-bold text-sm flex items-center justify-center">
+                  {account.displayName.charAt(0).toUpperCase()}
+                </div>
+              )}
+              {platformConfig && (
+                <div
+                  className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full flex items-center justify-center text-white ring-2 ring-white shadow-2xs"
+                  style={{ backgroundColor: platformConfig.color }}
+                >
+                  <PlatformLogo platform={account.platform} className="w-2.5 h-2.5" />
+                </div>
+              )}
+            </div>
             <div className="min-w-0 flex-1">
               <div className="text-xs font-bold text-gray-900 truncate">{account.displayName}</div>
               <div className="text-[11px] text-gray-500 flex items-center space-x-1.5">
                 <span className="font-medium text-gray-700">{platformLabel}</span>
-                {account.username && <span>@{account.username}</span>}
+                {account.username && (
+                  <span className="truncate">
+                    {account.username.startsWith('@') ? account.username : `@${account.username}`}
+                  </span>
+                )}
               </div>
             </div>
           </div>
 
-          {/* Explanation Notice */}
-          <div className="bg-rose-50/70 border border-rose-200/70 rounded-xl p-3.5 space-y-2">
-            <div className="flex items-center space-x-2 text-rose-800 text-xs font-bold">
-              <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
-              <span>Consequences of Disconnecting:</span>
-            </div>
-            <ul className="text-[11px] text-rose-700/90 space-y-1 list-disc list-inside leading-relaxed pl-1">
-              <li>Stored OAuth access tokens will be securely deleted and revoked.</li>
-              <li>Pending scheduled posts targeting this channel will be paused or cancelled.</li>
-              <li>Historical published posts and analytics will remain preserved in your dashboard.</li>
-            </ul>
+          {/* Calm Non-Technical Description + Refresh Connection Action */}
+          <div className="space-y-3 text-[13px] text-gray-600 leading-relaxed">
+            <p>
+              You will no longer be able to publish or schedule new posts to this{' '}
+              <span className="font-medium text-gray-900">{platformLabel}</span>. Upcoming
+              scheduled posts for this channel will be paused, while your past posts and analytics
+              stay saved in your dashboard.{' '}
+              <span className="font-semibold text-gray-900">This cannot be undone.</span>
+            </p>
+            <p className="text-gray-700">
+              Having issues with your connection? Try{' '}
+              <button
+                type="button"
+                onClick={handleRefreshConnection}
+                disabled={isBusy}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-gray-100 hover:bg-emerald-50 border border-gray-200 hover:border-emerald-300 text-xs font-bold text-gray-900 hover:text-emerald-700 transition-colors cursor-pointer disabled:opacity-50 align-middle"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
+                <span>{isRefreshing ? 'Connecting...' : 'Refresh Connection'}</span>
+              </button>{' '}
+              first.
+            </p>
           </div>
 
           {error && (
-            <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-600">
+            <div className="p-3 bg-gray-50 border border-gray-300 rounded-xl text-xs text-gray-800 font-medium">
               {error}
             </div>
           )}
 
-          {/* Confirmation Input */}
-          <div className="space-y-2">
+          {/* Confirmation Input (Preserved DELETE CHANNEL contract) */}
+          <div className="space-y-2 pt-1">
             <label className="block text-xs font-semibold text-gray-700">
-              To confirm, type <span className="font-mono font-bold text-rose-600">{REQUIRED_TEXT}</span> below:
+              To confirm, type <span className="font-mono font-bold text-gray-900">{REQUIRED_TEXT}</span> below:
             </label>
             <input
               type="text"
               value={confirmationInput}
               onChange={(e) => setConfirmationInput(e.target.value)}
               placeholder="Type DELETE CHANNEL"
-              disabled={isDeleting}
-              className="w-full px-3.5 py-2 text-xs rounded-xl border border-gray-300 focus:outline-hidden focus:border-rose-500 focus:ring-1 focus:ring-rose-500 font-mono text-gray-900 placeholder:text-gray-400"
+              disabled={isBusy}
+              className="w-full px-3.5 py-2 text-xs rounded-xl border border-gray-300 focus:outline-hidden focus:border-gray-900 focus:ring-1 focus:ring-gray-900/15 font-mono text-gray-900 placeholder:text-gray-400"
               autoFocus
             />
           </div>
@@ -171,16 +252,16 @@ export const DeleteChannelModal: React.FC<DeleteChannelModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            disabled={isDeleting}
-            className="px-4 py-2 rounded-xl text-xs font-semibold text-gray-700 hover:bg-gray-200 transition-colors"
+            disabled={isBusy}
+            className="px-4 py-2 rounded-xl text-xs font-semibold text-gray-700 hover:bg-gray-200 transition-colors cursor-pointer disabled:opacity-40"
           >
             Cancel
           </button>
           <button
             type="button"
             onClick={handleDelete}
-            disabled={!isMatch || isDeleting}
-            className="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center space-x-1.5 shadow-xs"
+            disabled={!isMatch || isBusy}
+            className="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center space-x-1.5 shadow-xs cursor-pointer"
           >
             {isDeleting ? (
               <>

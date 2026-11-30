@@ -1201,12 +1201,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           isOpen={Boolean(channelToDelete)}
           account={channelToDelete}
           workspaceId={currentWorkspace.id}
+          userId={authUser?.id}
           onClose={() => setChannelToDelete(null)}
           onConfirmDelete={async (accountId) => {
             if (onRemoveAccount) {
               await onRemoveAccount(accountId);
             }
-            showToast('Channel disconnected and access tokens purged.');
+            showToast('Channel disconnected successfully.');
           }}
         />
       )}

@@ -43,6 +43,8 @@ interface ConnectedAccountsProps {
   onRefreshAccount: (id: string) => void;
   onNavigateToTab?: (tab: any) => void;
   onShowSuccessToast?: (message: string) => void;
+  pendingOAuthSearch?: string;
+  onConsumeOAuthSearch?: () => void;
   authUser?: any;
 }
 
@@ -69,6 +71,8 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
   onRefreshAccount,
   onNavigateToTab,
   onShowSuccessToast,
+  pendingOAuthSearch,
+  onConsumeOAuthSearch,
   authUser,
 }) => {
   // Modal state
@@ -176,13 +180,20 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
   // UI Feedback
   const [isRefreshingAll, setIsRefreshingAll] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [failedAvatarUrls, setFailedAvatarUrls] = useState<Record<string, boolean>>({});
 
-  // Redesigned Social Account Connection Result Modal State (matching reference image)
+  const markAvatarFailed = (url?: string) => {
+    if (!url) return;
+    setFailedAvatarUrls((prev) => (prev[url] ? prev : { ...prev, [url]: true }));
+  };
+
+  // Social Account Connection Result Modal State
   const [resultModal, setResultModal] = useState<{
     isOpen: boolean;
     status: 'success' | 'already_connected' | 'error';
     platform: SocialPlatform;
     accountName?: string;
+    accountUsername?: string;
     avatarUrl?: string;
     errorMessage?: string;
   } | null>(null);
@@ -203,34 +214,34 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
   const renderPlatformCornerBadge = (platform: SocialPlatform) => {
     if (platform === 'youtube') {
       return (
-        <div className="w-6 h-6 rounded-full bg-red-600 flex items-center justify-center shadow-md border-2 border-[#1c1d1f]">
+        <div className="w-6 h-6 rounded-full bg-red-600 flex items-center justify-center shadow-md border-2 border-white">
           <PlatformLogo platform="youtube" className="w-3.5 h-3.5 text-white" />
         </div>
       );
     }
     if (platform === 'instagram') {
       return (
-        <div className="w-6 h-6 rounded-full bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600 flex items-center justify-center shadow-md border-2 border-[#1c1d1f]">
+        <div className="w-6 h-6 rounded-full bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600 flex items-center justify-center shadow-md border-2 border-white">
           <PlatformLogo platform="instagram" className="w-3.5 h-3.5 text-white" />
         </div>
       );
     }
     if (platform === 'facebook') {
       return (
-        <div className="w-6 h-6 rounded-full bg-blue-600 flex items-center justify-center shadow-md border-2 border-[#1c1d1f]">
+        <div className="w-6 h-6 rounded-full bg-blue-600 flex items-center justify-center shadow-md border-2 border-white">
           <PlatformLogo platform="facebook" className="w-3.5 h-3.5 text-white" />
         </div>
       );
     }
     if (platform === 'linkedin') {
       return (
-        <div className="w-6 h-6 rounded-full bg-[#0A66C2] flex items-center justify-center shadow-md border-2 border-[#1c1d1f]">
+        <div className="w-6 h-6 rounded-full bg-[#0A66C2] flex items-center justify-center shadow-md border-2 border-white">
           <PlatformLogo platform="linkedin" className="w-3.5 h-3.5 text-white" />
         </div>
       );
     }
     return (
-      <div className="w-6 h-6 rounded-full bg-black flex items-center justify-center shadow-md border-2 border-[#1c1d1f]">
+      <div className="w-6 h-6 rounded-full bg-black flex items-center justify-center shadow-md border-2 border-white">
         <PlatformLogo platform={platform} className="w-3.5 h-3.5 text-white" />
       </div>
     );
@@ -255,7 +266,9 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
     }
   }, [accounts, onRemoveAccount]);
 
-  // Auto-check for server environment token and OAuth redirect callback
+  const lastProcessedOAuthRef = useRef<string | null>(null);
+
+  // Load saved environment Facebook config once on mount
   useEffect(() => {
     fetch('/api/facebook/saved-config')
       .then((res) => res.json())
@@ -265,33 +278,98 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
         }
       })
       .catch(() => {});
+  }, []);
 
-    // Check if returning from Meta OAuth
-    if (typeof window !== 'undefined') {
-      const safeDecode = (val: string | null): string => {
-        if (!val) return '';
-        try {
-          return decodeURIComponent(val.replace(/\+/g, ' '));
-        } catch {
-          return val;
-        }
-      };
+  // Process OAuth redirect feedback (including preserved search params when Dashboard cleans the URL before mount)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
 
-      const urlParams = new URLSearchParams(window.location.search);
-      const isFbSuccess = urlParams.get('fb_connect_success');
-      const isIgSuccess = urlParams.get('ig_connect_success');
-      const isLiSuccess = urlParams.get('li_connect_success');
-      const isThSuccess = urlParams.get('th_connect_success');
-      const isLiSelect = urlParams.get('li_select_accounts');
-      const isAlreadyConnected = urlParams.get('already_connected');
-      const connectedName = urlParams.get('connected_account_name') || 'Social Account';
-      const connectedAvatar = urlParams.get('connected_account_avatar') || '';
-      const noIgFound = urlParams.get('no_instagram_found');
-      const discoveredJson = urlParams.get('discovered_pages');
-      const returningPlatform = (urlParams.get('platform') as SocialPlatform) || (isIgSuccess || noIgFound ? 'instagram' : isThSuccess ? 'threads' : isLiSuccess || isAlreadyConnected || isLiSelect ? 'linkedin' : 'facebook');
-      const authError = urlParams.get('error');
-      const authNotice = urlParams.get('notice');
+    const getStoredPendingSearch = (): string => {
+      try {
+        return sessionStorage.getItem('pb_pending_oauth_return') || '';
+      } catch {
+        return '';
+      }
+    };
 
+    const rawSearch = window.location.search || pendingOAuthSearch || getStoredPendingSearch();
+    if (!rawSearch) return;
+    if (lastProcessedOAuthRef.current === rawSearch) return;
+
+    const safeDecode = (val: string | null): string => {
+      if (!val) return '';
+      try {
+        return decodeURIComponent(val.replace(/\+/g, ' '));
+      } catch {
+        return val;
+      }
+    };
+
+    const urlParams = new URLSearchParams(rawSearch);
+    const isFbSuccess = urlParams.get('fb_connect_success') === 'true';
+    const isIgSuccess = urlParams.get('ig_connect_success') === 'true';
+    const isLiSuccess = urlParams.get('li_connect_success') === 'true';
+    const isThSuccess = urlParams.get('th_connect_success') === 'true';
+    const isYtSuccess = urlParams.get('youtube_connect_success') === 'true';
+    const isLiSelect = urlParams.get('li_select_accounts') === 'true';
+    const isAlreadyConnected = urlParams.get('already_connected') === 'true';
+    const rawConnectedName = safeDecode(urlParams.get('connected_account_name'));
+    const rawConnectedAvatar = safeDecode(urlParams.get('connected_account_avatar'));
+    const noIgFound = urlParams.get('no_instagram_found') === 'true';
+    const discoveredJson = urlParams.get('discovered_pages');
+    const returningPlatform =
+      (urlParams.get('platform') as SocialPlatform) ||
+      (isIgSuccess || noIgFound
+        ? 'instagram'
+        : isThSuccess
+        ? 'threads'
+        : isYtSuccess
+        ? 'youtube'
+        : isLiSuccess || isAlreadyConnected || isLiSelect
+        ? 'linkedin'
+        : 'facebook');
+    const authError = urlParams.get('error');
+    const authNotice = urlParams.get('notice');
+
+    const hasRecognizedFeedback = Boolean(
+      isFbSuccess ||
+        isIgSuccess ||
+        isLiSuccess ||
+        isThSuccess ||
+        isYtSuccess ||
+        isLiSelect ||
+        isAlreadyConnected ||
+        noIgFound ||
+        authError ||
+        authNotice
+    );
+    if (!hasRecognizedFeedback) return;
+
+    lastProcessedOAuthRef.current = rawSearch;
+
+    const matchedAccount =
+      accounts.find(
+        (a) =>
+          a.platform === returningPlatform &&
+          rawConnectedName &&
+          a.displayName?.toLowerCase() === rawConnectedName.toLowerCase()
+      ) || accounts.find((a) => a.platform === returningPlatform);
+
+    const platformFallbackName =
+      returningPlatform === 'facebook'
+        ? 'Facebook Page'
+        : returningPlatform === 'instagram'
+        ? 'Instagram Account'
+        : returningPlatform === 'threads'
+        ? 'Threads Profile'
+        : returningPlatform === 'youtube'
+        ? 'YouTube Channel'
+        : 'LinkedIn Account';
+
+    const connectedName = rawConnectedName || matchedAccount?.displayName || platformFallbackName;
+    const connectedAvatar = rawConnectedAvatar || matchedAccount?.avatarUrl || '';
+
+    const applyOAuthFeedback = () => {
       if (isLiSelect && discoveredJson) {
         try {
           const parsed = JSON.parse(discoveredJson);
@@ -300,7 +378,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
             setSelectedPageIds([]);
             setLiStep('confirm');
             setConnectingPlatform('linkedin');
-            if (onRefreshAccount) onRefreshAccount('all');
+            if (!matchedAccount && onRefreshAccount) onRefreshAccount('all');
           }
         } catch {}
       } else if (isAlreadyConnected) {
@@ -309,22 +387,24 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
           status: 'already_connected',
           platform: returningPlatform,
           accountName: connectedName,
+          accountUsername: matchedAccount?.username,
           avatarUrl: connectedAvatar,
         });
         setConnectingPlatform(null);
-        if (onRefreshAccount) {
+        if (!matchedAccount && onRefreshAccount) {
           onRefreshAccount('all');
         }
-      } else if (isLiSuccess || isFbSuccess || isIgSuccess || isThSuccess) {
+      } else if (isLiSuccess || isFbSuccess || isIgSuccess || isThSuccess || isYtSuccess) {
         setResultModal({
           isOpen: true,
           status: 'success',
           platform: returningPlatform,
-          accountName: connectedName || (returningPlatform === 'facebook' ? 'Facebook Page' : returningPlatform === 'instagram' ? 'Instagram Account' : returningPlatform === 'threads' ? 'Threads Profile' : 'LinkedIn Account'),
+          accountName: connectedName,
+          accountUsername: matchedAccount?.username,
           avatarUrl: connectedAvatar,
         });
         setConnectingPlatform(null);
-        if (onRefreshAccount) {
+        if (!matchedAccount && onRefreshAccount) {
           onRefreshAccount('all');
         }
       } else if (authError) {
@@ -353,13 +433,21 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
         setDiscoveredPages([]);
       }
 
-      if (authError || authNotice || isFbSuccess || isIgSuccess || isThSuccess || noIgFound || isLiSuccess || isAlreadyConnected || urlParams.get('workspace_id') || urlParams.get('platform')) {
-        try {
-          window.history.replaceState({}, '', '/channels');
-        } catch {}
-      }
+      onConsumeOAuthSearch?.();
+    };
+
+    try {
+      sessionStorage.removeItem('pb_pending_oauth_return');
+    } catch {}
+
+    if (window.location.search) {
+      try {
+        window.history.replaceState({}, '', '/connections');
+      } catch {}
     }
-  }, []);
+
+    queueMicrotask(applyOAuthFeedback);
+  }, [pendingOAuthSearch]);
 
   // Reset any redirecting states on page back/forward navigation
   useEffect(() => {
@@ -798,210 +886,214 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
         </div>
       )}
 
-      {/* Redesigned Social Account Connection Result Screen (Matching PlanPoster White Theme) */}
-      {resultModal && resultModal.isOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setResultModal(null);
-          }}
-        >
+      {/* Social Account Connection Result Modal (Prominent Medium Popup on PlanPoster White Theme) */}
+      {resultModal && resultModal.isOpen && (() => {
+        const liveMatchedAccount =
+          accounts.find(
+            (a) =>
+              a.platform === resultModal.platform &&
+              resultModal.accountName &&
+              a.displayName?.toLowerCase() === resultModal.accountName.toLowerCase()
+          ) || accounts.find((a) => a.platform === resultModal.platform);
+
+        const preferredAvatar =
+          liveMatchedAccount?.avatarUrl && liveMatchedAccount.avatarUrl.includes('supabase.co/storage')
+            ? liveMatchedAccount.avatarUrl
+            : resultModal.avatarUrl || liveMatchedAccount?.avatarUrl || '';
+
+        const avatarSrc =
+          preferredAvatar &&
+          !preferredAvatar.includes('name=user_') &&
+          !preferredAvatar.includes('ui-avatars.com') &&
+          !failedAvatarUrls[preferredAvatar]
+            ? preferredAvatar
+            : null;
+
+        const displayHandle = resultModal.accountUsername || liveMatchedAccount?.username;
+        const platformTitle = PLATFORM_CONFIGS[resultModal.platform]?.name || resultModal.platform;
+
+        return (
           <div
-            ref={resultModalRef}
-            className="bg-white border border-gray-200 text-gray-900 rounded-3xl w-full max-w-lg overflow-hidden shadow-2xl relative animate-in zoom-in-95 duration-200"
+            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setResultModal(null);
+            }}
           >
-            {/* Top Close Button 'X' */}
-            <button
-              onClick={() => setResultModal(null)}
-              className="absolute top-5 right-5 text-gray-400 hover:text-gray-700 p-1.5 rounded-lg hover:bg-gray-100 transition-colors cursor-pointer z-10"
-              aria-label="Close"
+            <div
+              ref={resultModalRef}
+              className="bg-white border border-gray-200 text-gray-900 rounded-3xl w-full max-w-lg overflow-hidden shadow-2xl relative animate-in zoom-in-95 duration-200"
             >
-              <X className="w-5 h-5" />
-            </button>
+              {/* Top Close Button 'X' */}
+              <button
+                type="button"
+                onClick={() => setResultModal(null)}
+                className="absolute top-5 right-5 text-gray-400 hover:text-gray-700 p-1.5 rounded-lg hover:bg-gray-100 transition-colors cursor-pointer z-10"
+                aria-label="Close"
+              >
+                <X className="w-5 h-5" />
+              </button>
 
-            {/* Modal Body */}
-            <div className="p-8 sm:p-10 text-center">
-              {/* Centered Avatar Box with Corner Platform Badge */}
-              <div className="relative inline-block mx-auto mb-6">
-                <div className="w-20 h-20 rounded-2xl overflow-hidden bg-gray-50 border-2 border-gray-200 shadow-md flex items-center justify-center">
-                  {(() => {
-                    const avatarSrc = resultModal.avatarUrl &&
-                      !resultModal.avatarUrl.includes('name=user_') &&
-                      !resultModal.avatarUrl.includes('ui-avatars.com')
-                      ? resultModal.avatarUrl
-                      : null;
-
-                    if (avatarSrc) {
-                      return (
-                        <img
-                          src={avatarSrc}
-                          alt={resultModal.accountName || 'Channel avatar'}
-                          className="w-full h-full object-cover"
-                          referrerPolicy="no-referrer"
-                          onError={(e) => {
-                            const target = e.currentTarget;
-                            target.onerror = null;
-                            target.style.display = 'none';
-                            const parent = target.parentElement;
-                            if (parent && !parent.querySelector('.modal-avatar-fallback')) {
-                              const avatarDiv = document.createElement('div');
-                              avatarDiv.className = 'modal-avatar-fallback w-full h-full bg-gray-100 flex items-center justify-center text-gray-400';
-                              avatarDiv.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>';
-                              parent.appendChild(avatarDiv);
-                            }
-                          }}
-                        />
-                      );
-                    }
-
-                    return (
-                      <div className="w-full h-full flex items-center justify-center bg-gray-100 text-gray-400">
+              {/* Modal Body */}
+              <div className="p-8 sm:p-10 text-center">
+                {/* Centered Account Logo/Avatar with Corner Platform Badge */}
+                <div className="relative inline-block mx-auto mb-5">
+                  <div className="w-20 h-20 rounded-2xl overflow-hidden bg-gray-50 border-2 border-gray-200 shadow-md flex items-center justify-center">
+                    {avatarSrc ? (
+                      <img
+                        src={avatarSrc}
+                        alt={resultModal.accountName || 'Channel avatar'}
+                        className="w-full h-full object-cover"
+                        referrerPolicy="no-referrer"
+                        onError={() => markAvatarFailed(avatarSrc)}
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center bg-gray-100 text-gray-500">
                         <User className="w-10 h-10 text-gray-400" />
                       </div>
-                    );
-                  })()}
+                    )}
+                  </div>
+
+                  {/* Corner Platform Badge */}
+                  <div className="absolute -bottom-1.5 -right-1.5">
+                    {resultModal.status === 'error' ? (
+                      <div className="w-6 h-6 rounded-full bg-rose-600 flex items-center justify-center shadow-md border-2 border-white">
+                        <AlertCircle className="w-3.5 h-3.5 text-white" />
+                      </div>
+                    ) : (
+                      renderPlatformCornerBadge(resultModal.platform)
+                    )}
+                  </div>
                 </div>
 
-                {/* Platform Badge on Bottom-Right of Avatar */}
-                <div className="absolute -bottom-1.5 -right-1.5">
-                  {resultModal.status === 'error' ? (
-                    <div className="w-6 h-6 rounded-full bg-rose-600 flex items-center justify-center shadow-md border-2 border-white">
-                      <AlertCircle className="w-3.5 h-3.5 text-white" />
+                {/* Title / Heading */}
+                {resultModal.status === 'already_connected' ? (
+                  <h2 className="text-xl sm:text-2xl font-extrabold text-gray-950 tracking-tight mb-3">
+                    &apos;{resultModal.accountName || 'This channel'}&apos; is already connected
+                  </h2>
+                ) : resultModal.status === 'success' ? (
+                  <>
+                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold mb-3">
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>{platformTitle} Verified</span>
                     </div>
-                  ) : (
-                    <div className="rounded-full border-2 border-white shadow-xs">
-                      {renderPlatformCornerBadge(resultModal.platform)}
-                    </div>
-                  )}
-                </div>
+                    <h2 className="text-xl sm:text-2xl font-extrabold text-gray-950 tracking-tight mb-2">
+                      Successfully Connected to PlanPoster!
+                    </h2>
+                    {resultModal.accountName && (
+                      <div className="mb-2">
+                        <p className="text-base font-bold text-gray-900">
+                          {resultModal.accountName}
+                        </p>
+                        {displayHandle && (
+                          <p className="text-xs font-medium text-gray-500 mt-0.5">
+                            {displayHandle.startsWith('@') ? displayHandle : `@${displayHandle}`}
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <h2 className="text-xl sm:text-2xl font-extrabold text-gray-950 tracking-tight mb-2">
+                      Connection Failed
+                    </h2>
+                    {resultModal.accountName && (
+                      <p className="text-sm font-bold text-rose-600 mb-2">
+                        &apos;{resultModal.accountName}&apos;
+                      </p>
+                    )}
+                  </>
+                )}
+
+                {/* Short Description */}
+                {resultModal.status === 'already_connected' ? (
+                  <p className="text-xs sm:text-sm text-gray-600 max-w-sm mx-auto leading-relaxed">
+                    Your {platformTitle} account is already linked to PlanPoster. To connect a different account, make sure you are signed into that account on{' '}
+                    <strong className="text-gray-900 font-semibold">{platformTitle}</strong> and try again.
+                  </p>
+                ) : resultModal.status === 'success' ? (
+                  <p className="text-xs sm:text-sm text-gray-600 max-w-sm mx-auto leading-relaxed">
+                    Your {platformTitle} account is now connected to PlanPoster and ready for publishing and analytics.
+                  </p>
+                ) : (
+                  <div className="space-y-3 max-w-sm mx-auto text-left">
+                    {resultModal.errorMessage?.includes('PERSONAL_ACCOUNT_DETECTED') ||
+                    resultModal.errorMessage?.toLowerCase().includes('personal account') ? (
+                      <div className="p-4 bg-amber-50 border border-amber-200 rounded-2xl space-y-2.5">
+                        <div className="flex items-center space-x-2 text-amber-900 font-bold text-xs sm:text-sm">
+                          <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+                          <span>Professional Account Required</span>
+                        </div>
+                        <p className="text-xs text-amber-800 leading-relaxed">
+                          Meta APIs require an <strong>Instagram Professional (Business or Creator)</strong> account. Personal accounts cannot connect or publish.
+                        </p>
+                        <div className="bg-white rounded-xl p-3 border border-amber-200/80 text-xs text-gray-700 space-y-1 font-medium shadow-2xs">
+                          <div className="font-bold text-amber-950 text-[11px] uppercase tracking-wider">
+                            Switch in 10s (100% Free):
+                          </div>
+                          <ol className="list-decimal list-inside space-y-1 text-gray-600 pl-0.5 text-[11px] leading-relaxed">
+                            <li>Open Instagram app &gt; Profile</li>
+                            <li>Menu (☰) &gt; Settings and privacy</li>
+                            <li>Account type and tools &gt; Switch to professional</li>
+                            <li>Return here and tap Try Again!</li>
+                          </ol>
+                        </div>
+                      </div>
+                    ) : (
+                      <p className="text-xs sm:text-sm text-gray-600 text-center leading-relaxed">
+                        {resultModal.errorMessage ||
+                          'Unable to connect your account. Please check your account permissions and try again.'}
+                      </p>
+                    )}
+                  </div>
+                )}
               </div>
 
-              {/* Title / Heading */}
-              {resultModal.status === 'already_connected' ? (
-                <h2 className="text-xl sm:text-2xl font-extrabold text-gray-950 tracking-tight mb-3">
-                  &apos;{resultModal.accountName || 'This channel'}&apos; is already connected
-                </h2>
-              ) : resultModal.status === 'success' ? (
-                <>
-                  <h2 className="text-xl sm:text-2xl font-extrabold text-gray-950 tracking-tight mb-2">
-                    Account Connected Successfully!
-                  </h2>
-                  {resultModal.accountName && (
-                    <p className="text-sm font-bold text-emerald-600 mb-2">
-                      &apos;{resultModal.accountName}&apos;
-                    </p>
-                  )}
-                </>
-              ) : (
-                <>
-                  <h2 className="text-xl sm:text-2xl font-extrabold text-gray-950 tracking-tight mb-2">
-                    Connection Failed
-                  </h2>
-                  {resultModal.accountName && (
-                    <p className="text-sm font-bold text-rose-600 mb-2">
-                      &apos;{resultModal.accountName}&apos;
-                    </p>
-                  )}
-                </>
-              )}
-
-              {/* Short Description */}
-              {resultModal.status === 'already_connected' ? (
-                <p className="text-xs sm:text-sm text-gray-600 max-w-sm mx-auto leading-relaxed">
-                  If you meant to connect another account, please make sure you are logged into the right account on{' '}
-                  <strong className="text-gray-900 font-semibold">
-                    {PLATFORM_CONFIGS[resultModal.platform]?.name || resultModal.platform}
-                  </strong>{' '}
-                  and try connecting your channel again.
-                </p>
-              ) : resultModal.status === 'success' ? (
-                <p className="text-xs sm:text-sm text-gray-600 max-w-sm mx-auto leading-relaxed">
-                  Your {PLATFORM_CONFIGS[resultModal.platform]?.name || resultModal.platform} account is now
-                  connected and ready for automated publishing and analytics.
-                </p>
-              ) : (
-                <div className="space-y-3 max-w-sm mx-auto text-left">
-                  {resultModal.errorMessage?.includes('PERSONAL_ACCOUNT_DETECTED') ||
-                  resultModal.errorMessage?.toLowerCase().includes('personal account') ? (
-                    <div className="p-4 bg-amber-50 border border-amber-200 rounded-2xl space-y-2.5">
-                      <div className="flex items-center space-x-2 text-amber-900 font-bold text-xs sm:text-sm">
-                        <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
-                        <span>Professional Account Required</span>
-                      </div>
-                      <p className="text-xs text-amber-800 leading-relaxed">
-                        Meta APIs require an <strong>Instagram Professional (Business or Creator)</strong> account. Personal accounts cannot connect or publish.
-                      </p>
-                      <div className="bg-white rounded-xl p-3 border border-amber-200/80 text-xs text-gray-700 space-y-1 font-medium shadow-2xs">
-                        <div className="font-bold text-amber-950 text-[11px] uppercase tracking-wider">
-                          Switch in 10s (100% Free):
-                        </div>
-                        <ol className="list-decimal list-inside space-y-1 text-gray-600 pl-0.5 text-[11px] leading-relaxed">
-                          <li>Open Instagram app &gt; Profile</li>
-                          <li>Menu (☰) &gt; Settings and privacy</li>
-                          <li>Account type and tools &gt; Switch to professional</li>
-                          <li>Return here and tap Try Again!</li>
-                        </ol>
-                      </div>
-                    </div>
-                  ) : (
-                    <p className="text-xs sm:text-sm text-gray-600 text-center leading-relaxed">
-                      {resultModal.errorMessage ||
-                        'Unable to connect your account. Please check your account permissions and try again.'}
-                    </p>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {/* Bottom Footer Separator & Action Buttons */}
-            <div className="px-8 py-4 border-t border-gray-100 bg-gray-50/80 flex items-center justify-end">
-              {resultModal.status === 'already_connected' ? (
-                <button
-                  type="button"
-                  onClick={() => setResultModal(null)}
-                  className="px-6 py-2.5 rounded-xl bg-gray-900 hover:bg-black text-white font-bold text-xs sm:text-sm transition-colors cursor-pointer shadow-xs"
-                >
-                  Back to Channels
-                </button>
-              ) : resultModal.status === 'success' ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setResultModal(null);
-                    if (onRefreshAccount) {
-                      onRefreshAccount('all');
-                    }
-                  }}
-                  className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-xs sm:text-sm transition-colors cursor-pointer shadow-xs"
-                >
-                  Save / Continue
-                </button>
-              ) : (
-                <div className="flex items-center space-x-3">
+              {/* Bottom Footer Separator & Action Buttons */}
+              <div className="px-8 py-4 border-t border-gray-100 bg-gray-50/80 flex items-center justify-end">
+                {resultModal.status === 'already_connected' ? (
                   <button
                     type="button"
                     onClick={() => setResultModal(null)}
-                    className="px-4 py-2.5 rounded-xl bg-gray-200 hover:bg-gray-300 text-gray-700 font-semibold text-xs sm:text-sm transition-colors cursor-pointer"
+                    className="px-6 py-2.5 rounded-xl bg-gray-900 hover:bg-black text-white font-bold text-xs sm:text-sm transition-colors cursor-pointer shadow-xs"
                   >
                     Back to Channels
                   </button>
+                ) : resultModal.status === 'success' ? (
                   <button
                     type="button"
-                    onClick={() => {
-                      const plat = resultModal.platform;
-                      setResultModal(null);
-                      handleStartConnect(plat);
-                    }}
+                    onClick={() => setResultModal(null)}
                     className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-xs sm:text-sm transition-colors cursor-pointer shadow-xs"
                   >
-                    Try Again
+                    Continue
                   </button>
-                </div>
-              )}
+                ) : (
+                  <div className="flex items-center space-x-3">
+                    <button
+                      type="button"
+                      onClick={() => setResultModal(null)}
+                      className="px-4 py-2.5 rounded-xl bg-gray-200 hover:bg-gray-300 text-gray-700 font-semibold text-xs sm:text-sm transition-colors cursor-pointer"
+                    >
+                      Back to Channels
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const plat = resultModal.platform;
+                        setResultModal(null);
+                        handleStartConnect(plat);
+                      }}
+                      className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-xs sm:text-sm transition-colors cursor-pointer shadow-xs"
+                    >
+                      Try Again
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* Top Header & Quotas Overview Ribbon */}
       <div className="space-y-6 mb-8 font-sans">
@@ -1185,11 +1277,13 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
                             {/* Profile Picture with Platform Overlay */}
                             <div className="relative shrink-0">
                               {(() => {
-                                const avatarSrc = account.avatarUrl &&
+                                const avatarSrc =
+                                  account.avatarUrl &&
                                   !account.avatarUrl.includes('name=user_') &&
-                                  !account.avatarUrl.includes('ui-avatars.com')
-                                  ? account.avatarUrl
-                                  : null;
+                                  !account.avatarUrl.includes('ui-avatars.com') &&
+                                  !failedAvatarUrls[account.avatarUrl]
+                                    ? account.avatarUrl
+                                    : null;
 
                                 if (avatarSrc) {
                                   return (
@@ -1198,11 +1292,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
                                       alt={account.displayName}
                                       referrerPolicy="no-referrer"
                                       className="w-12 h-12 rounded-full object-cover ring-2 ring-gray-100 shadow-2xs"
-                                      onError={(e) => {
-                                        const target = e.target as HTMLImageElement;
-                                        target.onerror = null;
-                                        target.src = '/images/default-avatar.png';
-                                      }}
+                                      onError={() => markAvatarFailed(avatarSrc)}
                                     />
                                   );
                                 }
@@ -1994,25 +2084,22 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
                           >
                             <div className="flex items-center space-x-3.5">
                               <div className="w-11 h-11 rounded-xl bg-[#0A66C2]/15 border border-[#0A66C2]/25 overflow-hidden flex items-center justify-center shrink-0">
-                                {acc.avatarUrl && !acc.avatarUrl.includes('plan-poster-avatar.png') && !acc.avatarUrl.includes('ui-avatars.com') ? (
+                                {acc.avatarUrl &&
+                                !acc.avatarUrl.includes('plan-poster-avatar.png') &&
+                                !acc.avatarUrl.includes('ui-avatars.com') &&
+                                !failedAvatarUrls[acc.avatarUrl] ? (
                                   <img
                                     src={acc.avatarUrl}
                                     alt={acc.name}
                                     className="w-full h-full object-cover"
                                     referrerPolicy="no-referrer"
-                                    onError={(e) => {
-                                      const target = e.currentTarget;
-                                      target.onerror = null;
-                                      target.style.display = 'none';
-                                      if (target.nextElementSibling) {
-                                        (target.nextElementSibling as HTMLElement).style.display = 'flex';
-                                      }
-                                    }}
+                                    onError={() => markAvatarFailed(acc.avatarUrl)}
                                   />
-                                ) : null}
-                                <div className={`w-full h-full items-center justify-center ${acc.avatarUrl && !acc.avatarUrl.includes('plan-poster-avatar.png') && !acc.avatarUrl.includes('ui-avatars.com') ? 'hidden' : 'flex'}`}>
-                                  <User className="w-5 h-5 text-[#0A66C2]" />
-                                </div>
+                                ) : (
+                                  <div className="w-full h-full flex items-center justify-center">
+                                    <User className="w-5 h-5 text-[#0A66C2]" />
+                                  </div>
+                                )}
                               </div>
                               <div>
                                 <div className="text-sm font-bold text-gray-950 leading-tight">
@@ -2075,11 +2162,12 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
           isOpen={Boolean(channelToDelete)}
           account={channelToDelete}
           workspaceId={currentWorkspaceId}
+          userId={authUser?.id}
           onClose={() => setChannelToDelete(null)}
           onConfirmDelete={async (accountId) => {
             onRemoveAccount(accountId);
             if (onShowSuccessToast) {
-              onShowSuccessToast('Channel disconnected and access tokens revoked.');
+              onShowSuccessToast('Channel disconnected successfully.');
             }
           }}
         />

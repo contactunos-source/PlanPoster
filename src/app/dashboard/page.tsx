@@ -126,10 +126,33 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
   const [authUser, setAuthUser] = useState<any>(null);
   const [authChecking, setAuthChecking] = useState(true);
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
+  const [pendingOAuthSearch, setPendingOAuthSearch] = useState<string>('');
   const currentUserIdRef = React.useRef<string | null>(null);
   const initializingUserIdRef = React.useRef<string | null>(null);
   const postsRequestVersionRef = React.useRef<number>(0);
   const refreshDebounceTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const mergeSyncedAvatars = (syncedAccounts: Array<{ id: string; avatarUrl?: string }>) => {
+    if (!Array.isArray(syncedAccounts) || syncedAccounts.length === 0) return;
+    setAccounts((prev) => {
+      let hasChanges = false;
+      const next = prev.map((acc) => {
+        const matched = syncedAccounts.find((a) => a.id === acc.id);
+        if (!matched?.avatarUrl || matched.avatarUrl === acc.avatarUrl) return acc;
+        // Keep already-mirrored permanent Supabase Storage avatars stable to prevent image flashing
+        if (
+          acc.avatarUrl &&
+          acc.avatarUrl.includes('supabase.co/storage') &&
+          !matched.avatarUrl.includes('supabase.co/storage')
+        ) {
+          return acc;
+        }
+        hasChanges = true;
+        return { ...acc, avatarUrl: matched.avatarUrl };
+      });
+      return hasChanges ? next : prev;
+    });
+  };
 
   const mergeUpdatedPostsIntoState = (updatedSubset: Post[]) => {
     if (!Array.isArray(updatedSubset) || updatedSubset.length === 0) return;
@@ -214,12 +237,7 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
         .then((r) => r.json())
         .then((res) => {
           if (res?.success && Array.isArray(res.accounts)) {
-            setAccounts((prev) =>
-              prev.map((acc) => {
-                const matched = res.accounts.find((a: any) => a.id === acc.id);
-                return matched?.avatarUrl ? { ...acc, avatarUrl: matched.avatarUrl } : acc;
-              })
-            );
+            mergeSyncedAvatars(res.accounts);
           }
         })
         .catch((e) => console.warn('[AvatarSync] Notice:', e));
@@ -463,23 +481,42 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
   // Listen for OAuth callbacks or URL navigation params
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search);
-      const isOauthReturn =
+      const rawSearch = window.location.search;
+      const params = new URLSearchParams(rawSearch);
+      const hasOauthFeedback =
         params.get('fb_connect_success') === 'true' ||
         params.get('ig_connect_success') === 'true' ||
         params.get('youtube_connect_success') === 'true' ||
         params.get('li_connect_success') === 'true' ||
-        params.get('tab') === 'connections' ||
-        params.get('error');
+        params.get('th_connect_success') === 'true' ||
+        params.get('li_select_accounts') === 'true' ||
+        params.get('no_instagram_found') === 'true' ||
+        params.get('already_connected') === 'true' ||
+        Boolean(params.get('error')) ||
+        Boolean(params.get('notice'));
+      const isOauthReturn = hasOauthFeedback || params.get('tab') === 'connections';
+
+      if (hasOauthFeedback && rawSearch) {
+        try {
+          sessionStorage.setItem('pb_pending_oauth_return', rawSearch);
+        } catch {}
+        queueMicrotask(() => {
+          setPendingOAuthSearch(rawSearch);
+        });
+      }
 
       if (isOauthReturn) {
         handleTabChange('connections');
-        // Instantly refresh connected accounts from Supabase single source of truth
-        DatabaseService.getAccounts(currentUserIdRef.current || undefined).then((fresh) => {
-          if (fresh && fresh.length > 0) {
-            setAccounts(fresh);
-          }
-        }).catch((err) => console.warn('Failed to refresh accounts on OAuth return:', err));
+        // Refresh connected accounts immediately if user session is already active (otherwise initUserData loads them)
+        if (currentUserIdRef.current) {
+          DatabaseService.getAccounts(currentUserIdRef.current)
+            .then((fresh) => {
+              if (fresh && fresh.length > 0) {
+                setAccounts(fresh);
+              }
+            })
+            .catch((err) => console.warn('Failed to refresh accounts on OAuth return:', err));
+        }
 
         if (params.get('fb_connect_success') === 'true') {
           setSuccessToast('Facebook page connected successfully!');
@@ -489,13 +526,19 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
           setSuccessToast('YouTube channel connected successfully!');
         } else if (params.get('li_connect_success') === 'true') {
           setSuccessToast('LinkedIn account connected successfully!');
+        } else if (params.get('th_connect_success') === 'true') {
+          setSuccessToast('Threads profile connected successfully!');
         }
       }
 
       // Buffer Clean URL Enforcement: Purge any query parameters from address bar immediately
-      if (window.location.search) {
+      if (rawSearch) {
         const cleanPath = window.location.pathname.replace(/\/$/, '') || '/dashboard';
-        const targetCleanPath = pathToTabMap[cleanPath] ? cleanPath : (tabToPathMap[activeTab] || '/dashboard');
+        const targetCleanPath = isOauthReturn
+          ? '/connections'
+          : pathToTabMap[cleanPath]
+          ? cleanPath
+          : tabToPathMap[activeTab] || '/dashboard';
         window.history.replaceState(null, '', targetCleanPath);
       }
     }
@@ -622,16 +665,6 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
   const draftCount = posts.filter((p) => p.status === 'draft').length;
   const failedCount = posts.filter((p) => p.status === 'failed').length;
 
-  // Tab switching skeleton effect for ultra-smooth professional transitions
-  const [isTabTransitioning, setIsTabTransitioning] = useState(false);
-  const tabTransitionTimerRef = useRef<NodeJS.Timeout | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (tabTransitionTimerRef.current) clearTimeout(tabTransitionTimerRef.current);
-    };
-  }, []);
-
   // Real-time Document Title & Browser Address Bar Synchronization
   useEffect(() => {
     if (typeof document !== 'undefined') {
@@ -650,11 +683,6 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
   const handleTabChange = (tab: ActiveTab) => {
     if (activeTab !== tab) {
       setPreviousTab(activeTab);
-      setIsTabTransitioning(true);
-      if (tabTransitionTimerRef.current) clearTimeout(tabTransitionTimerRef.current);
-      tabTransitionTimerRef.current = setTimeout(() => {
-        setIsTabTransitioning(false);
-      }, 140);
     }
     setActiveTab(tab);
 
@@ -1071,12 +1099,7 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
           .then((res) => res.json())
           .then((syncData) => {
             if (syncData?.success && Array.isArray(syncData.accounts)) {
-              setAccounts((prev) =>
-                prev.map((acc) => {
-                  const matched = syncData.accounts.find((a: any) => a.id === acc.id);
-                  return matched?.avatarUrl ? { ...acc, avatarUrl: matched.avatarUrl } : acc;
-                })
-              );
+              mergeSyncedAvatars(syncData.accounts);
             }
           })
           .catch((e) => console.warn('Avatar sync background notice:', e));
@@ -1208,10 +1231,6 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
         )}
 
         <div className="flex-1">
-        {isTabTransitioning ? (
-          <DashboardSkeletonLoader fullPage={false} message="" />
-        ) : (
-          <>
             {activeTab === 'new-post' && (
               <NewPostLaunchpad
                 onSelectType={handleCreateTypeSelected}
@@ -1250,6 +1269,13 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
             onRefreshAccount={handleRefreshAccount}
             onNavigateToTab={handleTabChange}
             onShowSuccessToast={(msg) => setSuccessToast(msg)}
+            pendingOAuthSearch={pendingOAuthSearch}
+            onConsumeOAuthSearch={() => {
+              setPendingOAuthSearch('');
+              try {
+                sessionStorage.removeItem('pb_pending_oauth_return');
+              } catch {}
+            }}
             authUser={authUser}
           />
         )}
@@ -1371,8 +1397,6 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
             onRemoveAccount={handleRemoveAccount}
             onUpdateWorkspace={() => {}}
           />
-        )}
-          </>
         )}
         </div>
         {/* Mobile Native Bottom Navigation Bar */}
