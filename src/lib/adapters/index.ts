@@ -144,6 +144,10 @@ export const instagramAdapter: PlatformAdapter = {
             postType: isStory ? 'story' : isCarousel ? 'carousel' : effectivePostType,
             isAiGenerated: Boolean(override?.isAiGenerated ?? post.isAiGenerated),
             collaborators: isStory ? undefined : (override?.collaborator ?? post.collaborators),
+            audioName: !isStory && override?.music?.title
+              ? `${override.music.title}${override.music.artist ? ` - ${override.music.artist}` : ''}`
+              : override?.music?.audioName,
+            productTags: isStory ? undefined : override?.productTagItems,
           }),
         });
 
