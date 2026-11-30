@@ -62,7 +62,7 @@ OWNER_MFA_ENABLED=true`;
       {/* Security Status Card */}
       <div className="bg-white p-5 rounded-2xl border border-gray-200/90 shadow-xs space-y-4">
         <div className="flex items-center space-x-2 border-b border-gray-100 pb-3">
-          <div className="w-8 h-8 rounded-xl bg-[#CAE6D1]/65 text-[#386646] flex items-center justify-center">
+          <div className="w-8 h-8 rounded-xl bg-[#F4F6E8] text-[#5F8651] flex items-center justify-center">
             <ShieldCheck className="w-4 h-4" />
           </div>
           <div>
@@ -77,7 +77,7 @@ OWNER_MFA_ENABLED=true`;
               <span className="font-bold text-gray-900 block">Authorized Owner Account</span>
               <span className="text-gray-500 font-mono text-[11px]">{ownerEmail}</span>
             </div>
-            <span className="px-2 py-0.5 rounded-full bg-[#CAE6D1]/65 text-[#1F3A28] text-[10px] font-bold border border-[#A4CEB0]">
+            <span className="px-2 py-0.5 rounded-full bg-[#F4F6E8] text-[#46663A] text-[10px] font-bold border border-[#5F8651]/30">
               Verified Owner
             </span>
           </div>
@@ -87,7 +87,7 @@ OWNER_MFA_ENABLED=true`;
               <span className="font-bold text-gray-900 block">Session Encryption</span>
               <span className="text-gray-500 text-[11px]">HMAC SHA-256 with 4-hour sliding TTL</span>
             </div>
-            <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[10px] font-bold border border-blue-200 font-mono">
+            <span className="px-2 py-0.5 rounded-full bg-[#F4F6E8] text-[#5F8651] text-[10px] font-bold border border-[#5F8651]/30 font-mono">
               HttpOnly; SameSite=Lax
             </span>
           </div>
@@ -97,7 +97,7 @@ OWNER_MFA_ENABLED=true`;
               <span className="font-bold text-gray-900 block">Brute-Force Rate Limiting</span>
               <span className="text-gray-500 text-[11px]">Max 5 attempts with 15-minute IP lockout</span>
             </div>
-            <span className="px-2 py-0.5 rounded-full bg-[#CAE6D1]/65 text-[#1F3A28] text-[10px] font-bold border border-[#A4CEB0]">
+            <span className="px-2 py-0.5 rounded-full bg-[#F4F6E8] text-[#46663A] text-[10px] font-bold border border-[#5F8651]/30">
               Active Protection
             </span>
           </div>
@@ -116,12 +116,12 @@ OWNER_MFA_ENABLED=true`;
             onClick={() => copyToClipboard(envSample, 'env')}
             className="px-2.5 py-1 rounded-lg border border-gray-200 hover:bg-gray-50 text-xs font-semibold text-gray-700 flex items-center space-x-1 cursor-pointer"
           >
-            {copiedEnv ? <Check className="w-3.5 h-3.5 text-[#386646]" /> : <Copy className="w-3.5 h-3.5" />}
+            {copiedEnv ? <Check className="w-3.5 h-3.5 text-[#5F8651]" /> : <Copy className="w-3.5 h-3.5" />}
             <span>{copiedEnv ? 'Copied' : 'Copy Config'}</span>
           </button>
         </div>
 
-        <pre className="p-3.5 rounded-xl bg-gray-950 text-[#CAE6D1] font-mono text-[11px] overflow-x-auto">
+        <pre className="p-3.5 rounded-xl bg-gray-950 text-[#F4F6E8] font-mono text-[11px] overflow-x-auto">
           {envSample}
         </pre>
       </div>
@@ -140,7 +140,7 @@ OWNER_MFA_ENABLED=true`;
             onClick={() => copyToClipboard('cat supabase/migrations/20261030_owner_admin_system.sql', 'sql')}
             className="px-2.5 py-1 rounded-lg border border-gray-200 hover:bg-gray-50 text-xs font-semibold text-gray-700 flex items-center space-x-1 cursor-pointer"
           >
-            {copiedSql ? <Check className="w-3.5 h-3.5 text-[#386646]" /> : <Copy className="w-3.5 h-3.5" />}
+            {copiedSql ? <Check className="w-3.5 h-3.5 text-[#5F8651]" /> : <Copy className="w-3.5 h-3.5" />}
             <span>{copiedSql ? 'Copied Command' : 'Copy Migration Command'}</span>
           </button>
         </div>

@@ -2,7 +2,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #ffffff;
+  --background: #F4F6E8;
   --foreground: #111827;
   --font-inter: var(--font-nunito);
   --font-geist-sans: var(--font-nunito);
@@ -227,18 +227,18 @@ html.dark .text-\[\#6d3ee8\] {
   color: #c4b5fd !important;
 }
 
-html.dark [class*="bg-[#CAE6D1]"] {
-  background-color: rgba(46, 87, 59, 0.38) !important;
+html.dark [class*="bg-[#F4F6E8]"] {
+  background-color: rgba(95, 134, 81, 0.22) !important;
 }
 
-html.dark [class*="border-[#9CC7A8]"],
-html.dark [class*="border-[#8AB898]"],
-html.dark [class*="border-[#A4CEB0]"] {
-  border-color: rgba(202, 230, 209, 0.35) !important;
+html.dark [class*="border-[#5F8651]"],
+html.dark [class*="border-[#D5DEC4]"] {
+  border-color: rgba(95, 134, 81, 0.4) !important;
 }
 
-html.dark [class*="text-[#182B1E]"] {
-  color: #CAE6D1 !important;
+html.dark [class*="text-[#5F8651]"],
+html.dark [class*="text-[#46663A]"] {
+  color: #F4F6E8 !important;
 }
 
 html.dark .bg-purple-50 {
@@ -351,7 +351,7 @@ html.dark .border-blue-200 {
 .skeleton-shimmer {
   position: relative;
   overflow: hidden;
-  background-color: #f3f4f6;
+  background-color: #ECEFD9;
 }
 
 .skeleton-shimmer::after {

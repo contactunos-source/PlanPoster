@@ -33,12 +33,12 @@ export const NewPostLaunchpad: React.FC<NewPostLaunchpadProps> = ({
         {/* Text Post */}
         <div
           onClick={() => onSelectType('text')}
-          className="group relative flex flex-col items-center justify-center p-8 bg-white border border-gray-200 rounded-2xl hover:border-[#6FA581] hover:shadow-md transition-all cursor-pointer text-center min-h-[260px]"
+          className="group relative flex flex-col items-center justify-center p-8 bg-white border border-gray-200 rounded-2xl hover:border-[#5F8651] hover:shadow-md transition-all cursor-pointer text-center min-h-[260px]"
         >
-          <div className="w-16 h-16 rounded-2xl bg-gray-50 group-hover:bg-[#CAE6D1]/65 flex items-center justify-center text-gray-400 group-hover:text-[#23402C] transition-colors mb-4">
+          <div className="w-16 h-16 rounded-2xl bg-gray-50 group-hover:bg-[#F4F6E8] flex items-center justify-center text-gray-400 group-hover:text-[#5F8651] transition-colors mb-4">
             <Type className="w-8 h-8" />
           </div>
-          <h3 className="text-base font-bold text-gray-800 group-hover:text-[#23402C] transition-colors">
+          <h3 className="text-base font-bold text-gray-900 group-hover:text-[#5F8651] transition-colors">
             Text Post
           </h3>
           <p className="text-xs text-gray-400 mt-1 mb-6">Short updates, questions, links and thoughts</p>
@@ -56,12 +56,12 @@ export const NewPostLaunchpad: React.FC<NewPostLaunchpadProps> = ({
         {/* Image Post */}
         <div
           onClick={() => onSelectType('image')}
-          className="group relative flex flex-col items-center justify-center p-8 bg-white border border-gray-200 rounded-2xl hover:border-[#6FA581] hover:shadow-md transition-all cursor-pointer text-center min-h-[260px]"
+          className="group relative flex flex-col items-center justify-center p-8 bg-white border border-gray-200 rounded-2xl hover:border-[#5F8651] hover:shadow-md transition-all cursor-pointer text-center min-h-[260px]"
         >
-          <div className="w-16 h-16 rounded-2xl bg-gray-50 group-hover:bg-[#CAE6D1]/65 flex items-center justify-center text-gray-400 group-hover:text-[#23402C] transition-colors mb-4">
+          <div className="w-16 h-16 rounded-2xl bg-gray-50 group-hover:bg-[#F4F6E8] flex items-center justify-center text-gray-400 group-hover:text-[#5F8651] transition-colors mb-4">
             <ImageIcon className="w-8 h-8" />
           </div>
-          <h3 className="text-base font-bold text-gray-800 group-hover:text-[#23402C] transition-colors">
+          <h3 className="text-base font-bold text-gray-900 group-hover:text-[#5F8651] transition-colors">
             Image Post
           </h3>
           <p className="text-xs text-gray-400 mt-1 mb-6">Photos, graphics, infographics and carousels</p>
@@ -78,12 +78,12 @@ export const NewPostLaunchpad: React.FC<NewPostLaunchpadProps> = ({
         {/* Video Post */}
         <div
           onClick={() => onSelectType('video')}
-          className="group relative flex flex-col items-center justify-center p-8 bg-white border border-gray-200 rounded-2xl hover:border-[#6FA581] hover:shadow-md transition-all cursor-pointer text-center min-h-[260px]"
+          className="group relative flex flex-col items-center justify-center p-8 bg-white border border-gray-200 rounded-2xl hover:border-[#5F8651] hover:shadow-md transition-all cursor-pointer text-center min-h-[260px]"
         >
-          <div className="w-16 h-16 rounded-2xl bg-gray-50 group-hover:bg-[#CAE6D1]/65 flex items-center justify-center text-gray-400 group-hover:text-[#23402C] transition-colors mb-4">
+          <div className="w-16 h-16 rounded-2xl bg-gray-50 group-hover:bg-[#F4F6E8] flex items-center justify-center text-gray-400 group-hover:text-[#5F8651] transition-colors mb-4">
             <VideoIcon className="w-8 h-8" />
           </div>
-          <h3 className="text-base font-bold text-gray-800 group-hover:text-[#23402C] transition-colors">
+          <h3 className="text-base font-bold text-gray-900 group-hover:text-[#5F8651] transition-colors">
             Video Post
           </h3>
           <p className="text-xs text-gray-400 mt-1 mb-6">Reels, Shorts, and widescreen HD videos</p>

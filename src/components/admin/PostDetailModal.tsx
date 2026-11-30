@@ -44,9 +44,9 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
               <span
                 className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider ${
                   post.status === 'published'
-                    ? 'bg-[#CAE6D1]/65 text-[#1F3A28] border border-[#A4CEB0]'
+                    ? 'bg-[#F4F6E8] text-[#46663A] border border-[#5F8651]/30'
                     : post.status === 'scheduled'
-                    ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                    ? 'bg-[#F4F6E8] text-[#5F8651] border border-[#5F8651]/30'
                     : post.status === 'failed'
                     ? 'bg-rose-50 text-rose-700 border border-rose-200'
                     : 'bg-gray-100 text-gray-700'
@@ -63,7 +63,7 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
               <button
                 type="button"
                 onClick={() => onRetry(post.id)}
-                className="px-3 py-1.5 rounded-xl bg-gray-900 hover:bg-black text-white text-xs font-bold flex items-center space-x-1.5 transition-colors cursor-pointer"
+                className="px-3 py-1.5 rounded-xl bg-[#5F8651] hover:bg-[#4E7042] text-[#F4F6E8] text-xs font-bold flex items-center space-x-1.5 transition-colors cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Retry Dispatch</span>
@@ -144,7 +144,7 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
                     key={idx}
                     className={`p-3.5 rounded-xl border space-y-1.5 ${
                       res.status === 'success'
-                        ? 'bg-[#CAE6D1]/50 border-[#9CC7A8]/80'
+                        ? 'bg-[#F4F6E8] border-[#5F8651]/30'
                         : 'bg-rose-50/50 border-rose-200/80'
                     }`}
                   >
@@ -158,7 +158,7 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
                       <span
                         className={`text-[9px] font-bold px-2 py-0.5 rounded-full uppercase ${
                           res.status === 'success'
-                            ? 'bg-[#CAE6D1] text-[#182B1E]'
+                            ? 'bg-[#F4F6E8] text-[#5F8651] border border-[#5F8651]/30'
                             : 'bg-rose-100 text-rose-800'
                         }`}
                       >
@@ -177,7 +177,7 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
                         href={res.externalPostUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-[11px] font-semibold text-[#1F3A28] hover:underline inline-flex items-center space-x-1"
+                        className="text-[11px] font-semibold text-[#46663A] hover:underline inline-flex items-center space-x-1"
                       >
                         <span>View Live Post</span>
                         <ExternalLink className="w-3 h-3" />

@@ -215,7 +215,7 @@ export const DeleteChannelModal: React.FC<DeleteChannelModalProps> = ({
                 type="button"
                 onClick={handleRefreshConnection}
                 disabled={isBusy}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-gray-100 hover:bg-[#CAE6D1]/65 border border-gray-200 hover:border-[#8AB898] text-xs font-bold text-gray-900 hover:text-[#182B1E] transition-colors cursor-pointer disabled:opacity-50 align-middle"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-gray-100 hover:bg-[#F4F6E8] border border-gray-200 hover:border-[#5F8651]/70 text-xs font-bold text-gray-900 hover:text-[#46663A] transition-colors cursor-pointer disabled:opacity-50 align-middle"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
                 <span>{isRefreshing ? 'Connecting...' : 'Refresh Connection'}</span>

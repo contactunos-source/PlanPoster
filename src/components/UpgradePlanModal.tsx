@@ -150,7 +150,7 @@ export const UpgradePlanModal: React.FC<UpgradePlanModalProps> = ({
           email: userEmail,
         },
         theme: {
-          color: selectedPlanId === 'growth' ? '#2563eb' : '#386646',
+          color: '#5F8651',
         },
         handler: async function (response: any) {
           if (safetyTimeoutRef.current) clearTimeout(safetyTimeoutRef.current);
@@ -261,7 +261,7 @@ export const UpgradePlanModal: React.FC<UpgradePlanModalProps> = ({
                 onClick={() => handleToggleInterval('monthly')}
                 className={`px-5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                   billingInterval === 'monthly'
-                    ? 'bg-gray-900 text-white shadow-xs'
+                    ? 'bg-[#5F8651] text-[#F4F6E8] shadow-xs'
                     : 'text-gray-600 hover:text-gray-950'
                 }`}
               >
@@ -272,7 +272,7 @@ export const UpgradePlanModal: React.FC<UpgradePlanModalProps> = ({
                 onClick={() => handleToggleInterval('yearly')}
                 className={`px-5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                   billingInterval === 'yearly'
-                    ? 'bg-[#CAE6D1] text-[#182B1E] shadow-xs'
+                    ? 'bg-[#5F8651] text-[#F4F6E8] shadow-xs'
                     : 'text-gray-600 hover:text-gray-950'
                 }`}
               >
@@ -283,7 +283,7 @@ export const UpgradePlanModal: React.FC<UpgradePlanModalProps> = ({
             {/* Toast when yearly selected (positioned under toggle so it is never clipped) */}
             {showYearlyToast && (
               <div className="bg-gray-900 text-white text-[11px] font-bold px-3.5 py-1.5 rounded-xl shadow-lg flex items-center space-x-1.5 animate-in fade-in slide-in-from-top-1 duration-150 whitespace-nowrap">
-                <CheckCircle2 className="w-3.5 h-3.5 text-[#CAE6D1] shrink-0" />
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#9BC28D] shrink-0" />
                 <span>Your yearly discount has been applied!</span>
                 <button
                   type="button"
@@ -315,14 +315,14 @@ export const UpgradePlanModal: React.FC<UpgradePlanModalProps> = ({
                       ? 'bg-gray-50 border-gray-200 opacity-60 cursor-default'
                       : isSelected
                       ? plan.id === 'growth'
-                        ? 'bg-blue-50/30 border-blue-500 shadow-md ring-2 ring-blue-500/10'
-                        : 'bg-[#CAE6D1]/35 border-[#7AAE8A] shadow-md ring-2 ring-[#CAE6D1]/45'
+                        ? 'bg-[#F4F6E8]/70 border-[#5F8651] shadow-md ring-2 ring-[#5F8651]/15'
+                        : 'bg-[#F4F6E8] border-[#5F8651] shadow-md ring-2 ring-[#5F8651]/20'
                       : 'bg-white border-gray-200 hover:border-gray-300'
                   }`}
                 >
                   {plan.badge && (
                     <span className={`absolute -top-2.5 right-3 text-[9px] font-black uppercase px-2 py-0.5 rounded-full shadow-xs ${
-                      plan.id === 'growth' ? 'bg-blue-600 text-white' : 'bg-[#CAE6D1] text-[#182B1E] border border-[#9CC7A8]'
+                      plan.id === 'growth' ? 'bg-[#4A6B3E] text-[#F4F6E8]' : 'bg-[#5F8651] text-[#F4F6E8]'
                     }`}>
                       {plan.badge}
                     </span>
@@ -346,7 +346,7 @@ export const UpgradePlanModal: React.FC<UpgradePlanModalProps> = ({
                       </div>
                       {isYearly && (
                         <div className="mt-1">
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#CAE6D1]/65 text-[#1F3A28] border border-[#A4CEB0]">
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#F4F6E8] text-[#46663A] border border-[#5F8651]/30">
                             Save ₹{plan.yearlySavingsInr.toLocaleString('en-IN')} yearly
                           </span>
                         </div>
@@ -359,15 +359,15 @@ export const UpgradePlanModal: React.FC<UpgradePlanModalProps> = ({
 
                     <ul className="space-y-1.5 pt-1 text-[11px] text-gray-600">
                       <li className="flex items-center space-x-1.5">
-                        <Check className="w-3.5 h-3.5 text-[#386646] shrink-0" />
+                        <Check className="w-3.5 h-3.5 text-[#5F8651] shrink-0" />
                         <span>Unlimited posts</span>
                       </li>
                       <li className="flex items-center space-x-1.5">
-                        <Check className="w-3.5 h-3.5 text-[#386646] shrink-0" />
+                        <Check className="w-3.5 h-3.5 text-[#5F8651] shrink-0" />
                         <span>{plan.channelsLimit} channel slots</span>
                       </li>
                       <li className="flex items-center space-x-1.5">
-                        <Check className="w-3.5 h-3.5 text-[#386646] shrink-0" />
+                        <Check className="w-3.5 h-3.5 text-[#5F8651] shrink-0" />
                         <span>{plan.analyticsTier === 'advanced' ? 'Advanced' : 'Basic'} analytics</span>
                       </li>
                     </ul>
@@ -378,7 +378,7 @@ export const UpgradePlanModal: React.FC<UpgradePlanModalProps> = ({
                       isCurrent
                         ? 'text-gray-400'
                         : isSelected
-                        ? 'text-[#1F3A28] font-extrabold'
+                        ? 'text-[#46663A] font-extrabold'
                         : 'text-gray-500'
                     }`}>
                       {isCurrent ? 'Current Plan' : isSelected ? 'Selected' : 'Select Plan'}
@@ -394,11 +394,11 @@ export const UpgradePlanModal: React.FC<UpgradePlanModalProps> = ({
             <div className="space-y-1">
               <div className="flex items-center space-x-2">
                 <span className="text-sm font-black text-gray-950">{activePlanConfig.name} Plan</span>
-                <span className="text-xs font-bold text-[#1F3A28] bg-[#CAE6D1]/65 border border-[#A4CEB0] px-2 py-0.5 rounded-full">
+                <span className="text-xs font-bold text-[#46663A] bg-[#F4F6E8] border border-[#5F8651]/30 px-2 py-0.5 rounded-full">
                   {activePriceFormatted} {activePeriodLabel}
                 </span>
                 {isYearly && (
-                  <span className="text-[10px] font-bold text-[#1F3A28] bg-[#CAE6D1]/90 px-2 py-0.5 rounded-full">
+                  <span className="text-[10px] font-bold text-[#46663A] bg-[#F4F6E8] px-2 py-0.5 rounded-full">
                     Save ₹{activePlanConfig.yearlySavingsInr.toLocaleString('en-IN')}
                   </span>
                 )}
@@ -413,7 +413,7 @@ export const UpgradePlanModal: React.FC<UpgradePlanModalProps> = ({
                 type="button"
                 disabled={isLoading || currentNormalized === selectedPlanId}
                 onClick={handleCheckout}
-                className="py-3 px-6 rounded-xl bg-[#CAE6D1] hover:bg-[#B5D9BF] text-[#182B1E] border border-[#9CC7A8] font-bold text-xs flex items-center justify-center space-x-2 shadow-md transition-all cursor-pointer disabled:opacity-50"
+                className="py-3 px-6 rounded-xl bg-[#5F8651] hover:bg-[#4E7042] text-[#F4F6E8] font-bold text-xs flex items-center justify-center space-x-2 shadow-md transition-all cursor-pointer disabled:opacity-50"
               >
                 {isLoading ? (
                   <>
@@ -451,7 +451,7 @@ export const UpgradePlanModal: React.FC<UpgradePlanModalProps> = ({
         {/* Modal Footer */}
         <div className="px-6 py-3 bg-gray-50 border-t border-gray-100 flex items-center justify-between text-[11px] text-gray-500 shrink-0">
           <div className="flex items-center space-x-1.5">
-            <ShieldCheck className="w-3.5 h-3.5 text-[#386646]" />
+            <ShieldCheck className="w-3.5 h-3.5 text-[#5F8651]" />
             <span>100% Secure 256-bit encrypted payment verification.</span>
           </div>
           <button

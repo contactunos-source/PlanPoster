@@ -482,7 +482,7 @@ export default function AdminPage() {
 
   // Authenticated Owner Super Admin Dashboard
   return (
-    <div className="flex h-screen bg-[#f8fafc] overflow-hidden font-sans">
+    <div className="flex h-screen bg-[#F4F6E8] overflow-hidden font-sans">
       {/* Sidebar */}
       <AdminSidebar
         activeTab={activeTab}

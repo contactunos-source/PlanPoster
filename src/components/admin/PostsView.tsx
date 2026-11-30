@@ -144,15 +144,15 @@ export const PostsView: React.FC<PostsViewProps> = ({
         </div>
 
         <div className="bg-white p-3.5 rounded-2xl border border-gray-200/90 shadow-2xs">
-          <div className="text-[10px] font-bold uppercase tracking-wider text-[#386646]">Published</div>
-          <div className="text-xl font-black text-[#386646] mt-1">{postMetrics.published}</div>
-          <div className="text-[10px] text-[#386646]/80 mt-0.5 font-medium">Successfully live</div>
+          <div className="text-[10px] font-bold uppercase tracking-wider text-[#5F8651]">Published</div>
+          <div className="text-xl font-black text-[#5F8651] mt-1">{postMetrics.published}</div>
+          <div className="text-[10px] text-[#5F8651]/85 mt-0.5 font-medium">Successfully live</div>
         </div>
 
         <div className="bg-white p-3.5 rounded-2xl border border-gray-200/90 shadow-2xs">
-          <div className="text-[10px] font-bold uppercase tracking-wider text-blue-600">Scheduled</div>
-          <div className="text-xl font-black text-blue-600 mt-1">{postMetrics.scheduled}</div>
-          <div className="text-[10px] text-blue-600/80 mt-0.5 font-medium">Queued in scheduler</div>
+          <div className="text-[10px] font-bold uppercase tracking-wider text-[#5F8651]">Scheduled</div>
+          <div className="text-xl font-black text-[#5F8651] mt-1">{postMetrics.scheduled}</div>
+          <div className="text-[10px] text-[#5F8651]/80 mt-0.5 font-medium">Queued in scheduler</div>
         </div>
 
         <div className="bg-white p-3.5 rounded-2xl border border-gray-200/90 shadow-2xs">
@@ -221,12 +221,12 @@ export const PostsView: React.FC<PostsViewProps> = ({
 
       {/* Selected Customer Filter Banner */}
       {selectedCustomer !== 'all' && (
-        <div className="bg-[#CAE6D1]/65 border border-[#9CC7A8]/90 rounded-2xl p-3.5 flex items-center justify-between text-xs">
+        <div className="bg-[#F4F6E8] border border-[#5F8651]/30 rounded-2xl p-3.5 flex items-center justify-between text-xs">
           <div className="flex items-center space-x-2.5">
-            <User className="w-4 h-4 text-[#1F3A28]" />
-            <span className="text-[#182B1E] font-medium">
+            <User className="w-4 h-4 text-[#46663A]" />
+            <span className="text-[#46663A] font-medium">
               Filtering posts for customer:{' '}
-              <strong className="font-mono text-[#182B1E] font-bold">{selectedCustomer}</strong> (
+              <strong className="font-mono text-[#46663A] font-bold">{selectedCustomer}</strong> (
               {displayedPosts.length} posts found)
             </span>
           </div>
@@ -236,7 +236,7 @@ export const PostsView: React.FC<PostsViewProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenUserProfile(selectedCustomer)}
-                className="px-3 py-1.5 rounded-xl bg-[#CAE6D1] hover:bg-[#B5D9BF] text-[#182B1E] border border-[#9CC7A8] font-bold text-xs inline-flex items-center space-x-1 transition-colors cursor-pointer shadow-xs"
+                className="px-3 py-1.5 rounded-xl bg-[#5F8651] hover:bg-[#4E7042] text-[#F4F6E8] font-bold text-xs inline-flex items-center space-x-1 transition-colors cursor-pointer shadow-xs"
               >
                 <span>View Full Customer Profile</span>
                 <ExternalLink className="w-3.5 h-3.5" />
@@ -245,7 +245,7 @@ export const PostsView: React.FC<PostsViewProps> = ({
             <button
               type="button"
               onClick={() => setSelectedCustomer('all')}
-              className="px-2.5 py-1.5 rounded-xl text-gray-600 hover:bg-[#CAE6D1] text-xs font-semibold cursor-pointer"
+              className="px-2.5 py-1.5 rounded-xl text-gray-600 hover:bg-[#F4F6E8] text-xs font-semibold cursor-pointer"
             >
               Reset
             </button>
@@ -303,7 +303,7 @@ export const PostsView: React.FC<PostsViewProps> = ({
                             </div>
                           )}
                           <div className="min-w-0">
-                            <p className="font-semibold text-gray-900 truncate group-hover:text-[#182B1E] transition-colors">
+                            <p className="font-semibold text-gray-900 truncate group-hover:text-[#46663A] transition-colors">
                               {post.content || '[No text caption]'}
                             </p>
                             <span className="text-[10px] text-gray-400 block font-mono">
@@ -330,7 +330,7 @@ export const PostsView: React.FC<PostsViewProps> = ({
                           {onOpenUserProfile && (
                             <button
                               type="button"
-                              className="text-gray-400 hover:text-[#182B1E] p-0.5 rounded-sm hover:bg-gray-100 transition-colors"
+                              className="text-gray-400 hover:text-[#46663A] p-0.5 rounded-sm hover:bg-gray-100 transition-colors"
                               title="View Customer Profile"
                             >
                               <ExternalLink className="w-3 h-3" />
@@ -352,9 +352,9 @@ export const PostsView: React.FC<PostsViewProps> = ({
                         <span
                           className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
                             post.status === 'published'
-                              ? 'bg-[#CAE6D1]/65 text-[#1F3A28] border border-[#A4CEB0]'
+                              ? 'bg-[#F4F6E8] text-[#46663A] border border-[#5F8651]/30'
                               : post.status === 'scheduled'
-                              ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                              ? 'bg-[#F4F6E8] text-[#5F8651] border border-[#5F8651]/30'
                               : post.status === 'failed'
                               ? 'bg-rose-50 text-rose-700 border border-rose-200'
                               : 'bg-gray-100 text-gray-700'
@@ -367,7 +367,7 @@ export const PostsView: React.FC<PostsViewProps> = ({
                       {/* Scheduled / Published Date */}
                       <td className="py-3 px-4 text-gray-700 text-[11px]">
                         {post.publishedAt ? (
-                          <span className="text-[#1F3A28] font-medium">
+                          <span className="text-[#46663A] font-medium">
                             {new Date(post.publishedAt).toLocaleString()}
                           </span>
                         ) : post.scheduledFor ? (

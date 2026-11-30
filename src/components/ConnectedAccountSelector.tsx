@@ -80,7 +80,7 @@ export const ConnectedAccountSelector: React.FC<ConnectedAccountSelectorProps> =
           <button
             type="button"
             onClick={onSelectAll}
-            className="text-[#386646] hover:text-[#182B1E] font-bold cursor-pointer transition-colors"
+            className="text-[#5F8651] hover:text-[#46663A] font-bold cursor-pointer transition-colors"
           >
             Select All
           </button>
@@ -118,7 +118,7 @@ export const ConnectedAccountSelector: React.FC<ConnectedAccountSelectorProps> =
                   !isSupported
                     ? 'opacity-25 grayscale cursor-not-allowed ring-1 ring-gray-200'
                     : isSelected
-                    ? 'ring-[2.5px] ring-[#8AB898] ring-offset-2 ring-offset-white shadow-sm scale-105 cursor-pointer'
+                    ? 'ring-[2.5px] ring-[#5F8651]/70 ring-offset-2 ring-offset-white shadow-sm scale-105 cursor-pointer'
                     : 'grayscale opacity-40 hover:opacity-85 hover:grayscale-0 hover:scale-102 cursor-pointer'
                 }`}
                 title={!isSupported ? unsupportedReason : (account.displayName || account.username)}
@@ -203,7 +203,7 @@ export const ConnectedAccountSelector: React.FC<ConnectedAccountSelectorProps> =
           <button
             type="button"
             onClick={onGoToConnections}
-            className="w-12 h-12 rounded-full border-2 border-dashed border-gray-300 hover:border-[#6FA581] hover:bg-[#CAE6D1]/45 text-gray-400 hover:text-[#23402C] flex items-center justify-center transition-all cursor-pointer group shrink-0"
+            className="w-12 h-12 rounded-full border-2 border-dashed border-gray-300 hover:border-[#5F8651] hover:bg-[#F4F6E8] text-gray-400 hover:text-[#5F8651] flex items-center justify-center transition-all cursor-pointer group shrink-0"
             title="Connect another social account"
           >
             <Plus className="w-5 h-5 transition-transform group-hover:scale-110" />

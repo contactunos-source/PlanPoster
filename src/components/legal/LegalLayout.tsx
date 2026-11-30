@@ -43,7 +43,7 @@ export const LegalLayout: React.FC<LegalLayoutProps> = ({
   const pathname = usePathname();
 
   return (
-    <div className="min-h-screen bg-[#fafafa] text-gray-900 font-sans selection:bg-gray-900 selection:text-white">
+    <div className="min-h-screen bg-[#F4F6E8] text-gray-900 font-sans selection:bg-[#5F8651] selection:text-[#F4F6E8]">
       {/* Top Header */}
       <header className="border-b border-gray-200/80 bg-white/90 backdrop-blur-md sticky top-0 z-50">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
@@ -65,7 +65,7 @@ export const LegalLayout: React.FC<LegalLayoutProps> = ({
             </Link>
             <Link
               href="/dashboard"
-              className="inline-flex items-center space-x-1 text-xs font-semibold text-white bg-black hover:bg-gray-800 transition-colors px-3.5 py-1.5 rounded-xl shadow-xs"
+              className="inline-flex items-center space-x-1 text-xs font-semibold text-[#F4F6E8] bg-[#5F8651] hover:bg-[#4E7042] transition-colors px-3.5 py-1.5 rounded-xl shadow-xs"
             >
               <span>Go to App</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -77,8 +77,8 @@ export const LegalLayout: React.FC<LegalLayoutProps> = ({
       {/* Subheader & Navigation Tabs */}
       <section className="bg-white border-b border-gray-200/80">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-10 pb-6">
-          <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-[#CAE6D1]/65 text-[#182B1E] border border-[#9CC7A8]/80 text-xs font-semibold mb-3">
-            <CheckCircle2 className="w-3.5 h-3.5 text-[#386646]" />
+          <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-[#F4F6E8] text-[#46663A] border border-[#5F8651]/30 text-xs font-semibold mb-3">
+            <CheckCircle2 className="w-3.5 h-3.5 text-[#5F8651]" />
             <span>{badge}</span>
           </div>
 
@@ -104,7 +104,7 @@ export const LegalLayout: React.FC<LegalLayoutProps> = ({
                   href={item.href}
                   className={`inline-flex items-center space-x-2 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
                     isActive
-                      ? 'bg-black text-white shadow-xs'
+                      ? 'bg-[#5F8651] text-[#F4F6E8] shadow-xs'
                       : 'text-gray-600 hover:text-black hover:bg-gray-100'
                   }`}
                 >
@@ -138,7 +138,7 @@ export const LegalLayout: React.FC<LegalLayoutProps> = ({
               href="mailto:planposter.team@gmail.com"
               className="inline-flex items-center space-x-2 px-4 py-2.5 rounded-xl bg-white text-gray-900 hover:bg-gray-100 text-xs font-bold transition-colors"
             >
-              <Mail className="w-4 h-4 text-[#386646]" />
+              <Mail className="w-4 h-4 text-[#5F8651]" />
               <span>Contact Legal Team</span>
             </a>
             <Link

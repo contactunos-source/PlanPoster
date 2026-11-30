@@ -90,7 +90,7 @@ export default function SitemapPage() {
                     href={link.href}
                     className="p-4 rounded-2xl border border-gray-200/80 bg-white hover:border-black hover:shadow-xs transition-all group flex items-start space-x-3.5"
                   >
-                    <div className="w-8 h-8 rounded-xl bg-gray-100 group-hover:bg-black group-hover:text-white transition-colors flex items-center justify-center text-gray-800 shrink-0 mt-0.5">
+                    <div className="w-8 h-8 rounded-xl bg-gray-100 group-hover:bg-[#5F8651] group-hover:text-[#F4F6E8] transition-colors flex items-center justify-center text-gray-800 shrink-0 mt-0.5">
                       <Icon className="w-4 h-4" />
                     </div>
 
@@ -104,7 +104,7 @@ export default function SitemapPage() {
                       <p className="text-[11px] text-gray-500 leading-relaxed mt-1 line-clamp-2">
                         {link.desc}
                       </p>
-                      <span className="font-mono text-[10px] text-[#1F3A28] mt-1.5 block">
+                      <span className="font-mono text-[10px] text-[#46663A] mt-1.5 block">
                         {link.href}
                       </span>
                     </div>

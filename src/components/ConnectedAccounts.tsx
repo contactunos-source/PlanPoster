@@ -882,7 +882,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
       platform: connectingPlatform,
       username: clean,
       displayName: clean,
-      avatarUrl: `https://ui-avatars.com/api/?name=${encodeURIComponent(clean)}&background=2E573B&color=fff&size=256&bold=true`,
+      avatarUrl: `https://ui-avatars.com/api/?name=${encodeURIComponent(clean)}&background=5F8651&color=fff&size=256&bold=true`,
       status: 'connected',
       accessToken: genericToken.trim() || undefined,
       followersCount: 0,
@@ -967,11 +967,11 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
       {/* Toast Success Popup */}
       {toastMessage && (
         <div className="fixed top-4 right-4 left-4 sm:left-auto sm:right-8 sm:top-8 bg-gray-900 text-white px-5 py-3 rounded-2xl shadow-2xl flex items-center space-x-3 text-xs z-50 animate-in fade-in slide-in-from-top-4 border border-gray-800">
-          <div className="w-6 h-6 rounded-full bg-[#CAE6D1]/20 text-[#CAE6D1] flex items-center justify-center font-bold shrink-0">
+          <div className="w-6 h-6 rounded-full bg-[#5F8651]/30 text-[#F4F6E8] flex items-center justify-center font-bold shrink-0">
             ✓
           </div>
           <div className="min-w-0">
-            <div className="font-bold text-[#CAE6D1]">Successful!</div>
+            <div className="font-bold text-[#9BC28D]">Successful!</div>
             <div className="text-gray-200 mt-0.5 break-words">{toastMessage}</div>
           </div>
         </div>
@@ -1063,7 +1063,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
                   </h2>
                 ) : resultModal.status === 'success' ? (
                   <>
-                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#CAE6D1]/65 border border-[#A4CEB0] text-[#1F3A28] text-xs font-bold mb-3">
+                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F4F6E8] border border-[#5F8651]/30 text-[#46663A] text-xs font-bold mb-3">
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       <span>{platformTitle} Verified</span>
                     </div>
@@ -1146,7 +1146,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
                   <button
                     type="button"
                     onClick={() => setResultModal(null)}
-                    className="px-6 py-2.5 rounded-xl bg-gray-900 hover:bg-black text-white font-bold text-xs sm:text-sm transition-colors cursor-pointer shadow-xs"
+                    className="px-6 py-2.5 rounded-xl bg-[#5F8651] hover:bg-[#4E7042] text-[#F4F6E8] font-bold text-xs sm:text-sm transition-colors cursor-pointer shadow-xs"
                   >
                     Back to Channels
                   </button>
@@ -1154,7 +1154,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
                   <button
                     type="button"
                     onClick={() => setResultModal(null)}
-                    className="px-6 py-2.5 rounded-xl bg-[#CAE6D1] hover:bg-[#B5D9BF] active:bg-[#A0CAA9] text-[#182B1E] border border-[#9CC7A8] font-bold text-xs sm:text-sm transition-colors cursor-pointer shadow-xs"
+                    className="px-6 py-2.5 rounded-xl bg-[#5F8651] hover:bg-[#4E7042] active:bg-[#405E36] text-[#F4F6E8] font-bold text-xs sm:text-sm transition-colors cursor-pointer shadow-xs"
                   >
                     Continue
                   </button>
@@ -1174,7 +1174,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
                         setResultModal(null);
                         handleStartConnect(plat);
                       }}
-                      className="px-6 py-2.5 rounded-xl bg-[#CAE6D1] hover:bg-[#B5D9BF] active:bg-[#A0CAA9] text-[#182B1E] border border-[#9CC7A8] font-bold text-xs sm:text-sm transition-colors cursor-pointer shadow-xs"
+                      className="px-6 py-2.5 rounded-xl bg-[#5F8651] hover:bg-[#4E7042] active:bg-[#405E36] text-[#F4F6E8] font-bold text-xs sm:text-sm transition-colors cursor-pointer shadow-xs"
                     >
                       Try Again
                     </button>
@@ -1194,8 +1194,8 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
               <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">Connected Accounts</h1>
               <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold ${
                 subscriptionData?.planId && subscriptionData.planId !== 'free'
-                  ? 'bg-purple-50 text-purple-700 border border-purple-200'
-                  : 'bg-[#CAE6D1]/65 text-[#182B1E] border border-[#A4CEB0]'
+                  ? 'bg-[#5F8651] text-[#F4F6E8] border border-[#5F8651]'
+                  : 'bg-[#F4F6E8] text-[#46663A] border border-[#5F8651]/30'
               }`}>
                 {subscriptionData?.planId && subscriptionData.planId !== 'free' ? `★ ${subscriptionData.planId.toUpperCase()} Plan` : 'Free Plan (30 Shared Posts / Mo)'}
               </span>
@@ -1210,9 +1210,9 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
               <button
                 type="button"
                 onClick={() => setIsUpgradeModalOpen(true)}
-                className="px-4 py-2.5 rounded-xl bg-[#CAE6D1] hover:bg-[#B5D9BF] active:bg-[#A0CAA9] text-[#182B1E] border border-[#9CC7A8] text-xs font-bold flex items-center space-x-1.5 transition-all shadow-xs cursor-pointer group"
+                className="px-4 py-2.5 rounded-xl bg-[#5F8651] hover:bg-[#4E7042] active:bg-[#405E36] text-[#F4F6E8] text-xs font-bold flex items-center space-x-1.5 transition-all shadow-xs cursor-pointer group"
               >
-                <Zap className="w-3.5 h-3.5 fill-[#182B1E] group-hover:scale-110 transition-transform" />
+                <Zap className="w-3.5 h-3.5 fill-[#F4F6E8] group-hover:scale-110 transition-transform" />
                 <span>Upgrade Plan</span>
               </button>
             )}
@@ -1224,7 +1224,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
               className="px-4 py-2.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 active:bg-gray-100 text-xs font-semibold text-gray-700 flex items-center space-x-2 transition-all cursor-pointer shadow-2xs disabled:opacity-50"
               title="Re-synchronize connected accounts and channel profiles directly from database"
             >
-              <RefreshCw className={`w-3.5 h-3.5 text-[#386646] ${isRefreshingAll ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 text-[#5F8651] ${isRefreshingAll ? 'animate-spin' : ''}`} />
               <span>{isRefreshingAll ? 'Refreshing...' : 'Refresh Status'}</span>
             </button>
           </div>
@@ -1258,7 +1258,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
                   <div className="w-full bg-gray-100 rounded-full h-1.5 overflow-hidden">
                     <div
                       className={`h-1.5 rounded-full transition-all duration-500 ${
-                        channelUsagePercent >= 100 ? 'bg-amber-500' : 'bg-[#5A916B]'
+                        channelUsagePercent >= 100 ? 'bg-amber-500' : 'bg-[#5F8651]'
                       }`}
                       style={{ width: `${channelUsagePercent}%` }}
                     />
@@ -1271,7 +1271,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400">Total Monthly Post Allowance</span>
                   <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                    isFreePlan ? 'bg-[#CAE6D1]/65 text-[#1F3A28] border border-[#9CC7A8]/60' : 'bg-purple-50 text-purple-700'
+                    isFreePlan ? 'bg-[#F4F6E8] text-[#46663A] border border-[#5F8651]/25' : 'bg-[#5F8651] text-[#F4F6E8]'
                   }`}>
                     {isFreePlan ? 'Shared Across All Platforms' : 'Unlimited Posts'}
                   </span>
@@ -1284,7 +1284,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
                   <div className="w-full bg-gray-100 rounded-full h-1.5 overflow-hidden">
                     <div
                       className={`h-1.5 rounded-full transition-all duration-500 ${
-                        postsUsagePercent >= 90 ? 'bg-rose-500' : postsUsagePercent >= 60 ? 'bg-amber-500' : 'bg-[#5A916B]'
+                        postsUsagePercent >= 90 ? 'bg-rose-500' : postsUsagePercent >= 60 ? 'bg-amber-500' : 'bg-[#5F8651]'
                       }`}
                       style={{ width: isFreePlan ? `${postsUsagePercent}%` : '100%' }}
                     />
@@ -1303,7 +1303,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center space-x-2">
             <h2 className="text-base font-bold text-gray-900 tracking-tight">Active Connected Channels</h2>
-            <span className="text-xs font-bold text-[#182B1E] bg-[#CAE6D1]/65 border border-[#9CC7A8]/80 px-2 py-0.5 rounded-full">
+            <span className="text-xs font-bold text-[#F4F6E8] bg-[#5F8651]/65 border border-[#5F8651]/30 px-2 py-0.5 rounded-full">
               {accounts.length}
             </span>
           </div>
@@ -1323,15 +1323,15 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
             return (
               /* Empty State */
               <div className="bg-white border border-gray-200/80 rounded-2xl p-8 sm:p-12 text-center shadow-2xs">
-                <div className="w-16 h-16 bg-[#CAE6D1]/65 text-[#386646] rounded-2xl flex items-center justify-center mx-auto mb-4 border border-[#B5D9BF] shadow-2xs">
+                <div className="w-16 h-16 bg-[#F4F6E8] text-[#5F8651] rounded-2xl flex items-center justify-center mx-auto mb-4 border border-[#5F8651]/25 shadow-2xs">
                   <Sparkles className="w-8 h-8" />
                 </div>
                 <h3 className="text-base font-bold text-gray-900 mb-1">No channels connected yet</h3>
                 <p className="text-xs sm:text-sm text-gray-500 max-w-md mx-auto mb-6">
                   Connect your Facebook Page, Instagram account, or LinkedIn profile/company page below to start scheduling and publishing high-performing content.
                 </p>
-                <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#1F3A28] bg-[#CAE6D1]/65 px-3.5 py-1.5 rounded-xl border border-[#A4CEB0]">
-                  <ShieldCheck className="w-4 h-4 text-[#386646]" />
+                <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#46663A] bg-[#F4F6E8] px-3.5 py-1.5 rounded-xl border border-[#5F8651]/30">
+                  <ShieldCheck className="w-4 h-4 text-[#5F8651]" />
                   <span>Free Plan includes up to 3 connected channels (30 shared posts/mo)</span>
                 </div>
               </div>
@@ -1406,7 +1406,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
                             {/* Name & Username/Handle */}
                             <div className="min-w-0 flex-1">
                               <h4
-                                className="text-sm font-bold text-gray-950 truncate tracking-tight group-hover:text-[#182B1E] transition-colors"
+                                className="text-sm font-bold text-gray-950 truncate tracking-tight group-hover:text-[#46663A] transition-colors"
                                 title={account.displayName}
                               >
                                 {account.displayName}
@@ -1444,8 +1444,8 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
                                 Re-auth
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#CAE6D1]/65 text-[#1F3A28] border border-[#A4CEB0]">
-                                <span className="w-1.5 h-1.5 rounded-full bg-[#5A916B] animate-pulse"></span>
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#F4F6E8] text-[#46663A] border border-[#5F8651]/30">
+                                <span className="w-1.5 h-1.5 rounded-full bg-[#5F8651] animate-pulse"></span>
                                 Active
                               </span>
                             )}
@@ -1529,14 +1529,14 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
                       </div>
                       <div>
                         <h4 className="text-sm font-bold text-gray-950">{config.name}</h4>
-                        <span className="text-[10px] font-semibold text-[#1F3A28] bg-[#CAE6D1]/65 px-1.5 py-0.5 rounded border border-[#A4CEB0]">
+                        <span className="text-[10px] font-semibold text-[#46663A] bg-[#F4F6E8] px-1.5 py-0.5 rounded border border-[#5F8651]/30">
                           Direct API
                         </span>
                       </div>
                     </div>
 
                     {isConnected && (
-                      <span className="text-[11px] font-bold text-[#182B1E] bg-[#CAE6D1]/65 border border-[#9CC7A8]/80 px-2 py-0.5 rounded-full">
+                      <span className="text-[11px] font-bold text-[#F4F6E8] bg-[#5F8651]/65 border border-[#5F8651]/30 px-2 py-0.5 rounded-full">
                         {platformAccounts.length} Connected
                       </span>
                     )}
@@ -1555,7 +1555,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
                   <button
                     type="button"
                     onClick={() => handleStartConnect(platform)}
-                    className="px-3.5 py-2 rounded-xl text-xs font-bold bg-gray-900 hover:bg-black active:bg-gray-800 text-white transition-all flex items-center space-x-1.5 cursor-pointer shadow-2xs hover:shadow-xs"
+                    className="px-3.5 py-2 rounded-xl text-xs font-bold bg-[#5F8651] hover:bg-[#4E7042] active:bg-[#405E36] text-[#F4F6E8] transition-all flex items-center space-x-1.5 cursor-pointer shadow-2xs hover:shadow-xs"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>{isConnected ? `+ Add ${config.name}` : `Connect ${config.name}`}</span>
@@ -1721,7 +1721,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
                 <div className="bg-gray-50/90 border border-gray-200/90 rounded-2xl p-5 sm:p-6 space-y-5 text-left">
                   {/* Point 1: Open Instagram */}
                   <div className="flex items-start space-x-3.5">
-                    <div className="w-6 h-6 rounded-full bg-[#CAE6D1] text-[#182B1E] flex items-center justify-center text-xs font-bold shrink-0 mt-0.5 shadow-2xs">
+                    <div className="w-6 h-6 rounded-full bg-[#5F8651] text-[#F4F6E8] flex items-center justify-center text-xs font-bold shrink-0 mt-0.5 shadow-2xs">
                       1
                     </div>
                     <div className="space-y-2.5 flex-1">
@@ -1733,7 +1733,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
                           href="https://www.instagram.com"
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl bg-[#CAE6D1] hover:bg-[#B5D9BF] active:bg-[#A0CAA9] text-[#182B1E] border border-[#9CC7A8] font-semibold text-xs transition-colors shadow-2xs cursor-pointer"
+                          className="inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl bg-[#5F8651] hover:bg-[#4E7042] active:bg-[#405E36] text-[#F4F6E8] font-semibold text-xs transition-colors shadow-2xs cursor-pointer"
                         >
                           <ExternalLink className="w-3.5 h-3.5" />
                           <span>Open Instagram</span>
@@ -1744,7 +1744,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
 
                   {/* Point 2: Professional Account Requirement */}
                   <div className="flex items-start space-x-3.5">
-                    <div className="w-6 h-6 rounded-full bg-[#CAE6D1] text-[#182B1E] flex items-center justify-center text-xs font-bold shrink-0 mt-0.5 shadow-2xs">
+                    <div className="w-6 h-6 rounded-full bg-[#5F8651] text-[#F4F6E8] flex items-center justify-center text-xs font-bold shrink-0 mt-0.5 shadow-2xs">
                       2
                     </div>
                     <div className="space-y-1 flex-1">
@@ -1759,7 +1759,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
 
                   {/* Point 3: Return & Continue */}
                   <div className="flex items-start space-x-3.5">
-                    <div className="w-6 h-6 rounded-full bg-[#CAE6D1] text-[#182B1E] flex items-center justify-center text-xs font-bold shrink-0 mt-0.5 shadow-2xs">
+                    <div className="w-6 h-6 rounded-full bg-[#5F8651] text-[#F4F6E8] flex items-center justify-center text-xs font-bold shrink-0 mt-0.5 shadow-2xs">
                       3
                     </div>
                     <p className="text-xs sm:text-sm text-gray-800 font-medium leading-relaxed mt-0.5 flex-1">
@@ -1788,11 +1788,11 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
                         `/api/auth/instagram?workspace_id=${encodeURIComponent(currentWorkspaceId || "")}&user_id=${encodeURIComponent(authUser?.id || "")}`
                       );
                     }}
-                    className="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-[#CAE6D1] hover:bg-[#B5D9BF] active:bg-[#A0CAA9] disabled:opacity-75 disabled:cursor-not-allowed text-[#182B1E] border border-[#9CC7A8] transition-all shadow-sm flex items-center space-x-1.5 cursor-pointer"
+                    className="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-[#5F8651] hover:bg-[#4E7042] active:bg-[#405E36] disabled:opacity-75 disabled:cursor-not-allowed text-[#F4F6E8] transition-all shadow-sm flex items-center space-x-1.5 cursor-pointer"
                   >
                     {redirectingPlatform === 'instagram' ? (
                       <>
-                        <Loader2 className="w-4 h-4 animate-spin text-[#182B1E]" />
+                        <Loader2 className="w-4 h-4 animate-spin text-[#46663A]" />
                         <span>Redirecting to Instagram...</span>
                       </>
                     ) : (
@@ -1808,7 +1808,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
                 {showHelp && (
                   <div className="mt-3 p-4 rounded-xl bg-gray-50 border border-gray-200 text-xs text-gray-700 space-y-2 animate-in fade-in duration-150">
                     <div className="font-bold text-gray-900 flex items-center gap-1.5">
-                      <HelpCircle className="w-4 h-4 text-[#386646]" />
+                      <HelpCircle className="w-4 h-4 text-[#5F8651]" />
                       <span>How to switch to a free Professional account in 30 seconds:</span>
                     </div>
                     <ol className="list-decimal list-inside space-y-1 text-gray-600 pl-1 text-[11px] leading-relaxed">
@@ -1855,10 +1855,10 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
 
                     <div className="space-y-3">
                       {/* Option 1: Page */}
-                      <div className="p-4 rounded-xl border transition-all cursor-pointer flex items-start justify-between border-[#7AAE8A] bg-[#CAE6D1]/50 ring-1 ring-[#CAE6D1]/70">
+                      <div className="p-4 rounded-xl border transition-all cursor-pointer flex items-start justify-between border-[#5F8651] bg-[#F4F6E8] ring-1 ring-[#5F8651]/30">
                         <div className="flex items-start space-x-3.5">
-                          <div className="w-9 h-9 rounded-lg bg-[#CAE6D1] flex items-center justify-center text-[#1F3A28] shrink-0">
-                            <Flag className="w-4 h-4 text-[#1F3A28]" />
+                          <div className="w-9 h-9 rounded-lg bg-[#F4F6E8] border border-[#5F8651]/25 flex items-center justify-center text-[#5F8651] shrink-0">
+                            <Flag className="w-4 h-4 text-[#46663A]" />
                           </div>
                           <div>
                             <div className="text-sm font-bold text-gray-950">Facebook Page</div>
@@ -1869,7 +1869,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
                         </div>
 
                         <div className="ml-3 shrink-0 pt-1">
-                          <div className="w-4 h-4 rounded-full border border-[#5A916B] bg-[#5A916B] flex items-center justify-center">
+                          <div className="w-4 h-4 rounded-full border border-[#5F8651] bg-[#5F8651] flex items-center justify-center">
                             <div className="w-1.5 h-1.5 rounded-full bg-white"></div>
                           </div>
                         </div>
@@ -1895,11 +1895,11 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
                             `/api/auth/facebook?workspace_id=${encodeURIComponent(currentWorkspaceId || "")}&user_id=${encodeURIComponent(authUser?.id || "")}`
                           );
                         }}
-                        className="px-6 py-2.5 rounded-xl text-xs font-bold bg-[#CAE6D1] hover:bg-[#B5D9BF] active:bg-[#A0CAA9] disabled:opacity-75 disabled:cursor-not-allowed text-[#182B1E] border border-[#9CC7A8] transition-colors cursor-pointer shadow-sm flex items-center space-x-1.5"
+                        className="px-6 py-2.5 rounded-xl text-xs font-bold bg-[#5F8651] hover:bg-[#4E7042] active:bg-[#405E36] disabled:opacity-75 disabled:cursor-not-allowed text-[#F4F6E8] transition-colors cursor-pointer shadow-sm flex items-center space-x-1.5"
                       >
                         {redirectingPlatform === 'facebook' ? (
                           <>
-                            <Loader2 className="w-4 h-4 animate-spin text-[#182B1E]" />
+                            <Loader2 className="w-4 h-4 animate-spin text-[#46663A]" />
                             <span>Redirecting to Facebook...</span>
                           </>
                         ) : (
@@ -1972,7 +1972,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
                               href="https://developers.facebook.com/tools/explorer/"
                               target="_blank"
                               rel="noreferrer"
-                              className="text-[11px] text-blue-600 hover:underline"
+                              className="text-[11px] text-[#5F8651] hover:underline"
                             >
                               Explorer ↗
                             </a>
@@ -1982,7 +1982,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
                             value={fbAccessToken}
                             onChange={(e) => setFbAccessToken(e.target.value)}
                             placeholder="EAA... (Paste Page Token if testing without App OAuth)"
-                            className="w-full text-xs font-mono px-3 py-2 rounded-xl border border-gray-300 bg-white text-gray-900 placeholder:text-gray-400 focus:outline-hidden focus:border-blue-500"
+                            className="w-full text-xs font-mono px-3 py-2 rounded-xl border border-gray-300 bg-white text-gray-900 placeholder:text-gray-400 focus:outline-hidden focus:border-[#5F8651]"
                           />
                         </div>
 
@@ -1995,7 +1995,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
                             value={fbPageId}
                             onChange={(e) => setFbPageId(e.target.value)}
                             placeholder="e.g. 122149488525072386"
-                            className="w-full text-xs font-mono px-3 py-2 rounded-xl border border-gray-300 bg-white text-gray-900 placeholder:text-gray-400 focus:outline-hidden focus:border-blue-500"
+                            className="w-full text-xs font-mono px-3 py-2 rounded-xl border border-gray-300 bg-white text-gray-900 placeholder:text-gray-400 focus:outline-hidden focus:border-[#5F8651]"
                           />
                         </div>
                       </div>
@@ -2013,7 +2013,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
                       <button
                         onClick={handleVerifyFacebookPages}
                         disabled={isVerifying || !fbAccessToken.trim()}
-                        className="px-6 py-2.5 rounded-xl text-xs font-semibold bg-gray-900 hover:bg-black text-white transition-colors flex items-center space-x-1.5 disabled:opacity-40 cursor-pointer"
+                        className="px-6 py-2.5 rounded-xl text-xs font-semibold bg-[#5F8651] hover:bg-[#4E7042] text-[#F4F6E8] transition-colors flex items-center space-x-1.5 disabled:opacity-40 cursor-pointer"
                       >
                         {isVerifying && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
                         <span>{isVerifying ? 'Verifying...' : 'Find & Select Account'}</span>
@@ -2046,7 +2046,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
                             }}
                             className={`p-3.5 rounded-2xl border transition-all cursor-pointer flex items-center justify-between ${
                               isChecked
-                                ? 'border-[#7AAE8A] bg-[#CAE6D1]/45 ring-1 ring-[#CAE6D1] shadow-xs'
+                                ? 'border-[#5F8651] bg-[#F4F6E8] ring-1 ring-[#5F8651]/40 shadow-xs'
                                 : 'border-gray-200 bg-white hover:bg-gray-50'
                             }`}
                           >
@@ -2077,7 +2077,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
                             <div
                               className={`w-5 h-5 rounded-md border flex items-center justify-center transition-colors ${
                                 isChecked
-                                  ? 'border-[#8AB898] bg-[#CAE6D1] text-[#182B1E] font-bold'
+                                  ? 'border-[#5F8651] bg-[#5F8651] text-[#F4F6E8] font-bold'
                                   : 'border-gray-300'
                               }`}
                             >
@@ -2302,9 +2302,9 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
                   setChannelLimitModal(null);
                   setIsUpgradeModalOpen(true);
                 }}
-                className="px-4 py-2 rounded-xl text-xs font-bold text-[#182B1E] bg-[#CAE6D1] hover:bg-[#B5D9BF] border border-[#9CC7A8] transition-colors flex items-center space-x-1.5 shadow-sm cursor-pointer"
+                className="px-4 py-2 rounded-xl text-xs font-bold text-[#F4F6E8] bg-[#5F8651] hover:bg-[#4E7042] transition-colors flex items-center space-x-1.5 shadow-sm cursor-pointer"
               >
-                <Zap className="w-3.5 h-3.5 fill-[#182B1E]" />
+                <Zap className="w-3.5 h-3.5 fill-[#F4F6E8]" />
                 <span>Upgrade Plan</span>
               </button>
             </div>

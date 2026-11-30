@@ -200,7 +200,7 @@ export const InstagramMusicEditor: React.FC<InstagramAudioEditorProps> = ({
                     <div className="text-xs font-semibold text-gray-900 truncate">{t.title}</div>
                     <div className="text-[10px] text-gray-500 truncate">{t.artist}</div>
                   </div>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-900 text-white shrink-0 ml-2">
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#5F8651] text-[#F4F6E8] shrink-0 ml-2">
                     {value.audioId === t.audioId ? 'Selected' : 'Select'}
                   </span>
                 </button>
@@ -265,7 +265,7 @@ export const InstagramMusicEditor: React.FC<InstagramAudioEditorProps> = ({
               }}
               className={`px-2.5 py-1 rounded-lg text-[10px] font-semibold transition-colors cursor-pointer ${
                 isSelected
-                  ? 'bg-gray-900 text-white'
+                  ? 'bg-[#5F8651] text-[#F4F6E8]'
                   : 'bg-[#f0f1f3] hover:bg-[#e4e6ea] text-gray-700'
               }`}
             >
@@ -305,7 +305,7 @@ export const InstagramMusicEditor: React.FC<InstagramAudioEditorProps> = ({
             <button
               type="button"
               onClick={togglePlayback}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-gray-900 hover:bg-black text-white text-[11px] font-semibold cursor-pointer transition-colors"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#5F8651] hover:bg-[#4E7042] text-[#F4F6E8] text-[11px] font-semibold cursor-pointer transition-colors"
             >
               {isPlaying ? <Square className="w-3 h-3 fill-white" /> : <Play className="w-3 h-3 fill-white" />}
               <span>{isPlaying ? 'Stop Preview' : 'Play Audio'}</span>
