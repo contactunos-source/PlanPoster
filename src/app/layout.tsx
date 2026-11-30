@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
-import localFont from "next/font/local";
+import { Fraunces } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 
-const aloevera = localFont({
-  src: "./fonts/Aloevera.ttf",
-  variable: "--font-aloevera",
-  weight: "400",
-  style: "normal",
+const fraunces = Fraunces({
+  subsets: ["latin"],
+  weight: "variable",
+  style: ["normal", "italic"],
+  axes: ["SOFT", "WONK", "opsz"],
+  variable: "--font-fraunces",
   display: "swap",
   preload: true,
-  adjustFontFallback: "Times New Roman",
   fallback: ["Georgia", "serif"],
 });
 
@@ -37,7 +37,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${aloevera.variable} ${aloevera.className} h-full antialiased font-sans`}
+      className={`${fraunces.variable} ${fraunces.className} h-full antialiased font-sans`}
     >
       <head>
         {/* Google Tag Manager / Google Analytics (GTM-KPWPPCT4) */}
@@ -67,7 +67,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           }}
         />
       </head>
-      <body className={`${aloevera.className} min-h-full flex flex-col font-sans`}>
+      <body className={`${fraunces.className} min-h-full flex flex-col font-sans`}>
         {/* Google Tag Manager (noscript fallback) */}
         <noscript>
           <iframe
