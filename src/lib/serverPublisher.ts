@@ -380,7 +380,8 @@ async function executeLockedPost(
       const mediaUrls = effectiveMedia.map((m) => m.url).filter((u): u is string => Boolean(u));
       const overrideMediaUrl = mediaUrls[0] || fallbackMediaUrl;
       const effectivePostType = accountOverride.postType || lockedPost.post_type || 'post';
-      const isCarousel = effectivePostType === 'carousel' || mediaUrls.length > 1;
+      const isCarousel =
+        effectivePostType !== 'story' && (effectivePostType === 'carousel' || mediaUrls.length > 1);
       const caption = accountOverride.caption || lockedPost.content || '';
       const isAiGenerated = Boolean(accountOverride.isAiGenerated ?? lockedPost.is_ai_generated);
       const accountName = account.display_name || account.username || account.id;
@@ -427,15 +428,16 @@ async function executeLockedPost(
             logs.push(`Failed post #${lockedPost.id} on Facebook: ${errMsg}`);
           }
         } else if (account.platform === 'instagram') {
+          const isIgStory = effectivePostType === 'story';
           const data = await invokeJsonRoute(publishInstagramPOST, '/api/instagram/publish', {
             igUserId: account.page_id || account.id,
             accessToken,
             caption,
             mediaUrl: overrideMediaUrl,
             mediaUrls,
-            postType: isCarousel ? 'carousel' : effectivePostType,
+            postType: isIgStory ? 'story' : isCarousel ? 'carousel' : effectivePostType,
             isAiGenerated,
-            collaborators: accountOverride.collaborator ?? lockedPost.collaborators,
+            collaborators: isIgStory ? undefined : (accountOverride.collaborator ?? lockedPost.collaborators),
           });
           const latency = Date.now() - startTime;
           const nowIso = new Date().toISOString();

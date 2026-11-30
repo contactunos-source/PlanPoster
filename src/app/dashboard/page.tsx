@@ -127,10 +127,31 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
   const [authChecking, setAuthChecking] = useState(true);
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
   const currentUserIdRef = React.useRef<string | null>(null);
+  const initializingUserIdRef = React.useRef<string | null>(null);
+  const postsRequestVersionRef = React.useRef<number>(0);
+  const refreshDebounceTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const mergeUpdatedPostsIntoState = (updatedSubset: Post[]) => {
+    if (!Array.isArray(updatedSubset) || updatedSubset.length === 0) return;
+    const updatedById = new Map(updatedSubset.map((p) => [p.id, p]));
+    setPosts((prev) =>
+      prev.map((existing) => {
+        const fresh = updatedById.get(existing.id);
+        if (!fresh) return existing;
+        return {
+          ...existing,
+          analytics: fresh.analytics ?? existing.analytics,
+          results: fresh.results ?? existing.results,
+        };
+      })
+    );
+  };
 
   // User Initialization: strictly loads only this authenticated user's isolated data
   const initUserData = async (user: any) => {
     if (!user || !user.id) {
+      currentUserIdRef.current = null;
+      initializingUserIdRef.current = null;
       setAccounts([]);
       setPosts([]);
       setMediaItems([]);
@@ -138,12 +159,27 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
       return;
     }
 
+    // Prevent overlapping duplicate initialization for the same user
+    if (initializingUserIdRef.current === user.id) {
+      return;
+    }
+    initializingUserIdRef.current = user.id;
+
+    const isDifferentUser = currentUserIdRef.current !== null && currentUserIdRef.current !== user.id;
+    const isInitialLoad = currentUserIdRef.current === null;
     currentUserIdRef.current = user.id;
+
     // Automatically synchronize user with Supabase user_profiles & server directory
     syncUserProfile(user).catch(() => {});
-    setIsLoaded(false);
+    if (isInitialLoad || isDifferentUser) {
+      setIsLoaded(false);
+    }
+
+    const requestVersion = ++postsRequestVersionRef.current;
+
     try {
       const userWs = await getUserWorkspaceId(user.id);
+      if (requestVersion !== postsRequestVersionRef.current) return;
       setCurrentWorkspaceId(userWs);
 
       const { SubscriptionService } = await import('@/lib/subscription');
@@ -154,6 +190,8 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
         DatabaseService.getPosts(user.id, userWs),
         DatabaseService.getLedgerPostIds(monthKey, user.id, userWs),
       ]);
+
+      if (requestVersion !== postsRequestVersionRef.current) return;
 
       const initialUsage = SubscriptionService.calculateMonthlyUsage(dbPosts, dbAccounts, 'free', {
         userId: user.id,
@@ -187,9 +225,15 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
         .catch((e) => console.warn('[AvatarSync] Notice:', e));
     } catch (err) {
       console.error('Failed to initialize user data:', err);
-      setAccounts([]);
-      setPosts([]);
+      // Only initialize empty state on genuine first boot or account switch; never wipe existing UI posts on transient errors
+      if (isDifferentUser) {
+        setAccounts([]);
+        setPosts([]);
+      }
     } finally {
+      if (initializingUserIdRef.current === user.id) {
+        initializingUserIdRef.current = null;
+      }
       setIsLoaded(true);
     }
   };
@@ -295,6 +339,7 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
   // Auth State Guard: Preserves session on OAuth return and protects routes
   useEffect(() => {
     let isMounted = true;
+    let authSubscription: { unsubscribe: () => void } | null = null;
 
     async function checkAuth() {
       const isOAuthReturn = typeof window !== 'undefined' && (
@@ -308,6 +353,35 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
 
       // 1. Check Supabase authenticated session FIRST (Single Source of Truth)
       if (supabase) {
+        // Register single auth state listener with proper cleanup
+        const { data: listener } = supabase.auth.onAuthStateChange(async (event, session) => {
+          if (!isMounted) return;
+          if (session?.user) {
+            if (typeof window !== 'undefined') {
+              localStorage.removeItem('pb_guest_session');
+            }
+            if (
+              session.user.id !== currentUserIdRef.current &&
+              initializingUserIdRef.current !== session.user.id
+            ) {
+              setAccounts([]);
+              setPosts([]);
+              setAuthUser(session.user);
+              await initUserData(session.user);
+            }
+            setAuthChecking(false);
+          } else if (event === 'SIGNED_OUT') {
+            currentUserIdRef.current = null;
+            initializingUserIdRef.current = null;
+            StorageService.clearAllUserCaches();
+            setAuthUser(null);
+            setAccounts([]);
+            setPosts([]);
+            window.location.href = '/login?redirectTo=/dashboard';
+          }
+        });
+        authSubscription = listener.subscription;
+
         try {
           const { data: { session } } = await supabase.auth.getSession();
           if (session?.user) {
@@ -324,30 +398,6 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
         } catch (e) {
           console.warn('Session check warning:', e);
         }
-
-        // Listen for auth change: strictly isolated account switching and clean sign out
-        const { data: listener } = supabase.auth.onAuthStateChange(async (event, session) => {
-          if (!isMounted) return;
-          if (session?.user) {
-            if (typeof window !== 'undefined') {
-              localStorage.removeItem('pb_guest_session');
-            }
-            if (session.user.id !== currentUserIdRef.current) {
-              setAccounts([]);
-              setPosts([]);
-              setAuthUser(session.user);
-              await initUserData(session.user);
-            }
-            setAuthChecking(false);
-          } else if (event === 'SIGNED_OUT') {
-            currentUserIdRef.current = null;
-            StorageService.clearAllUserCaches();
-            setAuthUser(null);
-            setAccounts([]);
-            setPosts([]);
-            window.location.href = '/login?redirectTo=/dashboard';
-          }
-        });
 
         // Check current session via getUser
         try {
@@ -406,6 +456,7 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
 
     return () => {
       isMounted = false;
+      authSubscription?.unsubscribe();
     };
   }, []);
 
@@ -465,7 +516,7 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
-  // Realtime subscription on Supabase `posts` table to keep Calendar and Post list 100% in sync
+  // Realtime subscription on Supabase `posts` table (debounced so rapid multi-row updates never cause UI flicker)
   useEffect(() => {
     if (!supabase || !authUser?.id) return;
     const client = supabase;
@@ -480,12 +531,20 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
           table: 'posts',
         },
         () => {
-          handleRefreshUserData();
+          if (refreshDebounceTimerRef.current) {
+            clearTimeout(refreshDebounceTimerRef.current);
+          }
+          refreshDebounceTimerRef.current = setTimeout(() => {
+            handleRefreshUserData({ skipAvatarSync: true });
+          }, 800);
         }
       )
       .subscribe();
 
     return () => {
+      if (refreshDebounceTimerRef.current) {
+        clearTimeout(refreshDebounceTimerRef.current);
+      }
       client.removeChannel(channel);
     };
   }, [authUser?.id]);
@@ -980,36 +1039,48 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
     await DatabaseService.deleteAccount(id, authUser?.id);
   };
 
-  const handleRefreshUserData = async () => {
-    if (!authUser?.id) return;
+  const handleRefreshUserData = async (options?: { skipAvatarSync?: boolean }) => {
+    const activeUserId = currentUserIdRef.current || authUser?.id;
+    if (!activeUserId) return;
+
+    const requestVersion = ++postsRequestVersionRef.current;
+
     try {
-      const userWs = await getUserWorkspaceId(authUser.id);
+      const userWs = await getUserWorkspaceId(activeUserId);
+      if (requestVersion !== postsRequestVersionRef.current) return;
       setCurrentWorkspaceId(userWs);
+
       const [dbAccounts, dbPosts] = await Promise.all([
-        DatabaseService.getAccounts(authUser.id, userWs),
-        DatabaseService.getPosts(authUser.id, userWs),
+        DatabaseService.getAccounts(activeUserId, userWs),
+        DatabaseService.getPosts(activeUserId, userWs),
       ]);
+
+      // Ignore stale responses if a newer fetch has started
+      if (requestVersion !== postsRequestVersionRef.current) return;
+
       setAccounts(dbAccounts);
       setPosts(dbPosts);
 
-      // Trigger official avatar sync in the background without blocking the UI
-      fetch('/api/accounts/sync-avatars', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ workspaceId: userWs, userId: authUser.id }),
-      })
-        .then((res) => res.json())
-        .then((syncData) => {
-          if (syncData?.success && Array.isArray(syncData.accounts)) {
-            setAccounts((prev) =>
-              prev.map((acc) => {
-                const matched = syncData.accounts.find((a: any) => a.id === acc.id);
-                return matched?.avatarUrl ? { ...acc, avatarUrl: matched.avatarUrl } : acc;
-              })
-            );
-          }
+      if (!options?.skipAvatarSync) {
+        // Trigger official avatar sync in the background without blocking the UI
+        fetch('/api/accounts/sync-avatars', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ workspaceId: userWs, userId: activeUserId }),
         })
-        .catch((e) => console.warn('Avatar sync background notice:', e));
+          .then((res) => res.json())
+          .then((syncData) => {
+            if (syncData?.success && Array.isArray(syncData.accounts)) {
+              setAccounts((prev) =>
+                prev.map((acc) => {
+                  const matched = syncData.accounts.find((a: any) => a.id === acc.id);
+                  return matched?.avatarUrl ? { ...acc, avatarUrl: matched.avatarUrl } : acc;
+                })
+              );
+            }
+          })
+          .catch((e) => console.warn('Avatar sync background notice:', e));
+      }
     } catch (err) {
       console.warn('Failed to refresh user data:', err);
     }
@@ -1154,6 +1225,7 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
             postType={createDashboardType}
             accounts={accounts}
             allPosts={posts}
+            workspaceId={currentWorkspaceId}
             initialPost={editingPost || undefined}
             authUser={authUser}
             onSave={async (postData, action, onProgress) => {
@@ -1240,7 +1312,7 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
             onRefreshData={handleRefreshUserData}
             onPostsUpdated={(updated) => {
               setTimeout(() => {
-                setPosts(updated);
+                mergeUpdatedPostsIntoState(updated);
               }, 0);
             }}
             initialStatusFilter={
@@ -1270,7 +1342,7 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
             onRefreshData={handleRefreshUserData}
             onPostsUpdated={(updated) => {
               setTimeout(() => {
-                setPosts(updated);
+                mergeUpdatedPostsIntoState(updated);
               }, 0);
             }}
           />
@@ -1284,7 +1356,7 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
             initialSelectedAccountId={selectedInsightsAccountId}
             onRefreshData={handleRefreshUserData}
             onPostsUpdated={(updated) => {
-              queueMicrotask(() => setPosts(updated));
+              queueMicrotask(() => mergeUpdatedPostsIntoState(updated));
             }}
             onSelectPost={handleEditExistingPost}
           />

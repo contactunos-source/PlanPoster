@@ -281,6 +281,7 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
   const [refreshingPostId, setRefreshingPostId] = useState<string | null>(null);
   const [isRefreshingAll, setIsRefreshingAll] = useState(false);
   const [lastAnalyticsRefresh, setLastAnalyticsRefresh] = useState<Date | null>(null);
+  const hasAutoRefreshedRef = useRef(false);
 
   // Sync prop changes and keep open details modal reactive to live updates
   useEffect(() => {
@@ -507,8 +508,9 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
     }
   };
 
-  // Auto-refresh analytics in background on initial view of published posts
+  // Auto-refresh analytics in background once per view mount when published posts arrive
   useEffect(() => {
+    if (hasAutoRefreshedRef.current) return;
     const publishedWithResults = localPosts.filter(
       (p) => p.status === 'published' && p.results && Object.keys(p.results).length > 0
     );
@@ -524,12 +526,14 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
     });
 
     if (needsFetch) {
+      hasAutoRefreshedRef.current = true;
       const timer = setTimeout(() => {
         handleRefreshAllAnalytics();
-      }, 500);
+      }, 600);
       return () => clearTimeout(timer);
     }
-  }, []);
+    hasAutoRefreshedRef.current = true;
+  }, [localPosts]);
 
   // Filtered & sorted posts
   const filteredPosts = useMemo(() => {

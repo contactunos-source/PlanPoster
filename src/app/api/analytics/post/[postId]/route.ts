@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { DatabaseService, mapDbPostToPost, DEFAULT_WORKSPACE_ID } from '@/lib/db';
+import { DatabaseService, mapDbPostToPost, mapDbAccountToAccount, DEFAULT_WORKSPACE_ID } from '@/lib/db';
 import { fetchAllMetricsForPost } from '@/lib/analytics';
 import { supabase } from '@/lib/supabase';
-import { Post } from '@/types/social';
+import { Post, SocialAccount } from '@/types/social';
 
 export async function GET(
   req: NextRequest,
@@ -28,10 +28,8 @@ export async function GET(
         targetPost = mapDbPostToPost(postRow);
         effectiveWsId = postRow.workspace_id || effectiveWsId;
       }
-    }
-
-    if (!targetPost) {
-      const cached = await DatabaseService.getPosts(effectiveWsId);
+    } else {
+      const cached = await DatabaseService.getPosts(undefined, effectiveWsId);
       targetPost = cached.find((p) => p.id === postId) || null;
     }
 
@@ -40,26 +38,17 @@ export async function GET(
     }
 
     if (refresh && targetPost.status === 'published') {
-      let accounts = await DatabaseService.getAccounts(effectiveWsId);
-      if (accounts.length === 0 && supabase) {
-        const { data: dbAccs } = await supabase.from('connected_accounts').select('*');
+      let accounts: SocialAccount[] = [];
+      if (supabase) {
+        const { data: dbAccs } = await supabase
+          .from('connected_accounts')
+          .select('*')
+          .eq('workspace_id', effectiveWsId);
         if (dbAccs && dbAccs.length > 0) {
-          accounts = dbAccs.map((a: any) => ({
-            id: a.id,
-            platform: a.platform,
-            username: a.username,
-            displayName: a.display_name,
-            avatarUrl: a.avatar_url || '',
-            accountType: a.account_type,
-            accessToken: a.access_token,
-            refreshToken: a.refresh_token,
-            tokenExpiresAt: a.token_expires_at,
-            pageId: a.page_id,
-            status: a.status || 'connected',
-            followersCount: a.followers_count || 0,
-            externalId: a.page_id || a.id,
-          }));
+          accounts = dbAccs.map(mapDbAccountToAccount);
         }
+      } else {
+        accounts = await DatabaseService.getAccounts(undefined, effectiveWsId);
       }
 
       const metricsMap = await fetchAllMetricsForPost(targetPost, accounts);

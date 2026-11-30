@@ -20,7 +20,6 @@ import {
   Music2,
   Check,
   ExternalLink,
-  Link as LinkIcon,
   Info,
   Download,
   X,
@@ -137,7 +136,7 @@ export const PostPreview: React.FC<PostPreviewProps> = ({
               )}
             </div>
 
-            {/* Story Text Overlay (if specified via Text AI Feature) */}
+            {/* Story Text Overlay (rendered & baked onto Story image at publish) */}
             {override?.textOverlay?.text && (
               <div className={`absolute z-20 left-4 right-4 ${
                 override.textOverlay.position === 'top' ? 'top-16' : override.textOverlay.position === 'bottom' ? 'bottom-20' : 'top-1/2 -translate-y-1/2'
@@ -145,16 +144,6 @@ export const PostPreview: React.FC<PostPreviewProps> = ({
                 <span className="inline-block bg-black/65 text-white font-bold text-sm px-4 py-2 rounded-2xl backdrop-blur-xs shadow-lg border border-white/10">
                   {override.textOverlay.text}
                 </span>
-              </div>
-            )}
-
-            {/* Story Link Sticker (if specified via Link Feature) */}
-            {override?.linkSticker?.url && (
-              <div className="absolute z-20 bottom-24 left-1/2 -translate-x-1/2">
-                <div className="bg-white text-gray-900 px-3.5 py-1.5 rounded-full text-xs font-bold flex items-center space-x-1.5 shadow-xl border border-gray-100">
-                  <LinkIcon className="w-3.5 h-3.5 text-blue-600" />
-                  <span className="truncate max-w-[130px]">{override.linkSticker.text || override.linkSticker.url.replace(/^https?:\/\//, '')}</span>
-                </div>
               </div>
             )}
 
@@ -182,23 +171,6 @@ export const PostPreview: React.FC<PostPreviewProps> = ({
                 <div className="text-gray-500 text-xs text-center p-4">No media attached</div>
               )}
               <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/80 pointer-events-none" />
-
-              {/* Reel Text Overlay (from Instagram Text AI Feature) */}
-              {override?.textOverlay?.text && (
-                <div
-                  className={`absolute z-20 left-4 right-4 ${
-                    override.textOverlay.position === 'top'
-                      ? 'top-16'
-                      : override.textOverlay.position === 'bottom'
-                      ? 'bottom-24'
-                      : 'top-1/2 -translate-y-1/2'
-                  } text-center pointer-events-none select-none`}
-                >
-                  <span className="inline-block bg-black/70 text-white font-bold text-xs sm:text-sm px-3.5 py-1.5 rounded-2xl backdrop-blur-xs shadow-lg border border-white/10">
-                    {override.textOverlay.text}
-                  </span>
-                </div>
-              )}
             </div>
 
             {/* Top Reel Bar */}
@@ -257,7 +229,7 @@ export const PostPreview: React.FC<PostPreviewProps> = ({
               </p>
               <div className="flex items-center space-x-1.5 text-[10px] text-white/80">
                 <Music2 className="w-3 h-3" />
-                <span className="truncate">{override?.music?.title ? `${override.music.title} • ${override.music.artist || displayName}` : `Original audio • ${displayName}`}</span>
+                <span className="truncate">{`Original audio • ${displayName}`}</span>
               </div>
             </div>
           </div>
@@ -324,23 +296,6 @@ export const PostPreview: React.FC<PostPreviewProps> = ({
                     </button>
                   )}
                 </>
-              )}
-
-              {/* Feed Post Text Overlay (from Instagram Text AI Feature) */}
-              {override?.textOverlay?.text && (
-                <div
-                  className={`absolute z-20 left-4 right-4 ${
-                    override.textOverlay.position === 'top'
-                      ? 'top-4'
-                      : override.textOverlay.position === 'bottom'
-                      ? 'bottom-4'
-                      : 'top-1/2 -translate-y-1/2'
-                  } text-center pointer-events-none select-none`}
-                >
-                  <span className="inline-block bg-black/75 text-white font-bold text-xs sm:text-sm px-3.5 py-1.5 rounded-xl backdrop-blur-xs shadow-lg border border-white/10 max-w-full">
-                    {override.textOverlay.text}
-                  </span>
-                </div>
               )}
             </div>
 

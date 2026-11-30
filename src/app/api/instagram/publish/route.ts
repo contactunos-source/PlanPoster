@@ -21,6 +21,9 @@ function parseMetaErrorMessage(err: any): string {
   const msg = err?.message || '';
   const lower = msg.toLowerCase();
 
+  if (lower.includes('invalid user id') || lower.includes('collaborator')) {
+    return "Instagram Collaborator Notice: Meta rejected one of the collaborator usernames ('Invalid user id'). Meta only accepts exact lowercase usernames of public Instagram Professional (Business or Creator) accounts with collaborator tagging enabled, and does not allow collaborators on Stories.";
+  }
   if (lower.includes('unsupported request') || lower.includes('method type')) {
     return "Meta Authorization Notice: Meta restricts direct publishing for newly connected accounts until 'instagram_business_content_publish' has completed Meta App Review, or until the account is added under App Roles > Instagram Testers in your Meta Developer Console. Please add this account as a tester or reconnect.";
   }
@@ -31,6 +34,31 @@ function parseMetaErrorMessage(err: any): string {
     return "Instagram account permission not found. Please ensure your account is an active Instagram Professional (Business or Creator) account and reconnect.";
   }
   return msg || 'Failed to communicate with Instagram API.';
+}
+
+function appendPublishMetadata(
+  params: URLSearchParams,
+  opts: {
+    isStory: boolean;
+    caption?: string;
+    isAiGenerated?: boolean;
+    collaborators?: string | string[] | null;
+  }
+) {
+  if (!opts.isStory && opts.caption) {
+    params.append('caption', opts.caption);
+  }
+  if (opts.isAiGenerated) {
+    params.append('is_ai_generated', 'true');
+  }
+  if (!opts.isStory && opts.collaborators) {
+    const list = Array.isArray(opts.collaborators)
+      ? opts.collaborators.map((c) => String(c).trim().replace(/^@/, '').toLowerCase()).filter(Boolean)
+      : String(opts.collaborators).split(',').map((c) => c.trim().replace(/^@/, '').toLowerCase()).filter(Boolean);
+    if (list.length > 0) {
+      params.append('collaborators', JSON.stringify(list.slice(0, 5)));
+    }
+  }
 }
 
 export async function POST(req: NextRequest) {
@@ -91,14 +119,6 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Idempotency: prevent duplicate API requests for the same media & caption within 45 seconds
-    const idempotencyKey = `${cleanIgUserId}:${(caption || '').trim()}:${mediaUrl || ''}`;
-    const cachedPublish = recentInstagramPublishes.get(idempotencyKey);
-    if (cachedPublish && Date.now() - cachedPublish.timestamp < 45000) {
-      console.warn(`[Instagram Idempotency] Duplicate request prevented for key: ${idempotencyKey}`);
-      return NextResponse.json(cachedPublish.result);
-    }
-
     const isImageFile = Boolean(mediaUrl && (/\.(png|jpe?g|webp|gif)$/i.test(mediaUrl) || mediaUrl.startsWith('data:image/')));
     const isVideoFile = Boolean(mediaUrl && (/\.(mp4|mov|webm|m4v|avi)$/i.test(mediaUrl) || mediaUrl.startsWith('data:video/')));
     let effectivePostType = postType;
@@ -107,8 +127,17 @@ export async function POST(req: NextRequest) {
       effectivePostType = 'post';
     }
 
+    const isStory = effectivePostType === 'story';
     const isVideo =
       (effectivePostType === 'reel' || effectivePostType === 'video' || isVideoFile) && !isImageFile;
+
+    // Idempotency: prevent duplicate API requests for the same media, format & caption within 45 seconds
+    const idempotencyKey = `${cleanIgUserId}:${effectivePostType || 'post'}:${(caption || '').trim()}:${mediaUrl || ''}`;
+    const cachedPublish = recentInstagramPublishes.get(idempotencyKey);
+    if (cachedPublish && Date.now() - cachedPublish.timestamp < 45000) {
+      console.warn(`[Instagram Idempotency] Duplicate request prevented for key: ${idempotencyKey}`);
+      return NextResponse.json(cachedPublish.result);
+    }
 
     if (mediaUrl && mediaUrl.startsWith('blob:')) {
       return NextResponse.json(
@@ -128,7 +157,7 @@ export async function POST(req: NextRequest) {
       : 'https://graph.facebook.com/v20.0';
 
     let creationId = '';
-    const isCarousel = (Array.isArray(mediaUrls) && mediaUrls.length > 1) || postType === 'carousel';
+    const isCarousel = !isStory && ((Array.isArray(mediaUrls) && mediaUrls.length > 1) || postType === 'carousel');
 
     // =========================================================================
     // STRATEGY 0: MULTI-IMAGE CAROUSEL POST VIA META GRAPH API
@@ -222,16 +251,12 @@ export async function POST(req: NextRequest) {
       carouselParams.append('access_token', cleanToken);
       carouselParams.append('media_type', 'CAROUSEL');
       carouselParams.append('children', itemContainerIds.join(','));
-      if (caption) carouselParams.append('caption', caption);
-      if (isAiGenerated) carouselParams.append('is_ai_generated', 'true');
-      if (collaborators) {
-        const list = Array.isArray(collaborators)
-          ? collaborators.map((c) => String(c).trim().replace(/^@/, '')).filter(Boolean)
-          : String(collaborators).split(',').map((c) => c.trim().replace(/^@/, '')).filter(Boolean);
-        if (list.length > 0) {
-          carouselParams.append('collaborators', JSON.stringify(list.slice(0, 5)));
-        }
-      }
+      appendPublishMetadata(carouselParams, {
+        isStory: false,
+        caption,
+        isAiGenerated: Boolean(isAiGenerated),
+        collaborators,
+      });
 
       const carouselRes = await fetch(`${apiHost}/${encodeURIComponent(cleanIgUserId)}/media`, {
         method: 'POST',
@@ -265,18 +290,14 @@ export async function POST(req: NextRequest) {
       const initParams = new URLSearchParams({
         access_token: cleanToken,
         upload_type: 'resumable',
-        media_type: 'REELS',
+        media_type: isStory ? 'STORIES' : 'REELS',
       });
-      if (caption) initParams.append('caption', caption);
-      if (isAiGenerated) initParams.append('is_ai_generated', 'true');
-      if (collaborators) {
-        const list = Array.isArray(collaborators)
-          ? collaborators.map((c) => String(c).trim().replace(/^@/, '')).filter(Boolean)
-          : String(collaborators).split(',').map((c) => c.trim().replace(/^@/, '')).filter(Boolean);
-        if (list.length > 0) {
-          initParams.append('collaborators', JSON.stringify(list.slice(0, 5)));
-        }
-      }
+      appendPublishMetadata(initParams, {
+        isStory,
+        caption,
+        isAiGenerated: Boolean(isAiGenerated),
+        collaborators,
+      });
 
       const initRes = await fetch(`${apiHost}/${encodeURIComponent(cleanIgUserId)}/media`, {
         method: 'POST',
@@ -413,21 +434,20 @@ export async function POST(req: NextRequest) {
       const containerUrl = `${apiHost}/${encodeURIComponent(cleanIgUserId)}/media`;
       const containerParams = new URLSearchParams();
       containerParams.append('access_token', cleanToken);
-      if (caption) containerParams.append('caption', caption);
-      if (isAiGenerated) containerParams.append('is_ai_generated', 'true');
-      if (collaborators) {
-        const list = Array.isArray(collaborators)
-          ? collaborators.map((c) => String(c).trim().replace(/^@/, '')).filter(Boolean)
-          : String(collaborators).split(',').map((c) => c.trim().replace(/^@/, '')).filter(Boolean);
-        if (list.length > 0) {
-          containerParams.append('collaborators', JSON.stringify(list.slice(0, 5)));
-        }
-      }
+      appendPublishMetadata(containerParams, {
+        isStory,
+        caption,
+        isAiGenerated: Boolean(isAiGenerated),
+        collaborators,
+      });
 
       if (isVideo) {
-        containerParams.append('media_type', 'REELS');
+        containerParams.append('media_type', isStory ? 'STORIES' : 'REELS');
         containerParams.append('video_url', publicMediaUrl);
       } else {
+        if (isStory) {
+          containerParams.append('media_type', 'STORIES');
+        }
         containerParams.append('image_url', publicMediaUrl);
       }
 
@@ -452,11 +472,19 @@ export async function POST(req: NextRequest) {
           console.warn('[Instagram Publish] Server account fallback using verified credentials...');
           const retryParams = new URLSearchParams();
           retryParams.append('access_token', envFbToken);
-          if (caption) retryParams.append('caption', caption);
+          appendPublishMetadata(retryParams, {
+            isStory,
+            caption,
+            isAiGenerated: Boolean(isAiGenerated),
+            collaborators,
+          });
           if (isVideo) {
-            retryParams.append('media_type', 'REELS');
+            retryParams.append('media_type', isStory ? 'STORIES' : 'REELS');
             retryParams.append('video_url', publicMediaUrl);
           } else {
+            if (isStory) {
+              retryParams.append('media_type', 'STORIES');
+            }
             retryParams.append('image_url', publicMediaUrl);
           }
           const retryRes = await fetch(`https://graph.facebook.com/v20.0/${encodeURIComponent(envIgUserId)}/media`, {
@@ -503,12 +531,12 @@ export async function POST(req: NextRequest) {
     }
 
     // =========================================================================
-    // STEP 2: POLL STATUS UNTIL FINISHED (FOR VIDEOS/REELS)
+    // STEP 2: POLL STATUS UNTIL FINISHED (FOR VIDEOS/REELS & STORIES)
     // =========================================================================
-    if (isVideo) {
+    if (isVideo || isStory) {
       let isReady = false;
       let attempts = 0;
-      const maxPollingAttempts = 35; // Allow up to 70 seconds for high-res video encoding
+      const maxPollingAttempts = isVideo ? 35 : 15; // Videos up to 70s, image Stories up to 30s
 
       while (!isReady && attempts < maxPollingAttempts) {
         await new Promise((r) => setTimeout(r, 2000));
@@ -619,7 +647,7 @@ export async function POST(req: NextRequest) {
       details: {
         containerId: creationId,
         publishedMediaId,
-        mediaType: isVideo ? 'REELS' : 'IMAGE',
+        mediaType: isStory ? 'STORIES' : isVideo ? 'REELS' : isCarousel ? 'CAROUSEL' : 'IMAGE',
       },
     };
 

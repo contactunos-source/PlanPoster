@@ -579,28 +579,29 @@ export const DatabaseService = {
       : await getUserWorkspaceId(resolvedUser);
 
     if (supabase) {
-      try {
-        const wsIds = await getUserAccessibleWorkspaceIds(resolvedUser, targetWsId);
-        let query = supabase.from('posts').select('*').order('created_at', { ascending: false });
+      const wsIds = await getUserAccessibleWorkspaceIds(resolvedUser, targetWsId);
+      let query = supabase.from('posts').select('*').order('created_at', { ascending: false });
 
-        if (wsIds.length === 1) {
-          query = query.eq('workspace_id', wsIds[0]);
-        } else if (wsIds.length > 1) {
-          query = query.in('workspace_id', wsIds);
-        }
-
-        const { data, error } = await query;
-
-        if (!error && Array.isArray(data)) {
-          const loadedPosts = data.map(mapDbPostToPost);
-          StorageService.savePosts(loadedPosts, resolvedUser);
-          return loadedPosts;
-        } else if (error) {
-          console.warn('[DatabaseService] Supabase getPosts error:', error.message);
-        }
-      } catch (e) {
-        console.warn('Could not fetch posts from Supabase, falling back to cache:', e);
+      if (wsIds.length === 1) {
+        query = query.eq('workspace_id', wsIds[0]);
+      } else if (wsIds.length > 1) {
+        query = query.in('workspace_id', wsIds);
       }
+
+      const { data, error } = await query;
+
+      if (error) {
+        console.warn('[DatabaseService] Supabase getPosts error:', error.message);
+        throw new Error(`Failed to fetch posts from Supabase: ${error.message}`);
+      }
+
+      if (Array.isArray(data)) {
+        const loadedPosts = data.map(mapDbPostToPost);
+        StorageService.savePosts(loadedPosts, resolvedUser);
+        return loadedPosts;
+      }
+
+      return [];
     }
     return StorageService.getPosts(resolvedUser);
   },
@@ -840,28 +841,29 @@ export const DatabaseService = {
       : await getUserWorkspaceId(resolvedUser);
 
     if (supabase) {
-      try {
-        const wsIds = await getUserAccessibleWorkspaceIds(resolvedUser, targetWsId);
-        let query = supabase.from('connected_accounts').select('*').order('created_at', { ascending: false });
+      const wsIds = await getUserAccessibleWorkspaceIds(resolvedUser, targetWsId);
+      let query = supabase.from('connected_accounts').select('*').order('created_at', { ascending: false });
 
-        if (wsIds.length === 1) {
-          query = query.eq('workspace_id', wsIds[0]);
-        } else if (wsIds.length > 1) {
-          query = query.in('workspace_id', wsIds);
-        }
-
-        const { data, error } = await query;
-
-        if (!error && Array.isArray(data)) {
-          const loadedAccounts = data.map(mapDbAccountToAccount);
-          StorageService.saveAccounts(loadedAccounts, resolvedUser);
-          return loadedAccounts;
-        } else if (error) {
-          console.warn('[DatabaseService] Supabase getAccounts error:', error.message);
-        }
-      } catch (e) {
-        console.warn('Could not fetch accounts from Supabase:', e);
+      if (wsIds.length === 1) {
+        query = query.eq('workspace_id', wsIds[0]);
+      } else if (wsIds.length > 1) {
+        query = query.in('workspace_id', wsIds);
       }
+
+      const { data, error } = await query;
+
+      if (error) {
+        console.warn('[DatabaseService] Supabase getAccounts error:', error.message);
+        throw new Error(`Failed to fetch connected accounts from Supabase: ${error.message}`);
+      }
+
+      if (Array.isArray(data)) {
+        const loadedAccounts = data.map(mapDbAccountToAccount);
+        StorageService.saveAccounts(loadedAccounts, resolvedUser);
+        return loadedAccounts;
+      }
+
+      return [];
     }
     return StorageService.getAccounts(resolvedUser);
   },
@@ -1077,14 +1079,26 @@ export const DatabaseService = {
       return null;
     }
 
+    let metricsChanged = false;
     const updatedResults = { ...(currentPost.results || {}) };
     for (const [accId, metrics] of Object.entries(metricsMap)) {
+      const prevMetrics = updatedResults[accId]?.analytics;
+      if (
+        !prevMetrics ||
+        prevMetrics.views !== metrics.views ||
+        prevMetrics.likes !== metrics.likes ||
+        prevMetrics.comments !== metrics.comments ||
+        prevMetrics.shares !== metrics.shares
+      ) {
+        metricsChanged = true;
+      }
       if (updatedResults[accId]) {
         updatedResults[accId] = {
           ...updatedResults[accId],
           analytics: metrics,
         };
       } else {
+        metricsChanged = true;
         updatedResults[accId] = {
           status: 'success',
           platform: metrics.platform,
@@ -1098,10 +1112,10 @@ export const DatabaseService = {
       ...currentPost,
       results: updatedResults,
       analytics: metricsMap,
-      updatedAt: new Date().toISOString(),
+      updatedAt: metricsChanged ? new Date().toISOString() : currentPost.updatedAt,
     };
 
-    if (supabase) {
+    if (supabase && metricsChanged) {
       try {
         const { error: updErr } = await supabase
           .from('posts')
@@ -1119,17 +1133,19 @@ export const DatabaseService = {
       }
     }
 
-    try {
-      const curPosts = StorageService.getPosts();
-      const idx = curPosts.findIndex((p) => p.id === postId);
-      if (idx >= 0) {
-        curPosts[idx] = updatedPost;
-      } else {
-        curPosts.unshift(updatedPost);
+    if (!supabase) {
+      try {
+        const curPosts = StorageService.getPosts(currentPost.userId);
+        const idx = curPosts.findIndex((p) => p.id === postId);
+        if (idx >= 0) {
+          curPosts[idx] = updatedPost;
+        } else {
+          curPosts.unshift(updatedPost);
+        }
+        StorageService.savePosts(curPosts, currentPost.userId);
+      } catch (cacheErr) {
+        console.warn('[Analytics DB] StorageService update warning:', cacheErr);
       }
-      StorageService.savePosts(curPosts);
-    } catch (cacheErr) {
-      console.warn('[Analytics DB] StorageService update warning:', cacheErr);
     }
 
     return updatedPost;

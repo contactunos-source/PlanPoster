@@ -114,7 +114,8 @@ export const instagramAdapter: PlatformAdapter = {
   },
   async publish(account, post, override) {
     const text = override?.caption || post.content;
-    const isReel = post.postType === 'reel';
+    const effectivePostType = override?.postType || post.postType || 'post';
+    const isStory = effectivePostType === 'story';
     const rawMediaList = (override?.media && override.media.length > 0)
       ? override.media
       : (post.media && post.media.length > 0)
@@ -126,7 +127,7 @@ export const instagramAdapter: PlatformAdapter = {
     });
     const mediaUrls = sortedMedia.map(m => m.url).filter(Boolean);
     const mediaUrl = mediaUrls[0];
-    const isCarousel = post.postType === 'carousel' || mediaUrls.length > 1;
+    const isCarousel = !isStory && (effectivePostType === 'carousel' || mediaUrls.length > 1);
 
     // Real API call via Meta Graph API if access token is configured
     if (account.accessToken && (mediaUrl || mediaUrls.length > 0)) {
@@ -140,9 +141,9 @@ export const instagramAdapter: PlatformAdapter = {
             caption: text,
             mediaUrl,
             mediaUrls,
-            postType: isCarousel ? 'carousel' : post.postType,
+            postType: isStory ? 'story' : isCarousel ? 'carousel' : effectivePostType,
             isAiGenerated: Boolean(override?.isAiGenerated ?? post.isAiGenerated),
-            collaborators: override?.collaborator ?? post.collaborators,
+            collaborators: isStory ? undefined : (override?.collaborator ?? post.collaborators),
           }),
         });
 
@@ -186,7 +187,7 @@ export const instagramAdapter: PlatformAdapter = {
       externalPostId: simulatedMediaId,
       externalPostUrl: `https://instagram.com/p/${simulatedMediaId}`,
       details: {
-        type: isReel ? 'reel' : 'feed_post',
+        type: isStory ? 'story' : effectivePostType === 'reel' ? 'reel' : 'feed_post',
         containerId: `container_${simulatedMediaId}`,
         isAiGenerated: Boolean(override?.isAiGenerated ?? post.isAiGenerated),
         collaborators: override?.collaborator ?? post.collaborators ?? null,

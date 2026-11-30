@@ -36,7 +36,6 @@ import {
   AlertCircle,
   FileUp,
   Hash,
-  Link as LinkIcon,
   MessageSquare,
   Users,
   Eye,
@@ -65,8 +64,6 @@ import {
   ChevronLeft,
   Trash2,
   UploadCloud,
-  Music2,
-  ShoppingBag,
   Layers,
   Pencil,
 } from 'lucide-react';
@@ -77,11 +74,14 @@ import { UpgradePlanModal } from '@/components/UpgradePlanModal';
 import { SubscriptionService, MonthlyUsageSummary } from '@/lib/subscription';
 import { OFFICIAL_YOUTUBE_CATEGORIES } from '@/app/api/youtube/categories/route';
 import { SUPABASE_PUBLIC_URL, SUPABASE_PUBLIC_ANON_KEY } from '@/lib/supabase';
+import { InstagramCollaboratorPicker } from '@/components/InstagramCollaboratorPicker';
+import { renderStoryImageWithTextOverlay } from '@/lib/storyTextCanvas';
 
 interface CreatePostDashboardProps {
   postType: 'text' | 'image' | 'video';
   accounts: SocialAccount[];
   allPosts?: Post[];
+  workspaceId?: string;
   initialPost?: Partial<Post>;
   authUser?: any;
   onSave: (
@@ -468,6 +468,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
   postType: initialPostType,
   accounts,
   allPosts,
+  workspaceId,
   initialPost,
   authUser,
   onSave,
@@ -1192,21 +1193,24 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
   const [dismissedYoutubeWarnings, setDismissedYoutubeWarnings] = useState<Record<string, boolean>>({});
   // Live Feed Preview carousel index
   const [previewCarouselIndex, setPreviewCarouselIndex] = useState<number>(0);
-  // Instagram 7 Functional AI Features state
-  const [instagramFeatureTabs, setInstagramFeatureTabs] = useState<Record<string, 'music'|'text'|'topics'|'products'|'link'|'mention'|'tags'|null>>({});
-  const [instagramMusic, setInstagramMusic] = useState<Record<string, { title: string; artist: string }>>({});
-  const [instagramTextOverlay, setInstagramTextOverlay] = useState<Record<string, { text: string; position: 'top'|'center'|'bottom'; style: 'classic'|'bold'|'neon' }>>({});
-  const [instagramTopicsList, setInstagramTopicsList] = useState<Record<string, string[]>>({});
-  const [instagramProductsList, setInstagramProductsList] = useState<Record<string, { name: string; sku: string; url: string }[]>>({});
-  const [instagramLinkSticker, setInstagramLinkSticker] = useState<Record<string, { url: string; text: string }>>({});
-  const [instagramMentionsList, setInstagramMentionsList] = useState<Record<string, string[]>>({});
-  const [instagramTagsList, setInstagramTagsList] = useState<Record<string, string[]>>({});
-  // Temporary input buffers for adding items
-  const [mentionInput, setMentionInput] = useState<Record<string, string>>({});
-  const [tagInput, setTagInput] = useState<Record<string, string>>({});
-  const [customTopicInput, setCustomTopicInput] = useState<Record<string, string>>({});
-  const [newProductName, setNewProductName] = useState<Record<string, string>>({});
-  const [newProductSku, setNewProductSku] = useState<Record<string, string>>({});
+  // Instagram Story visual text overlay (baked onto Story image on submit)
+  const [instagramFeatureTabs, setInstagramFeatureTabs] = useState<Record<string, 'text' | null>>({});
+  const [instagramTextOverlay, setInstagramTextOverlay] = useState<Record<string, { text: string; position: 'top'|'center'|'bottom'; style: 'classic'|'bold'|'neon' }>>(() => {
+    const initial: Record<string, { text: string; position: 'top'|'center'|'bottom'; style: 'classic'|'bold'|'neon' }> = {};
+    const overrides = initialPost?.accountOverrides || initialPost?.platformOverrides || {};
+    for (const [k, ov] of Object.entries(overrides)) {
+      if (ov?.textOverlay?.text) {
+        const pos = ov.textOverlay.position;
+        const styleVal = ov.textOverlay.style;
+        initial[k] = {
+          text: ov.textOverlay.text,
+          position: pos === 'top' || pos === 'bottom' ? pos : 'center',
+          style: styleVal === 'bold' || styleVal === 'neon' ? styleVal : 'classic',
+        };
+      }
+    }
+    return initial;
+  });
 
   const studioMediaList = useMemo(() => {
     if (editingMediaTarget?.isPerPlatform && editingMediaTarget.accId) {
@@ -1551,40 +1555,45 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
 
   const previewPostData: Partial<Post> = useMemo(() => {
     const overrides: Record<string, PlatformCaptionOverride> = {};
+    const formatCounts: Record<string, number> = {};
 
     selectedAccountIds.forEach((accId) => {
       const acc = accounts.find((a) => a.id === accId);
       const cap = accountCaptions[accId];
-      if (cap) {
-        const isAi =
-          acc?.platform === 'instagram'
-            ? instagramAiLabel
-            : acc?.platform === 'facebook'
-            ? facebookAiLabel
-            : acc?.platform === 'youtube'
-            ? youtubeAiLabel
-            : false;
-        const collab =
-          acc?.platform === 'instagram' && isInstagramCollabEnabled
-            ? instagramCollaborators.trim() || undefined
-            : undefined;
+      const accFmt =
+        acc?.platform === 'youtube'
+          ? 'short'
+          : accountFormats[accId] || (currentPostType === 'video' ? 'reel' : 'post');
+      formatCounts[accFmt] = (formatCounts[accFmt] || 0) + 1;
 
-        overrides[accId] = {
-          ...cap,
-          caption: cap.caption,
-          title: cap.title,
-          isAiGenerated: isAi,
-          collaborator: collab,
-        };
-        if (acc && !overrides[acc.platform]) {
-          overrides[acc.platform] = {
-            ...cap,
-            caption: cap.caption,
-            title: cap.title,
-            isAiGenerated: isAi,
-            collaborator: collab,
-          };
-        }
+      const isIgStory = acc?.platform === 'instagram' && accFmt === 'story';
+      const isAi =
+        acc?.platform === 'instagram'
+          ? instagramAiLabel
+          : acc?.platform === 'facebook'
+          ? facebookAiLabel
+          : acc?.platform === 'youtube'
+          ? youtubeAiLabel
+          : false;
+      const collab =
+        acc?.platform === 'instagram' && !isIgStory && isInstagramCollabEnabled
+          ? instagramCollaborators.trim() || undefined
+          : undefined;
+      const textOverlay = isIgStory ? instagramTextOverlay[accId] : undefined;
+
+      const overrideObj: PlatformCaptionOverride = {
+        ...(cap || {}),
+        caption: cap?.caption || mainCaption,
+        title: cap?.title,
+        postType: accFmt,
+        isAiGenerated: isAi,
+        collaborator: collab,
+        textOverlay,
+      };
+
+      overrides[accId] = overrideObj;
+      if (acc && !overrides[acc.platform]) {
+        overrides[acc.platform] = overrideObj;
       }
     });
 
@@ -1592,6 +1601,15 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
       (selectedPlatforms.includes('instagram') && instagramAiLabel) ||
       (selectedPlatforms.includes('facebook') && facebookAiLabel) ||
       (selectedPlatforms.includes('youtube') && youtubeAiLabel);
+
+    const dominantPreviewFormat =
+      formatCounts.story && Object.keys(formatCounts).length === 1
+        ? 'story'
+        : mediaList.length > 1
+        ? 'carousel'
+        : mediaList.length > 0 && mediaList[0].type === 'video'
+        ? 'reel'
+        : 'post';
 
     return {
       content: mainCaption,
@@ -1603,16 +1621,19 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
           ? instagramCollaborators.trim() || undefined
           : undefined,
       isAiGenerated: isAnyAi,
-      postType: mediaList.length > 1 ? 'carousel' : (mediaList.length > 0 && mediaList[0].type === 'video' ? 'reel' : 'post'),
+      postType: dominantPreviewFormat as PostType,
     };
   }, [
     mainCaption,
     mediaList,
     accountCaptions,
+    accountFormats,
+    currentPostType,
     selectedAccountIds,
     accounts,
     selectedPlatforms,
     instagramAiLabel,
+    instagramTextOverlay,
     isInstagramCollabEnabled,
     instagramCollaborators,
     facebookAiLabel,
@@ -1666,13 +1687,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
         youtubeCategories,
         youtubeMadeForKids,
         youtubePrivacies,
-        instagramMusic,
         instagramTextOverlay,
-        instagramTopicsList,
-        instagramProductsList,
-        instagramLinkSticker,
-        instagramMentionsList,
-        instagramTagsList,
         instagramAiLabel,
         facebookAiLabel,
         youtubeAiLabel,
@@ -1706,13 +1721,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
     youtubeCategories,
     youtubeMadeForKids,
     youtubePrivacies,
-    instagramMusic,
     instagramTextOverlay,
-    instagramTopicsList,
-    instagramProductsList,
-    instagramLinkSticker,
-    instagramMentionsList,
-    instagramTagsList,
     instagramAiLabel,
     facebookAiLabel,
     youtubeAiLabel,
@@ -1741,13 +1750,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
       if (d.youtubeCategories) setYoutubeCategories(d.youtubeCategories);
       if (d.youtubeMadeForKids) setYoutubeMadeForKids(d.youtubeMadeForKids);
       if (d.youtubePrivacies) setYoutubePrivacies(d.youtubePrivacies);
-      if (d.instagramMusic) setInstagramMusic(d.instagramMusic);
       if (d.instagramTextOverlay) setInstagramTextOverlay(d.instagramTextOverlay);
-      if (d.instagramTopicsList) setInstagramTopicsList(d.instagramTopicsList);
-      if (d.instagramProductsList) setInstagramProductsList(d.instagramProductsList);
-      if (d.instagramLinkSticker) setInstagramLinkSticker(d.instagramLinkSticker);
-      if (d.instagramMentionsList) setInstagramMentionsList(d.instagramMentionsList);
-      if (d.instagramTagsList) setInstagramTagsList(d.instagramTagsList);
       if (d.instagramAiLabel !== undefined) setInstagramAiLabel(d.instagramAiLabel);
       if (d.facebookAiLabel !== undefined) setFacebookAiLabel(d.facebookAiLabel);
       if (d.youtubeAiLabel !== undefined) setYoutubeAiLabel(d.youtubeAiLabel);
@@ -2234,16 +2237,29 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
           ? formatLocalToUtcIso(scheduledDate, scheduledTime)
           : undefined;
 
-      // Build account-specific and platform-level overrides
+      // Build account-specific and platform-level overrides (async so Story text overlays can bake onto images)
       const accountOverrides: Record<string, PlatformCaptionOverride> = {};
       const platformOverrides: Record<string, PlatformCaptionOverride> = {};
+      const formatCounts: Record<string, number> = {};
+      let hasNonStoryInstagramCollabTarget = false;
 
-      selectedAccountIds.forEach((accId) => {
+      for (const accId of selectedAccountIds) {
         const acc = accounts.find((a) => a.id === accId);
-        if (!acc) return;
+        if (!acc) continue;
 
         const accData = accountCaptions[accId] || ({} as PlatformCaptionOverride);
         const captionText = accData?.caption?.trim() ? accData.caption : mainCaption;
+        const accFormat =
+          acc.platform === 'youtube'
+            ? 'short'
+            : accountFormats[accId] ||
+              (currentPostType === 'video' ? 'reel' : 'post');
+        formatCounts[accFormat] = (formatCounts[accFormat] || 0) + 1;
+
+        const isIgStory = acc.platform === 'instagram' && accFormat === 'story';
+        if (acc.platform === 'instagram' && !isIgStory) {
+          hasNonStoryInstagramCollabTarget = true;
+        }
 
         const isAi =
           acc.platform === 'instagram'
@@ -2255,9 +2271,59 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
             : false;
 
         const collab =
-          acc.platform === 'instagram' && isInstagramCollabEnabled
+          acc.platform === 'instagram' && !isIgStory && isInstagramCollabEnabled
             ? instagramCollaborators.trim() || undefined
             : undefined;
+
+        const storyOverlay = isIgStory ? instagramTextOverlay[accId] : undefined;
+
+        const baseAccMedia =
+          customizeMediaPerPlatform && platformMediaMap[accId] !== undefined
+            ? platformMediaMap[accId]
+            : finalMediaList;
+        let resolvedAccMedia: PostMedia[] = baseAccMedia.map((m, idx) => ({
+          ...m,
+          order: idx,
+        }));
+
+        // Render Story visual text overlay onto a dedicated Canvas PNG so it appears on real Instagram Stories
+        if (
+          action !== 'draft' &&
+          isIgStory &&
+          storyOverlay?.text?.trim() &&
+          resolvedAccMedia.length > 0 &&
+          resolvedAccMedia[0].type === 'image' &&
+          resolvedAccMedia[0].url
+        ) {
+          try {
+            const bakedBlob = await renderStoryImageWithTextOverlay(resolvedAccMedia[0].url, storyOverlay);
+            if (!bakedBlob) {
+              setSubmittingAction(null);
+              showToast('Could not render Story text onto image. Please re-upload the image or clear the text overlay.');
+              return;
+            }
+            const bakedFile = new File([bakedBlob], `story_text_${Date.now()}.png`, { type: 'image/png' });
+            const bakedUpload = await uploadFileWithProgress(bakedFile, () => {});
+            if (!bakedUpload.success || !bakedUpload.url) {
+              setSubmittingAction(null);
+              showToast('Failed to upload Story text image to storage. Please retry.');
+              return;
+            }
+            resolvedAccMedia = [
+              {
+                ...resolvedAccMedia[0],
+                url: bakedUpload.url,
+                thumbnailUrl: bakedUpload.thumbnailUrl || bakedUpload.url,
+              },
+              ...resolvedAccMedia.slice(1),
+            ];
+          } catch (bakeErr) {
+            console.error('[StoryTextBake] Error:', bakeErr);
+            setSubmittingAction(null);
+            showToast('Could not bake Story text onto image. Please re-upload the image directly and retry.');
+            return;
+          }
+        }
 
         const overrideObj: PlatformCaptionOverride = {
           ...accData,
@@ -2271,25 +2337,10 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
           privacyStatus: acc.platform === 'youtube' ? (youtubePrivacies[accId] || 'public') : undefined,
           isAiGenerated: isAi,
           collaborator: collab,
-          media: getEffectiveMediaForAccount(accId).map((m, idx) => ({
-            ...m,
-            order: idx,
-          })),
-          postType:
-            acc.platform === 'youtube'
-              ? 'short'
-              : accountFormats[accId] ||
-                (currentPostType === 'video'
-                  ? 'reel'
-                  : 'post'),
+          media: resolvedAccMedia,
+          postType: accFormat,
           aspectRatio: acc.platform === 'youtube' ? '9:16' : accountAspectRatios[accId],
-          music: instagramMusic[accId],
-          textOverlay: instagramTextOverlay[accId],
-          topics: instagramTopicsList[accId],
-          productTags: instagramProductsList[accId]?.map(p => p.name),
-          linkSticker: instagramLinkSticker[accId],
-          mentions: instagramMentionsList[accId],
-          tags: instagramTagsList[accId],
+          textOverlay: storyOverlay,
         };
 
         // Key by account ID for per-account precision
@@ -2300,23 +2351,21 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
         if (!platformOverrides[acc.platform]) {
           platformOverrides[acc.platform] = overrideObj;
         }
-      });
+      }
 
       const isAnyAi =
         (selectedPlatforms.includes('instagram') && instagramAiLabel) ||
         (selectedPlatforms.includes('facebook') && facebookAiLabel) ||
         (selectedPlatforms.includes('youtube') && youtubeAiLabel);
 
-      // Determine dominant postType from selected accounts' formats
-      const formatCounts: Record<string, number> = {};
-      selectedAccountIds.forEach(accId => {
-        const acc = accounts.find(a => a.id === accId);
-        if (!acc) return;
-        const fmt = accountFormats[accId] || (acc.platform === 'youtube' ? 'short' : (currentPostType === 'video' ? 'reel' : 'post'));
-        formatCounts[fmt] = (formatCounts[fmt] || 0) + 1;
-      });
-      const isCarousel = finalMediaList.length > 1;
-      const dominantFormat = isCarousel ? 'carousel' : (Object.entries(formatCounts).sort((a,b) => b[1] - a[1])[0]?.[0] || (currentPostType === 'video' ? 'reel' : 'post'));
+      const isAllStories = Boolean(formatCounts.story && Object.keys(formatCounts).length === 1);
+      const isCarousel = !isAllStories && finalMediaList.length > 1;
+      const dominantFormat = isAllStories
+        ? 'story'
+        : isCarousel
+        ? 'carousel'
+        : Object.entries(formatCounts).sort((a, b) => b[1] - a[1])[0]?.[0] ||
+          (currentPostType === 'video' ? 'reel' : 'post');
 
       const payload: Partial<Post> = {
         content: mainCaption,
@@ -2327,7 +2376,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
         accountOverrides: accountOverrides,
         tags: initialPost?.tags || [],
         collaborators:
-          selectedPlatforms.includes('instagram') && isInstagramCollabEnabled
+          hasNonStoryInstagramCollabTarget && isInstagramCollabEnabled
             ? instagramCollaborators.trim() || undefined
             : undefined,
         isAiGenerated: isAnyAi,
@@ -3175,22 +3224,24 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                                           </>
                                         )}
 
-                                        {/* Visual Text Overlay if configured for Instagram */}
-                                        {acc.platform === 'instagram' && instagramTextOverlay[acc.id]?.text && (
-                                          <div
-                                            className={`absolute z-20 left-3 right-3 ${
-                                              instagramTextOverlay[acc.id]?.position === 'top'
-                                                ? 'top-3'
-                                                : instagramTextOverlay[acc.id]?.position === 'bottom'
-                                                ? 'bottom-3'
-                                                : 'top-1/2 -translate-y-1/2'
-                                            } text-center pointer-events-none select-none`}
-                                          >
-                                            <span className="inline-block bg-black/75 text-white font-bold text-xs px-3 py-1.5 rounded-xl backdrop-blur-xs shadow-md border border-white/10 max-w-full truncate">
-                                              {instagramTextOverlay[acc.id].text}
-                                            </span>
-                                          </div>
-                                        )}
+                                        {/* Visual Text Overlay ONLY on Instagram Stories */}
+                                        {acc.platform === 'instagram' &&
+                                          (accountFormats[acc.id] || (currentPostType === 'video' ? 'reel' : 'post')) === 'story' &&
+                                          instagramTextOverlay[acc.id]?.text && (
+                                            <div
+                                              className={`absolute z-20 left-3 right-3 ${
+                                                instagramTextOverlay[acc.id]?.position === 'top'
+                                                  ? 'top-3'
+                                                  : instagramTextOverlay[acc.id]?.position === 'bottom'
+                                                  ? 'bottom-3'
+                                                  : 'top-1/2 -translate-y-1/2'
+                                              } text-center pointer-events-none select-none`}
+                                            >
+                                              <span className="inline-block bg-black/75 text-white font-bold text-xs px-3 py-1.5 rounded-xl backdrop-blur-xs shadow-md border border-white/10 max-w-full truncate">
+                                                {instagramTextOverlay[acc.id].text}
+                                              </span>
+                                            </div>
+                                          )}
 
                                         {/* Upload Progress Overlay */}
                                         {(isUploading || uploadState.stage === 'error') && !customizeMediaPerPlatform && (
@@ -3544,472 +3595,142 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                                   </button>
                                 </div>
 
-                                {/* Instagram 7 Functional AI Features */}
-                                <div className="space-y-2.5">
-                                  <div className="flex items-center justify-between">
-                                    <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">
-                                      Instagram Features & Overlays
-                                    </p>
-                                    <span className="text-[10px] text-emerald-600 font-semibold">Active & Persistent</span>
-                                  </div>
-
-                                  {/* Format-Specific Instagram AI Features (Neutral Light Grey Styling) */}
-                                  <div className="flex items-center gap-1.5 flex-wrap">
-                                    {(() => {
-                                      // Dynamic feature set:
-                                      // Instagram Post: Music, Tagged Products, Text
-                                      // Instagram Reel: Music, Text, Topics, Tagged Products
-                                      // Instagram Story: Text, Link, Music
-                                      const featureList =
-                                        activeFormat === 'story'
-                                          ? [
-                                              { id: 'text' as const, label: 'Text', icon: <span className="font-bold text-xs shrink-0">Aa</span> },
-                                              { id: 'link' as const, label: 'Link', icon: <LinkIcon className="w-3.5 h-3.5 shrink-0" /> },
-                                              { id: 'music' as const, label: 'Music', icon: <Music2 className="w-3.5 h-3.5 shrink-0" /> },
-                                            ]
-                                          : activeFormat === 'reel'
-                                          ? [
-                                              { id: 'music' as const, label: 'Music', icon: <Music2 className="w-3.5 h-3.5 shrink-0" /> },
-                                              { id: 'text' as const, label: 'Text', icon: <span className="font-bold text-xs shrink-0">Aa</span> },
-                                              { id: 'topics' as const, label: 'Topics', icon: <span className="font-bold text-xs shrink-0">#</span> },
-                                              { id: 'products' as const, label: 'Tagged Products', icon: <ShoppingBag className="w-3.5 h-3.5 shrink-0" /> },
-                                            ]
-                                          : [
-                                              { id: 'music' as const, label: 'Music', icon: <Music2 className="w-3.5 h-3.5 shrink-0" /> },
-                                              { id: 'text' as const, label: 'Text', icon: <span className="font-bold text-xs shrink-0">Aa</span> },
-                                              { id: 'products' as const, label: 'Tagged Products', icon: <ShoppingBag className="w-3.5 h-3.5 shrink-0" /> },
-                                            ];
-
-                                      return featureList.map((feat) => {
-                                        const isActive = instagramFeatureTabs[acc.id] === feat.id;
-                                        return (
-                                          <button
-                                            key={feat.id}
-                                            type="button"
-                                            onClick={() =>
-                                              setInstagramFeatureTabs((prev) => ({
-                                                ...prev,
-                                                [acc.id]: prev[acc.id] === feat.id ? null : feat.id,
-                                              }))
-                                            }
-                                            className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
-                                              isActive
-                                                ? 'bg-gray-900 text-white shadow-xs'
-                                                : 'bg-[#f0f1f3] hover:bg-[#e4e6ea] text-gray-700 border border-gray-200/80'
-                                            }`}
-                                          >
-                                            <span className={isActive ? 'text-white' : 'text-gray-600'}>{feat.icon}</span>
-                                            <span>{feat.label}</span>
-                                          </button>
-                                        );
-                                      });
-                                    })()}
-                                  </div>
-
-                                  {/* 1. MUSIC FUNCTIONAL EDITOR */}
-                                  {instagramFeatureTabs[acc.id] === 'music' && (
-                                    <div className="p-3.5 bg-white rounded-2xl border border-gray-200/90 shadow-xs space-y-2.5 animate-in fade-in duration-150">
-                                      <div className="flex items-center justify-between">
-                                        <div className="flex items-center space-x-1.5">
-                                          <Music2 className="w-4 h-4 text-gray-700" />
-                                          <span className="text-xs font-bold text-gray-900">Audio Track Selection</span>
-                                        </div>
-                                        {instagramMusic[acc.id]?.title && (
-                                          <button
-                                            type="button"
-                                            onClick={() => setInstagramMusic(prev => ({ ...prev, [acc.id]: { title: '', artist: '' } }))}
-                                            className="text-[10px] text-rose-600 hover:text-rose-700 font-semibold cursor-pointer"
-                                          >
-                                            Clear
-                                          </button>
-                                        )}
-                                      </div>
-                                      <div className="grid grid-cols-2 gap-2">
-                                        <input
-                                          type="text"
-                                          value={instagramMusic[acc.id]?.title || ''}
-                                          onChange={(e) => setInstagramMusic(prev => ({ ...prev, [acc.id]: { title: e.target.value, artist: prev[acc.id]?.artist || '' } }))}
-                                          placeholder="Track Title (e.g. Blinding Lights)"
-                                          className="text-xs border border-gray-200 rounded-xl p-2.5 focus:outline-none focus:border-gray-900 bg-gray-50/50"
-                                        />
-                                        <input
-                                          type="text"
-                                          value={instagramMusic[acc.id]?.artist || ''}
-                                          onChange={(e) => setInstagramMusic(prev => ({ ...prev, [acc.id]: { title: prev[acc.id]?.title || '', artist: e.target.value } }))}
-                                          placeholder="Artist Name (e.g. The Weeknd)"
-                                          className="text-xs border border-gray-200 rounded-xl p-2.5 focus:outline-none focus:border-gray-900 bg-gray-50/50"
-                                        />
-                                      </div>
-                                      <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
-                                        <span className="text-[10px] text-gray-400 font-semibold">Suggested:</span>
-                                        {[
-                                          { title: 'Flowers', artist: 'Miley Cyrus' },
-                                          { title: 'As It Was', artist: 'Harry Styles' },
-                                          { title: 'Starboy', artist: 'The Weeknd' },
-                                        ].map(s => (
-                                          <button
-                                            key={s.title}
-                                            type="button"
-                                            onClick={() => setInstagramMusic(prev => ({ ...prev, [acc.id]: s }))}
-                                            className="px-2 py-0.5 rounded-lg bg-gray-100 hover:bg-gray-200 hover:text-gray-900 text-[10px] text-gray-600 transition-colors cursor-pointer"
-                                          >
-                                            {s.title}
-                                          </button>
-                                        ))}
-                                      </div>
-                                      <p className="text-[10px] text-gray-400 leading-tight">
-                                        Note: Instagram Reels API embeds audio metadata into your publishing envelope. Native copyright clearance occurs on upload.
+                                {/* Story-only Text Overlay (Rendered directly onto published Story images; omitted on Posts/Reels) */}
+                                {activeFormat === 'story' && (
+                                  <div className="space-y-2">
+                                    <div className="flex items-center justify-between">
+                                      <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">
+                                        Story Visual Text Overlay
                                       </p>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setInstagramFeatureTabs((prev) => ({
+                                            ...prev,
+                                            [acc.id]: prev[acc.id] === 'text' ? null : 'text',
+                                          }))
+                                        }
+                                        className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+                                          instagramFeatureTabs[acc.id] === 'text' || Boolean(instagramTextOverlay[acc.id]?.text)
+                                            ? 'bg-gray-900 text-white shadow-xs'
+                                            : 'bg-[#f0f1f3] hover:bg-[#e4e6ea] text-gray-700 border border-gray-200/80'
+                                        }`}
+                                      >
+                                        <span className="font-bold text-xs shrink-0">Aa</span>
+                                        <span>{instagramTextOverlay[acc.id]?.text ? 'Edit Story Text' : 'Text'}</span>
+                                      </button>
                                     </div>
-                                  )}
 
-                                  {/* 2. TEXT OVERLAY FUNCTIONAL EDITOR */}
-                                  {instagramFeatureTabs[acc.id] === 'text' && (
-                                    <div className="p-3.5 bg-white rounded-2xl border border-gray-200/90 shadow-xs space-y-2.5 animate-in fade-in duration-150">
-                                      <div className="flex items-center justify-between">
-                                        <div className="flex items-center space-x-1.5">
-                                          <Type className="w-4 h-4 text-gray-700" />
-                                          <span className="text-xs font-bold text-gray-900">Visual Text Overlay</span>
-                                        </div>
-                                        {instagramTextOverlay[acc.id]?.text && (
-                                          <button
-                                            type="button"
-                                            onClick={() => setInstagramTextOverlay(prev => ({ ...prev, [acc.id]: { text: '', position: 'center', style: 'classic' } }))}
-                                            className="text-[10px] text-rose-600 hover:text-rose-700 font-semibold cursor-pointer"
-                                          >
-                                            Clear
-                                          </button>
-                                        )}
-                                      </div>
-                                      <input
-                                        type="text"
-                                        value={instagramTextOverlay[acc.id]?.text || ''}
-                                        onChange={(e) => setInstagramTextOverlay(prev => ({
-                                          ...prev,
-                                          [acc.id]: {
-                                            text: e.target.value,
-                                            position: prev[acc.id]?.position || 'center',
-                                            style: prev[acc.id]?.style || 'classic',
-                                          },
-                                        }))}
-                                        placeholder="Type overlay text (e.g. NEW DROP 🔥 Available Now)"
-                                        className="w-full text-xs border border-gray-200 rounded-xl p-2.5 focus:outline-none focus:border-gray-900 bg-gray-50/50"
-                                      />
-                                      <div className="flex items-center justify-between gap-2 pt-1">
-                                        <div className="flex items-center space-x-1 text-[11px]">
-                                          <span className="text-gray-400 font-semibold mr-1">Position:</span>
-                                          {(['top', 'center', 'bottom'] as const).map(pos => (
+                                    {(instagramFeatureTabs[acc.id] === 'text' || Boolean(instagramTextOverlay[acc.id]?.text)) && (
+                                      <div className="p-3.5 bg-white rounded-2xl border border-gray-200/90 shadow-xs space-y-2.5 animate-in fade-in duration-150">
+                                        <div className="flex items-center justify-between">
+                                          <div className="flex items-center space-x-1.5">
+                                            <Type className="w-4 h-4 text-gray-700" />
+                                            <span className="text-xs font-bold text-gray-900">Story Text Overlay</span>
+                                          </div>
+                                          {instagramTextOverlay[acc.id]?.text && (
                                             <button
-                                              key={pos}
                                               type="button"
-                                              onClick={() => setInstagramTextOverlay(prev => ({
-                                                ...prev,
-                                                [acc.id]: { text: prev[acc.id]?.text || '', position: pos, style: prev[acc.id]?.style || 'classic' },
-                                              }))}
-                                              className={`px-2 py-0.5 rounded-lg text-[10px] font-bold capitalize transition-colors cursor-pointer ${
-                                                (instagramTextOverlay[acc.id]?.position || 'center') === pos
-                                                  ? 'bg-gray-900 text-white'
-                                                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                                              }`}
+                                              onClick={() =>
+                                                setInstagramTextOverlay((prev) => ({
+                                                  ...prev,
+                                                  [acc.id]: { text: '', position: 'center', style: 'classic' },
+                                                }))
+                                              }
+                                              className="text-[10px] text-rose-600 hover:text-rose-700 font-semibold cursor-pointer"
                                             >
-                                              {pos}
+                                              Clear
                                             </button>
-                                          ))}
+                                          )}
                                         </div>
-                                      </div>
-                                    </div>
-                                  )}
-
-                                  {/* 3. TOPICS FUNCTIONAL EDITOR */}
-                                  {instagramFeatureTabs[acc.id] === 'topics' && (
-                                    <div className="p-3.5 bg-white rounded-2xl border border-gray-200/90 shadow-xs space-y-2.5 animate-in fade-in duration-150">
-                                      <div className="flex items-center justify-between">
-                                        <span className="text-xs font-bold text-gray-900">Instagram Topic Tags (Up to 3)</span>
-                                        <span className="text-[10px] text-gray-400">
-                                          {(instagramTopicsList[acc.id] || []).length}/3 selected
-                                        </span>
-                                      </div>
-                                      <div className="flex items-center gap-1.5 flex-wrap">
-                                        {['Travel', 'Technology', 'Fitness', 'Fashion', 'Business', 'Food & Drink', 'Art & Design', 'Music'].map(topic => {
-                                          const current = instagramTopicsList[acc.id] || [];
-                                          const isSelected = current.includes(topic);
-                                          return (
-                                            <button
-                                              key={topic}
-                                              type="button"
-                                              onClick={() => {
-                                                if (isSelected) {
-                                                  setInstagramTopicsList(prev => ({ ...prev, [acc.id]: current.filter(t => t !== topic) }));
-                                                } else if (current.length < 3) {
-                                                  setInstagramTopicsList(prev => ({ ...prev, [acc.id]: [...current, topic] }));
+                                        <input
+                                          type="text"
+                                          value={instagramTextOverlay[acc.id]?.text || ''}
+                                          onChange={(e) =>
+                                            setInstagramTextOverlay((prev) => ({
+                                              ...prev,
+                                              [acc.id]: {
+                                                text: e.target.value,
+                                                position: prev[acc.id]?.position || 'center',
+                                                style: prev[acc.id]?.style || 'classic',
+                                              },
+                                            }))
+                                          }
+                                          placeholder="Type Story overlay text (e.g. NEW DROP Available Now)"
+                                          className="w-full text-xs border border-gray-200 rounded-xl p-2.5 focus:outline-none focus:border-gray-900 bg-gray-50/50"
+                                        />
+                                        <div className="flex items-center justify-between gap-2 pt-1">
+                                          <div className="flex items-center space-x-1 text-[11px]">
+                                            <span className="text-gray-400 font-semibold mr-1">Position:</span>
+                                            {(['top', 'center', 'bottom'] as const).map((pos) => (
+                                              <button
+                                                key={pos}
+                                                type="button"
+                                                onClick={() =>
+                                                  setInstagramTextOverlay((prev) => ({
+                                                    ...prev,
+                                                    [acc.id]: {
+                                                      text: prev[acc.id]?.text || '',
+                                                      position: pos,
+                                                      style: prev[acc.id]?.style || 'classic',
+                                                    },
+                                                  }))
                                                 }
-                                              }}
-                                              className={`px-2.5 py-1 rounded-xl text-[11px] font-semibold transition-all cursor-pointer ${
-                                                isSelected
-                                                  ? 'bg-emerald-600 text-white shadow-xs'
-                                                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                                              }`}
-                                            >
-                                              {topic} {isSelected ? '✓' : '+'}
-                                            </button>
-                                          );
-                                        })}
+                                                className={`px-2 py-0.5 rounded-lg text-[10px] font-bold capitalize transition-colors cursor-pointer ${
+                                                  (instagramTextOverlay[acc.id]?.position || 'center') === pos
+                                                    ? 'bg-gray-900 text-white'
+                                                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                                                }`}
+                                              >
+                                                {pos}
+                                              </button>
+                                            ))}
+                                          </div>
+                                        </div>
+                                        <p className="text-[10px] text-gray-400 leading-tight">
+                                          Automatically baked onto your Story image when publishing or scheduling so it appears on Instagram. (Photo Stories only.)
+                                        </p>
                                       </div>
-                                    </div>
-                                  )}
+                                    )}
+                                  </div>
+                                )}
 
-                                  {/* 4. TAGGED PRODUCTS FUNCTIONAL EDITOR */}
-                                  {instagramFeatureTabs[acc.id] === 'products' && (
-                                    <div className="p-3.5 bg-white rounded-2xl border border-gray-200/90 shadow-xs space-y-2.5 animate-in fade-in duration-150">
-                                      <span className="text-xs font-bold text-gray-900 block">Product Tagging (Instagram Shop)</span>
-                                      <div className="grid grid-cols-2 gap-2">
-                                        <input
-                                          type="text"
-                                          value={newProductName[acc.id] || ''}
-                                          onChange={(e) => setNewProductName(prev => ({ ...prev, [acc.id]: e.target.value }))}
-                                          placeholder="Product Name"
-                                          className="text-xs border border-gray-200 rounded-xl p-2 bg-gray-50/50"
-                                        />
-                                        <input
-                                          type="text"
-                                          value={newProductSku[acc.id] || ''}
-                                          onChange={(e) => setNewProductSku(prev => ({ ...prev, [acc.id]: e.target.value }))}
-                                          placeholder="SKU or Catalog ID"
-                                          className="text-xs border border-gray-200 rounded-xl p-2 bg-gray-50/50"
-                                        />
+                                {/* Instagram Collaborators (Posts & Reels only — Meta does not support collaborators on Stories) */}
+                                {activeFormat !== 'story' && (
+                                  <div className="p-2.5 rounded-xl bg-white border border-gray-200 shadow-2xs space-y-2.5">
+                                    <div className="flex items-center justify-between">
+                                      <div className="flex items-center space-x-2">
+                                        <Users className="w-3.5 h-3.5 text-emerald-600" />
+                                        <span className="text-xs font-semibold text-gray-800">Instagram Collaborators</span>
                                       </div>
                                       <button
                                         type="button"
-                                        onClick={() => {
-                                          const name = newProductName[acc.id]?.trim();
-                                          if (!name) return;
-                                          const sku = newProductSku[acc.id]?.trim() || `SKU-${Date.now().toString().slice(-4)}`;
-                                          setInstagramProductsList(prev => ({
-                                            ...prev,
-                                            [acc.id]: [...(prev[acc.id] || []), { name, sku, url: '' }],
-                                          }));
-                                          setNewProductName(prev => ({ ...prev, [acc.id]: '' }));
-                                          setNewProductSku(prev => ({ ...prev, [acc.id]: '' }));
-                                        }}
-                                        className="w-full py-1.5 px-3 bg-gray-900 hover:bg-black text-white text-xs font-bold rounded-xl transition-colors cursor-pointer"
-                                      >
-                                        + Add Product Tag
-                                      </button>
-                                      {/* Product list */}
-                                      {(instagramProductsList[acc.id] || []).map((p, idx) => (
-                                        <div key={idx} className="flex items-center justify-between p-2 rounded-xl bg-gray-50 border border-gray-200 text-xs">
-                                          <div>
-                                            <span className="font-bold text-gray-900 block">{p.name}</span>
-                                            <span className="text-[10px] text-gray-400 font-mono">{p.sku}</span>
-                                          </div>
-                                          <button
-                                            type="button"
-                                            onClick={() => setInstagramProductsList(prev => ({
-                                              ...prev,
-                                              [acc.id]: prev[acc.id].filter((_, i) => i !== idx),
-                                            }))}
-                                            className="text-gray-400 hover:text-rose-600 p-1"
-                                          >
-                                            <X className="w-3.5 h-3.5" />
-                                          </button>
-                                        </div>
-                                      ))}
-                                    </div>
-                                  )}
-
-                                  {/* 5. LINK STICKER FUNCTIONAL EDITOR */}
-                                  {instagramFeatureTabs[acc.id] === 'link' && (
-                                    <div className="p-3.5 bg-white rounded-2xl border border-gray-200/90 shadow-xs space-y-2.5 animate-in fade-in duration-150">
-                                      <div className="flex items-center space-x-1.5">
-                                        <LinkIcon className="w-4 h-4 text-blue-600" />
-                                        <span className="text-xs font-bold text-gray-900">Story & Reel Link Sticker</span>
-                                      </div>
-                                      <input
-                                        type="url"
-                                        value={instagramLinkSticker[acc.id]?.url || ''}
-                                        onChange={(e) => setInstagramLinkSticker(prev => ({
-                                          ...prev,
-                                          [acc.id]: { url: e.target.value, text: prev[acc.id]?.text || '' },
-                                        }))}
-                                        placeholder="https://example.com/collection"
-                                        className="w-full text-xs border border-gray-200 rounded-xl p-2.5 focus:outline-none focus:border-blue-500 bg-gray-50/50"
-                                      />
-                                      <input
-                                        type="text"
-                                        value={instagramLinkSticker[acc.id]?.text || ''}
-                                        onChange={(e) => setInstagramLinkSticker(prev => ({
-                                          ...prev,
-                                          [acc.id]: { url: prev[acc.id]?.url || '', text: e.target.value },
-                                        }))}
-                                        placeholder="Custom sticker text (e.g. Shop The Drop)"
-                                        className="w-full text-xs border border-gray-200 rounded-xl p-2 bg-gray-50/50"
-                                      />
-                                    </div>
-                                  )}
-
-                                  {/* 6. MENTIONS FUNCTIONAL EDITOR */}
-                                  {instagramFeatureTabs[acc.id] === 'mention' && (
-                                    <div className="p-3.5 bg-white rounded-2xl border border-gray-200/90 shadow-xs space-y-2.5 animate-in fade-in duration-150">
-                                      <span className="text-xs font-bold text-gray-900 block">User Mentions</span>
-                                      <div className="flex items-center space-x-2">
-                                        <input
-                                          type="text"
-                                          value={mentionInput[acc.id] || ''}
-                                          onChange={(e) => setMentionInput(prev => ({ ...prev, [acc.id]: e.target.value }))}
-                                          placeholder="@username"
-                                          onKeyDown={(e) => {
-                                            if (e.key === 'Enter') {
-                                              e.preventDefault();
-                                              const u = (mentionInput[acc.id] || '').trim().replace(/^@/, '');
-                                              if (u) {
-                                                setInstagramMentionsList(prev => ({ ...prev, [acc.id]: [...(prev[acc.id] || []), `@${u}`] }));
-                                                setMentionInput(prev => ({ ...prev, [acc.id]: '' }));
-                                              }
-                                            }
-                                          }}
-                                          className="flex-1 text-xs border border-gray-200 rounded-xl p-2 bg-gray-50/50"
-                                        />
-                                        <button
-                                          type="button"
-                                          onClick={() => {
-                                            const u = (mentionInput[acc.id] || '').trim().replace(/^@/, '');
-                                            if (u) {
-                                              setInstagramMentionsList(prev => ({ ...prev, [acc.id]: [...(prev[acc.id] || []), `@${u}`] }));
-                                              setMentionInput(prev => ({ ...prev, [acc.id]: '' }));
-                                            }
-                                          }}
-                                          className="px-3 py-2 bg-gray-900 text-white rounded-xl text-xs font-semibold cursor-pointer"
-                                        >
-                                          Add
-                                        </button>
-                                      </div>
-                                      <div className="flex items-center gap-1.5 flex-wrap">
-                                        {(instagramMentionsList[acc.id] || []).map((m, idx) => (
-                                          <span key={idx} className="bg-emerald-50 text-emerald-800 text-[11px] font-semibold px-2.5 py-1 rounded-full flex items-center space-x-1">
-                                            <span>{m}</span>
-                                            <button
-                                              type="button"
-                                              onClick={() => setInstagramMentionsList(prev => ({
-                                                ...prev,
-                                                [acc.id]: prev[acc.id].filter((_, i) => i !== idx),
-                                              }))}
-                                              className="hover:text-rose-600 cursor-pointer ml-1"
-                                            >
-                                              ×
-                                            </button>
-                                          </span>
-                                        ))}
-                                      </div>
-                                    </div>
-                                  )}
-
-                                  {/* 7. TAGS / HASHTAGS FUNCTIONAL EDITOR */}
-                                  {instagramFeatureTabs[acc.id] === 'tags' && (
-                                    <div className="p-3.5 bg-white rounded-2xl border border-gray-200/90 shadow-xs space-y-2.5 animate-in fade-in duration-150">
-                                      <span className="text-xs font-bold text-gray-900 block">Hashtags & Tags</span>
-                                      <div className="flex items-center space-x-2">
-                                        <input
-                                          type="text"
-                                          value={tagInput[acc.id] || ''}
-                                          onChange={(e) => setTagInput(prev => ({ ...prev, [acc.id]: e.target.value }))}
-                                          placeholder="#hashtag"
-                                          onKeyDown={(e) => {
-                                            if (e.key === 'Enter') {
-                                              e.preventDefault();
-                                              const t = (tagInput[acc.id] || '').trim().replace(/^#/, '');
-                                              if (t) {
-                                                setInstagramTagsList(prev => ({ ...prev, [acc.id]: [...(prev[acc.id] || []), `#${t}`] }));
-                                                setTagInput(prev => ({ ...prev, [acc.id]: '' }));
-                                              }
-                                            }
-                                          }}
-                                          className="flex-1 text-xs border border-gray-200 rounded-xl p-2 bg-gray-50/50"
-                                        />
-                                        <button
-                                          type="button"
-                                          onClick={() => {
-                                            const t = (tagInput[acc.id] || '').trim().replace(/^#/, '');
-                                            if (t) {
-                                              setInstagramTagsList(prev => ({ ...prev, [acc.id]: [...(prev[acc.id] || []), `#${t}`] }));
-                                              setTagInput(prev => ({ ...prev, [acc.id]: '' }));
-                                            }
-                                          }}
-                                          className="px-3 py-2 bg-gray-900 text-white rounded-xl text-xs font-semibold cursor-pointer"
-                                        >
-                                          Add
-                                        </button>
-                                      </div>
-                                      <div className="flex items-center gap-1.5 flex-wrap">
-                                        {['#reels', '#viral', '#explore', '#contentcreator', '#fyp'].map(sug => (
-                                          <button
-                                            key={sug}
-                                            type="button"
-                                            onClick={() => {
-                                              const cur = instagramTagsList[acc.id] || [];
-                                              if (!cur.includes(sug)) {
-                                                setInstagramTagsList(prev => ({ ...prev, [acc.id]: [...cur, sug] }));
-                                              }
-                                            }}
-                                            className="px-2 py-0.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 text-[10px] font-semibold cursor-pointer"
-                                          >
-                                            {sug}
-                                          </button>
-                                        ))}
-                                      </div>
-                                      <div className="flex items-center gap-1.5 flex-wrap pt-1">
-                                        {(instagramTagsList[acc.id] || []).map((t, idx) => (
-                                          <span key={idx} className="bg-purple-50 text-purple-800 text-[11px] font-semibold px-2.5 py-1 rounded-full flex items-center space-x-1">
-                                            <span>{t}</span>
-                                            <button
-                                              type="button"
-                                              onClick={() => setInstagramTagsList(prev => ({
-                                                ...prev,
-                                                [acc.id]: prev[acc.id].filter((_, i) => i !== idx),
-                                              }))}
-                                              className="hover:text-rose-600 cursor-pointer ml-1"
-                                            >
-                                              ×
-                                            </button>
-                                          </span>
-                                        ))}
-                                      </div>
-                                    </div>
-                                  )}
-                                </div>
-
-                                {/* Instagram Collaborators */}
-                                <div className="p-2 rounded-xl bg-white border border-gray-200 shadow-2xs space-y-2">
-                                  <div className="flex items-center justify-between">
-                                    <div className="flex items-center space-x-2">
-                                      <Users className="w-3.5 h-3.5 text-emerald-600" />
-                                      <span className="text-xs font-semibold text-gray-800">Instagram Collaborators</span>
-                                    </div>
-                                    <button
-                                      type="button"
-                                      role="switch"
-                                      aria-checked={isInstagramCollabEnabled}
-                                      onClick={() => setIsInstagramCollabEnabled(!isInstagramCollabEnabled)}
-                                      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ${
-                                        isInstagramCollabEnabled ? 'bg-emerald-600' : 'bg-gray-200'
-                                      }`}
-                                    >
-                                      <span
-                                        className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-xs transition duration-200 ${
-                                          isInstagramCollabEnabled ? 'translate-x-4' : 'translate-x-0'
+                                        role="switch"
+                                        aria-checked={isInstagramCollabEnabled}
+                                        onClick={() => setIsInstagramCollabEnabled(!isInstagramCollabEnabled)}
+                                        className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ${
+                                          isInstagramCollabEnabled ? 'bg-emerald-600' : 'bg-gray-200'
                                         }`}
+                                      >
+                                        <span
+                                          className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-xs transition duration-200 ${
+                                            isInstagramCollabEnabled ? 'translate-x-4' : 'translate-x-0'
+                                          }`}
+                                        />
+                                      </button>
+                                    </div>
+                                    {isInstagramCollabEnabled && (
+                                      <InstagramCollaboratorPicker
+                                        value={instagramCollaborators}
+                                        onChange={setInstagramCollaborators}
+                                        workspaceId={workspaceId}
+                                        sourceAccountId={acc.id}
+                                        sourceUsername={acc.username}
+                                        accounts={accounts}
                                       />
-                                    </button>
+                                    )}
                                   </div>
-                                  {isInstagramCollabEnabled && (
-                                    <input
-                                      type="text"
-                                      value={instagramCollaborators}
-                                      onChange={(e) => setInstagramCollaborators(e.target.value)}
-                                      placeholder="@username to invite as collaborator"
-                                      className="w-full text-xs border border-gray-200 rounded-lg p-2 focus:outline-hidden focus:border-emerald-500 bg-gray-50/50"
-                                    />
-                                  )}
-                                </div>
+                                )}
                               </div>
                             )}
 

@@ -20,20 +20,12 @@ export async function POST(req: NextRequest) {
         const { data: accRows } = await accQuery;
         if (accRows && accRows.length > 0) {
           accounts = accRows.map(mapDbAccountToAccount);
-        } else if (workspaceId) {
-          // If no accounts found in this workspace, query all connected accounts as fallback
-          const { data: allAccs } = await supabase.from('connected_accounts').select('*');
-          if (allAccs && allAccs.length > 0) {
-            accounts = allAccs.map(mapDbAccountToAccount);
-          }
         }
       } catch (accErr) {
         console.warn('[Analytics API] DB account query error:', accErr);
       }
-    }
-
-    if (accounts.length === 0) {
-      accounts = await DatabaseService.getAccounts(workspaceId || DEFAULT_WORKSPACE_ID);
+    } else {
+      accounts = await DatabaseService.getAccounts(undefined, workspaceId || DEFAULT_WORKSPACE_ID);
     }
 
     // SCENARIO A: Refresh a Single Post
@@ -54,8 +46,8 @@ export async function POST(req: NextRequest) {
         }
       }
 
-      if (!targetPost) {
-        const cached = await DatabaseService.getPosts(effectiveWsId);
+      if (!targetPost && !supabase) {
+        const cached = await DatabaseService.getPosts(undefined, effectiveWsId);
         targetPost = cached.find((p) => p.id === postId) || null;
       }
 
@@ -107,24 +99,12 @@ export async function POST(req: NextRequest) {
         const { data: postRows } = await postQuery;
         if (postRows && postRows.length > 0) {
           publishedPosts = postRows.map(mapDbPostToPost);
-        } else if (workspaceId) {
-          // Fallback to all published posts across workspaces if none in specific workspace ID
-          const { data: fallbackRows } = await supabase
-            .from('posts')
-            .select('*')
-            .eq('status', 'published')
-            .order('published_at', { ascending: false });
-          if (fallbackRows && fallbackRows.length > 0) {
-            publishedPosts = fallbackRows.map(mapDbPostToPost);
-          }
         }
       } catch (pErr) {
         console.warn('[Analytics API] DB post query error:', pErr);
       }
-    }
-
-    if (publishedPosts.length === 0) {
-      const cachedPosts = await DatabaseService.getPosts(effectiveWsId);
+    } else {
+      const cachedPosts = await DatabaseService.getPosts(undefined, effectiveWsId);
       publishedPosts = cachedPosts.filter(
         (p) => p.status === 'published' && p.results && Object.keys(p.results).length > 0
       );
