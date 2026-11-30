@@ -305,7 +305,7 @@ export const PostComposer: React.FC<PostComposerProps> = ({
                     className="w-full text-left px-2 py-1.5 rounded-lg hover:bg-[#2b2e35] flex items-center justify-between text-gray-200"
                   >
                     <span>#{tag}</span>
-                    {tags.includes(tag) && <Check className="w-3.5 h-3.5 text-[#00B4D8]" />}
+                    {tags.includes(tag) && <Check className="w-3.5 h-3.5 text-emerald-400" />}
                   </button>
                 ))}
               </div>
@@ -359,13 +359,13 @@ export const PostComposer: React.FC<PostComposerProps> = ({
             onClick={() => openAiModal(mainCaption, (generated) => setMainCaption(generated))}
             className="flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-gray-300 hover:text-white hover:bg-[#25272c] transition-colors"
           >
-            <Sparkles className="w-3.5 h-3.5 text-[#00B4D8]" />
+            <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
             <span>AI Assistant</span>
           </button>
 
           {/* Preview Pill Button matching screenshot */}
-          <div className="flex items-center space-x-1.5 px-3 py-1 rounded-lg bg-[#03045E]/80 text-[#CAF0F8] border border-[#00B4D8]/40 text-xs font-semibold">
-            <span className="w-2 h-2 rounded-full bg-[#00B4D8] animate-pulse" />
+          <div className="flex items-center space-x-1.5 px-3 py-1 rounded-lg bg-[#182e21] text-[#4ade80] border border-[#22c55e]/50 text-xs font-semibold">
+            <span className="w-2 h-2 rounded-full bg-[#22c55e] animate-pulse" />
             <span>Preview</span>
           </div>
 
@@ -412,10 +412,10 @@ export const PostComposer: React.FC<PostComposerProps> = ({
               >
                 <span
                   className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center transition-colors ${
-                    postType === 'post' ? 'border-[#03045E]' : 'border-gray-500'
+                    postType === 'post' ? 'border-[#22c55e]' : 'border-gray-500'
                   }`}
                 >
-                  {postType === 'post' && <span className="w-2 h-2 rounded-full bg-[#03045E]" />}
+                  {postType === 'post' && <span className="w-2 h-2 rounded-full bg-[#22c55e]" />}
                 </span>
                 <span>Post</span>
               </label>
@@ -426,10 +426,10 @@ export const PostComposer: React.FC<PostComposerProps> = ({
               >
                 <span
                   className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center transition-colors ${
-                    postType === 'reel' ? 'border-[#03045E]' : 'border-gray-500'
+                    postType === 'reel' ? 'border-[#22c55e]' : 'border-gray-500'
                   }`}
                 >
-                  {postType === 'reel' && <span className="w-2 h-2 rounded-full bg-[#03045E]" />}
+                  {postType === 'reel' && <span className="w-2 h-2 rounded-full bg-[#22c55e]" />}
                 </span>
                 <span>Reel</span>
               </label>
@@ -440,10 +440,10 @@ export const PostComposer: React.FC<PostComposerProps> = ({
               >
                 <span
                   className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center transition-colors ${
-                    postType === 'story' ? 'border-[#03045E]' : 'border-gray-500'
+                    postType === 'story' ? 'border-[#22c55e]' : 'border-gray-500'
                   }`}
                 >
-                  {postType === 'story' && <span className="w-2 h-2 rounded-full bg-[#03045E]" />}
+                  {postType === 'story' && <span className="w-2 h-2 rounded-full bg-[#22c55e]" />}
                 </span>
                 <span>Story</span>
               </label>
@@ -501,19 +501,19 @@ export const PostComposer: React.FC<PostComposerProps> = ({
               onClick={() => fileInputRef.current?.click()}
               className={`w-28 h-24 border border-dashed rounded-xl flex flex-col items-center justify-center p-2 text-center cursor-pointer transition-colors shrink-0 ${
                 isDragging
-                  ? 'border-[#00B4D8] bg-[#00B4D8]/15'
-                  : 'border-[#3a3d45] hover:border-[#00B4D8] bg-transparent'
+                  ? 'border-[#22c55e] bg-[#22c55e]/10'
+                  : 'border-[#3a3d45] hover:border-[#22c55e] bg-transparent'
               }`}
             >
               <FileImage className="w-5 h-5 text-gray-400 mb-1" />
               <p className="text-[11px] text-gray-400 leading-tight">Drag & drop or</p>
-              <p className="text-[11px] text-[#00B4D8] font-semibold leading-tight mt-0.5">select a file</p>
+              <p className="text-[11px] text-[#22c55e] font-semibold leading-tight mt-0.5">select a file</p>
             </div>
           </div>
 
           {isUploadingMedia && (
-            <div className="p-2 bg-[#03045E]/50 border border-[#0077B6]/50 rounded-lg flex items-center space-x-2 text-xs text-[#90E0EF]">
-              <div className="w-3 h-3 border-2 border-[#00B4D8] border-t-transparent rounded-full animate-spin" />
+            <div className="p-2 bg-emerald-950/30 border border-emerald-500/30 rounded-lg flex items-center space-x-2 text-xs text-emerald-400">
+              <div className="w-3 h-3 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin" />
               <span>Uploading media file to server...</span>
             </div>
           )}
@@ -567,7 +567,7 @@ export const PostComposer: React.FC<PostComposerProps> = ({
                   onClick={() => setShowStickerPrompt(!showStickerPrompt)}
                   className={`px-3 py-1.5 rounded-lg border transition-colors ${
                     stickers.length > 0
-                      ? 'bg-[#202226] border-[#03045E] text-[#03045E]'
+                      ? 'bg-[#202226] border-[#22c55e] text-[#22c55e]'
                       : 'bg-[#202226] border-[#2e3138] text-gray-300 hover:text-white hover:border-gray-500'
                   }`}
                 >
@@ -580,7 +580,7 @@ export const PostComposer: React.FC<PostComposerProps> = ({
                   onClick={() => setShowMusicPrompt(!showMusicPrompt)}
                   className={`px-3 py-1.5 rounded-lg border flex items-center space-x-1.5 transition-colors ${
                     musicTitle
-                      ? 'bg-[#202226] border-[#03045E] text-[#03045E]'
+                      ? 'bg-[#202226] border-[#22c55e] text-[#22c55e]'
                       : 'bg-[#202226] border-[#2e3138] text-gray-300 hover:text-white hover:border-gray-500'
                   }`}
                 >
@@ -594,7 +594,7 @@ export const PostComposer: React.FC<PostComposerProps> = ({
                   onClick={() => setShowProductPrompt(!showProductPrompt)}
                   className={`px-3 py-1.5 rounded-lg border flex items-center space-x-1.5 transition-colors ${
                     productTags.length > 0
-                      ? 'bg-[#202226] border-[#03045E] text-[#03045E]'
+                      ? 'bg-[#202226] border-[#22c55e] text-[#22c55e]'
                       : 'bg-[#202226] border-[#2e3138] text-gray-300 hover:text-white hover:border-gray-500'
                   }`}
                 >
@@ -658,7 +658,7 @@ export const PostComposer: React.FC<PostComposerProps> = ({
                       }}
                       className={`px-2.5 py-1 rounded-md text-[11px] font-medium border ${
                         stickers.includes(stk)
-                          ? 'bg-[#00B4D8]/20 border-[#03045E] text-[#03045E]'
+                          ? 'bg-[#22c55e]/20 border-[#22c55e] text-[#22c55e]'
                           : 'bg-[#282b30] border-[#383b42] text-gray-300'
                       }`}
                     >
@@ -671,7 +671,7 @@ export const PostComposer: React.FC<PostComposerProps> = ({
 
             {showMusicPrompt && (
               <div className="p-3 bg-[#202226] border border-[#2e3138] rounded-xl text-xs flex items-center space-x-2">
-                <Music className="w-4 h-4 text-[#03045E]" />
+                <Music className="w-4 h-4 text-[#22c55e]" />
                 <input
                   type="text"
                   value={musicTitle}
@@ -689,7 +689,7 @@ export const PostComposer: React.FC<PostComposerProps> = ({
 
             {showProductPrompt && (
               <div className="p-3 bg-[#202226] border border-[#2e3138] rounded-xl text-xs flex items-center space-x-2">
-                <ShoppingBag className="w-4 h-4 text-[#03045E]" />
+                <ShoppingBag className="w-4 h-4 text-[#22c55e]" />
                 <input
                   type="text"
                   placeholder="Add product catalog SKU or tag (e.g. #PROD-102)"
@@ -735,7 +735,7 @@ export const PostComposer: React.FC<PostComposerProps> = ({
                 type="button"
                 onClick={() => setIsAiGenerated(!isAiGenerated)}
                 className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors focus:outline-hidden ${
-                  isAiGenerated ? 'bg-[#03045E]' : 'bg-gray-600'
+                  isAiGenerated ? 'bg-[#22c55e]' : 'bg-gray-600'
                 }`}
               >
                 <span
@@ -762,7 +762,7 @@ export const PostComposer: React.FC<PostComposerProps> = ({
             <div className="flex items-center justify-between p-3 border-b border-gray-100">
               <div className="flex items-center space-x-2">
                 <div className="w-7 h-7 rounded-md border border-gray-300 flex items-center justify-center bg-gray-50 text-gray-700">
-                  <FileImage className="w-4 h-4 text-[#00B4D8]" />
+                  <FileImage className="w-4 h-4 text-blue-500" />
                 </div>
                 <span className="text-xs font-bold text-gray-900">{activeAccount.username || 'image_rescaler'}</span>
               </div>
@@ -872,7 +872,7 @@ export const PostComposer: React.FC<PostComposerProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowSchedulePopover(false)}
-                  className="w-full py-1.5 bg-[#00B4D8] hover:bg-[#90E0EF] text-[#03045E] font-bold rounded-lg text-xs"
+                  className="w-full py-1.5 bg-[#22c55e] text-black font-semibold rounded-lg text-xs"
                 >
                   Set Schedule
                 </button>
@@ -885,7 +885,7 @@ export const PostComposer: React.FC<PostComposerProps> = ({
             type="button"
             disabled={isSubmitting}
             onClick={() => handleExecuteSave('schedule')}
-            className="px-5 py-2 rounded-xl bg-[#00B4D8] hover:bg-[#90E0EF] text-[#03045E] font-bold text-xs shadow-md transition-all disabled:opacity-50"
+            className="px-5 py-2 rounded-xl bg-[#86efac] hover:bg-[#4ade80] text-[#14532d] font-bold text-xs shadow-md transition-all disabled:opacity-50"
           >
             {isSubmitting ? 'Saving...' : 'Save'}
           </button>

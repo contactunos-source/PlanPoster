@@ -64,7 +64,7 @@ export const UserAvatar: React.FC<UserAvatarProps> = ({
   // Crisp monogram fallback with subtle gradient and border
   return (
     <div
-      className={`relative ${currentSizeClass} shrink-0 rounded-full bg-gradient-to-tr from-[#03045E] to-[#0077B6] text-white font-bold shadow-2xs flex items-center justify-center border border-[#90E0EF] tracking-wider ${className}`}
+      className={`relative ${currentSizeClass} shrink-0 rounded-full bg-gradient-to-tr from-emerald-600 to-teal-500 text-white font-bold shadow-2xs flex items-center justify-center border border-emerald-600/20 tracking-wider ${className}`}
       title={name}
     >
       <span>{initials}</span>

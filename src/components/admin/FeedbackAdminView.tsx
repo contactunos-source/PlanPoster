@@ -104,7 +104,7 @@ export const FeedbackAdminView: React.FC = () => {
       {/* Header ribbon */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-gray-200/90 shadow-2xs">
         <div className="flex items-center space-x-3.5">
-          <div className="w-12 h-12 rounded-2xl bg-[#CAF0F8]/75 text-[#03045E] flex items-center justify-center border border-[#90E0EF] shadow-2xs">
+          <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100 shadow-2xs">
             <MessageSquareHeart className="w-6 h-6" />
           </div>
           <div>
@@ -112,7 +112,7 @@ export const FeedbackAdminView: React.FC = () => {
               <h1 className="text-xl font-extrabold text-gray-900 tracking-tight">
                 User Feedback &amp; Issues
               </h1>
-              <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#CAF0F8]/75 text-[#03045E] border border-[#90E0EF]">
+              <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
                 {feedback.length} Submissions
               </span>
             </div>
@@ -128,7 +128,7 @@ export const FeedbackAdminView: React.FC = () => {
           disabled={isLoading}
           className="inline-flex items-center space-x-1.5 px-4 py-2 rounded-xl text-xs font-bold text-gray-700 bg-gray-50 hover:bg-gray-100 border border-gray-200/80 transition-all cursor-pointer shadow-2xs hover:shadow-xs self-start sm:self-auto"
         >
-          <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-[#03045E]' : 'text-gray-500'}`} />
+          <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-emerald-600' : 'text-gray-500'}`} />
           <span>Refresh</span>
         </button>
       </div>
@@ -156,7 +156,7 @@ export const FeedbackAdminView: React.FC = () => {
       {/* Content list */}
       {isLoading ? (
         <div className="p-12 text-center bg-white rounded-2xl border border-gray-200/90 space-y-3">
-          <Loader2 className="w-6 h-6 animate-spin text-[#03045E] mx-auto" />
+          <Loader2 className="w-6 h-6 animate-spin text-emerald-600 mx-auto" />
           <p className="text-xs text-gray-500 font-medium">Loading user feedback...</p>
         </div>
       ) : filtered.length === 0 ? (
@@ -179,7 +179,7 @@ export const FeedbackAdminView: React.FC = () => {
               {/* Top metadata row */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-gray-100">
                 <div className="flex items-center space-x-2.5 min-w-0">
-                  <div className="w-8 h-8 rounded-full bg-[#CAF0F8]/75 text-[#03045E] font-bold flex items-center justify-center text-xs shrink-0 border border-[#90E0EF]">
+                  <div className="w-8 h-8 rounded-full bg-emerald-50 text-emerald-700 font-bold flex items-center justify-center text-xs shrink-0 border border-emerald-100">
                     {item.user_email ? item.user_email.charAt(0).toUpperCase() : 'U'}
                   </div>
                   <div className="min-w-0">
@@ -278,7 +278,7 @@ export const FeedbackAdminView: React.FC = () => {
                       href={item.attachment_url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center space-x-1.5 text-xs text-[#03045E] hover:text-[#0077B6] font-semibold"
+                      className="inline-flex items-center space-x-1.5 text-xs text-emerald-600 hover:text-emerald-700 font-semibold"
                     >
                       <ImageIcon className="w-3.5 h-3.5" />
                       <span>View Full Image</span>

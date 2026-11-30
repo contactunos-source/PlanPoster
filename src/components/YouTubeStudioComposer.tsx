@@ -438,7 +438,7 @@ export const YouTubeStudioComposer: React.FC<YouTubeStudioComposerProps> = ({
             </h4>
           </div>
           {hasVideo && (
-            <span className="text-[11px] font-semibold text-[#03045E] bg-[#CAF0F8]/75 px-2.5 py-0.5 rounded-full border border-[#90E0EF] flex items-center space-x-1">
+            <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200 flex items-center space-x-1">
               <Check className="w-3 h-3" />
               <span>Video Ready</span>
             </span>
@@ -603,7 +603,7 @@ export const YouTubeStudioComposer: React.FC<YouTubeStudioComposerProps> = ({
 
           {/* Active Thumbnail Badge */}
           {activeThumbnail && (
-            <div className="flex items-center space-x-1.5 bg-[#CAF0F8]/75 text-[#03045E] px-3 py-1 rounded-full text-xs font-bold border border-[#90E0EF] self-start sm:self-auto">
+            <div className="flex items-center space-x-1.5 bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full text-xs font-bold border border-emerald-200 self-start sm:self-auto">
               <Check className="w-3.5 h-3.5" />
               <span>Custom Thumbnail Set</span>
             </div>
@@ -650,7 +650,7 @@ export const YouTubeStudioComposer: React.FC<YouTubeStudioComposerProps> = ({
                 : 'opacity-50 cursor-not-allowed bg-gray-50'
             }`}
           >
-            <div className="w-9 h-9 rounded-xl bg-[#CAF0F8] text-[#0077B6] group-hover:scale-110 flex items-center justify-center transition-transform shadow-2xs">
+            <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 group-hover:scale-110 flex items-center justify-center transition-transform shadow-2xs">
               {isExtractingFrames ? (
                 <RefreshCw className="w-4 h-4 animate-spin" />
               ) : (
@@ -911,7 +911,7 @@ export const YouTubeStudioComposer: React.FC<YouTubeStudioComposerProps> = ({
             type="button"
             onClick={handleAddTag}
             disabled={!tagInput.trim()}
-            className="px-4 py-2.5 rounded-xl bg-[#03045E] hover:bg-[#0077B6] disabled:opacity-40 text-white text-xs font-bold transition-all cursor-pointer shadow-2xs"
+            className="px-4 py-2.5 rounded-xl bg-gray-900 hover:bg-gray-800 disabled:opacity-40 text-white text-xs font-bold transition-all cursor-pointer shadow-2xs"
           >
             Add Tag
           </button>

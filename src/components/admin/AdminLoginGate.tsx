@@ -116,7 +116,7 @@ export const AdminLoginGate: React.FC<AdminLoginGateProps> = ({ onSuccess }) => 
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full py-3 px-4 rounded-xl text-xs font-bold bg-[#03045E] hover:bg-[#0077B6] text-white flex items-center justify-center space-x-2 shadow-sm transition-all disabled:opacity-50 cursor-pointer"
+                className="w-full py-3 px-4 rounded-xl text-xs font-bold bg-gray-900 hover:bg-black text-white flex items-center justify-center space-x-2 shadow-sm transition-all disabled:opacity-50 cursor-pointer"
               >
                 {isLoading ? (
                   <>

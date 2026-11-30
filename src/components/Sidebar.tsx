@@ -9,8 +9,7 @@ import {
   Settings,
   ChevronDown,
   BarChart3,
-  X,
-
+  X,
   LogOut,
   Building2,
   ShieldCheck,
@@ -203,8 +202,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onClick={() => handleTabClick('new-post')}
                 className={`w-full flex items-center space-x-2.5 px-2.5 py-1.5 rounded-2xl text-xs font-medium transition-colors cursor-pointer ${
                   activeTab === 'new-post' || activeTab === 'create-composer'
-                    ? 'bg-[#03045E] text-white font-semibold shadow-2xs'
-                    : 'text-gray-600 hover:bg-[#CAF0F8]/55 hover:text-[#03045E]'
+                    ? 'bg-[#f4eeff] text-[#6d3ee8] font-semibold shadow-2xs'
+                    : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
                 }`}
               >
                 <FileText className="w-4 h-4" />
@@ -223,8 +222,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onClick={() => handleTabClick('posts-all')}
                 className={`w-full flex items-center space-x-2.5 px-2.5 py-1.5 rounded-2xl text-xs font-medium transition-colors cursor-pointer ${
                   activeTab.startsWith('posts-')
-                    ? 'bg-[#03045E] text-white font-semibold shadow-2xs'
-                    : 'text-gray-600 hover:bg-[#CAF0F8]/55 hover:text-[#03045E]'
+                    ? 'bg-[#f4eeff] text-[#6d3ee8] font-semibold shadow-2xs'
+                    : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
                 }`}
               >
                 <Grid className="w-4 h-4" />
@@ -234,8 +233,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onClick={() => handleTabClick('calendar')}
                 className={`w-full flex items-center space-x-2.5 px-2.5 py-1.5 rounded-2xl text-xs font-medium transition-colors cursor-pointer ${
                   activeTab === 'calendar'
-                    ? 'bg-[#03045E] text-white font-semibold shadow-2xs'
-                    : 'text-gray-600 hover:bg-[#CAF0F8]/55 hover:text-[#03045E]'
+                    ? 'bg-[#f4eeff] text-[#6d3ee8] font-semibold shadow-2xs'
+                    : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
                 }`}
               >
                 <Calendar className="w-4 h-4" />
@@ -255,7 +254,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 }}
                 className={`text-[11px] font-semibold uppercase tracking-wider transition-colors cursor-pointer text-left ${
                   activeTab === 'insights' && (!selectedInsightsAccountId || selectedInsightsAccountId === 'all')
-                    ? 'text-[#03045E] font-bold'
+                    ? 'text-[#6d3ee8] font-bold'
                     : 'text-gray-400 hover:text-gray-700'
                 }`}
               >
@@ -275,8 +274,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     }}
                     className={`w-full flex items-center space-x-2.5 px-2.5 py-1.5 pl-4 rounded-lg text-xs font-medium transition-colors truncate cursor-pointer ${
                       isSelected
-                        ? 'bg-[#03045E] text-white font-semibold shadow-2xs'
-                        : 'text-gray-600 hover:bg-[#CAF0F8]/55 hover:text-[#03045E]'
+                        ? 'bg-[#f4eeff] text-[#6d3ee8] font-semibold shadow-2xs'
+                        : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
                     }`}
                     title={acc.displayName || acc.username}
                   >
@@ -292,7 +291,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
           {/* Workspace */}
           <div>
-            <div className="text-[10px] font-bold text-gray-400 uppercase tracking-wider px-3 mb-1.5 mt-2">
+            <div className="text-[10px] font-bold text-[#6d3ee8] uppercase tracking-wider px-3 mb-1.5 mt-2">
               WORKSPACE
             </div>
             <nav className="space-y-0.5">
@@ -300,8 +299,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onClick={() => handleTabClick('connections')}
                 className={`w-full flex items-center space-x-2.5 px-2.5 py-1.5 rounded-2xl text-xs font-medium transition-colors cursor-pointer ${
                   activeTab === 'connections'
-                    ? 'bg-[#03045E] text-white font-semibold shadow-2xs'
-                    : 'text-gray-600 hover:bg-[#CAF0F8]/55 hover:text-[#03045E]'
+                    ? 'bg-[#f4eeff] text-[#6d3ee8] font-semibold shadow-2xs'
+                    : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
                 }`}
               >
                 <Link2 className="w-4 h-4" />
@@ -311,8 +310,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onClick={() => handleTabClick('analytics')}
                 className={`w-full flex items-center space-x-2.5 px-2.5 py-1.5 rounded-2xl text-xs font-medium transition-colors cursor-pointer ${
                   activeTab === 'analytics'
-                    ? 'bg-[#03045E] text-white font-semibold shadow-2xs'
-                    : 'text-gray-600 hover:bg-[#CAF0F8]/55 hover:text-[#03045E]'
+                    ? 'bg-[#f4eeff] text-[#6d3ee8] font-semibold shadow-2xs'
+                    : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
                 }`}
               >
                 <BarChart3 className="w-4 h-4" />
@@ -322,8 +321,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onClick={() => handleTabClick('settings')}
                 className={`w-full flex items-center space-x-2.5 px-2.5 py-1.5 rounded-2xl text-xs font-medium transition-colors cursor-pointer ${
                   activeTab === 'settings'
-                    ? 'bg-[#03045E] text-white font-semibold shadow-2xs'
-                    : 'text-gray-600 hover:bg-[#CAF0F8]/55 hover:text-[#03045E]'
+                    ? 'bg-[#f4eeff] text-[#6d3ee8] font-semibold shadow-2xs'
+                    : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
                 }`}
               >
                 <Settings className="w-4 h-4" />
@@ -347,7 +346,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   name={profileData.fullName || displayName}
                   avatarUrl={profileData.avatarUrl || avatarUrl}
                   size="md"
-                  className="ring-2 ring-[#00B4D8]/20 shrink-0"
+                  className="ring-2 ring-emerald-500/20 shrink-0"
                 />
                 <div className="min-w-0 flex-1">
                   <div className="text-xs font-bold text-gray-900 truncate">
@@ -366,7 +365,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   {profileData.organizationName || 'My organization'}
                 </div>
                 <div className="text-xs text-gray-500 mt-1.5 flex items-center space-x-1.5 font-medium">
-                  <span className="text-[#03045E] font-semibold bg-[#CAF0F8]/75 px-2 py-0.5 rounded-full border border-[#90E0EF] text-[11px]">
+                  <span className="text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200/70 text-[11px]">
                     {profileData.planName}
                   </span>
                   <span>·</span>
@@ -380,7 +379,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <button
                 type="button"
                 onClick={handleOpenUpgrade}
-                className="w-full mt-3 py-2.5 px-3.5 rounded-xl bg-[#03045E] hover:bg-[#0077B6] active:bg-[#0077B6] text-white text-xs font-semibold flex items-center justify-center shadow-xs transition-all cursor-pointer group"
+                className="w-full mt-3 py-2.5 px-3.5 rounded-xl bg-gray-900 hover:bg-black active:bg-gray-800 text-white text-xs font-semibold flex items-center justify-center shadow-xs transition-all cursor-pointer group"
               >
                 <span>Upgrade Plan</span>
               </button>
@@ -433,20 +432,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 name={profileData.fullName || displayName}
                 avatarUrl={profileData.avatarUrl || avatarUrl}
                 size="md"
-                className="ring-1 ring-[#00B4D8]/20"
+                className="ring-1 ring-emerald-500/20"
               />
               <div className="min-w-0">
                 <div className="text-xs font-semibold text-gray-800 leading-tight truncate">
                   {profileData.fullName || displayName}
                 </div>
-                <div className="text-[10px] text-[#03045E] font-medium truncate">
+                <div className="text-[10px] text-emerald-600 font-medium truncate">
                   {profileData.email || displaySub}
                 </div>
               </div>
             </div>
             <ChevronDown
               className={`w-3.5 h-3.5 text-gray-400 shrink-0 ml-1 transition-transform duration-200 ${
-                isProfileMenuOpen ? 'rotate-180 text-[#03045E]' : ''
+                isProfileMenuOpen ? 'rotate-180 text-emerald-600' : ''
               }`}
             />
           </div>

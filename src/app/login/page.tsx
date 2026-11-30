@@ -442,7 +442,7 @@ function LoginContent() {
   };
 
   return (
-    <div className="min-h-screen bg-white text-gray-900 flex flex-col justify-between relative overflow-hidden font-sans selection:bg-[#CAF0F8] selection:text-[#03045E]">
+    <div className="min-h-screen bg-white text-gray-900 flex flex-col justify-between relative overflow-hidden font-sans selection:bg-gray-900 selection:text-white">
       {/* Top Header */}
       <header className="px-6 py-6 max-w-6xl w-full mx-auto flex items-center justify-between border-b border-gray-100">
         <Link
@@ -481,8 +481,8 @@ function LoginContent() {
 
           {/* Success Banner */}
           {successMsg && (
-            <div className="mb-5 p-3.5 bg-[#CAF0F8]/75 border border-[#90E0EF] rounded-2xl text-xs text-[#03045E] flex items-start space-x-2.5">
-              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-[#03045E]" />
+            <div className="mb-5 p-3.5 bg-emerald-50 border border-emerald-200 rounded-2xl text-xs text-emerald-800 flex items-start space-x-2.5">
+              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-600" />
               <div className="leading-relaxed flex-1">{successMsg}</div>
             </div>
           )}
@@ -500,14 +500,14 @@ function LoginContent() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="alex@company.com"
-                  className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-gray-300 bg-gray-50/50 hover:bg-gray-50 text-gray-900 placeholder:text-gray-600 focus:outline-hidden focus:border-[#0077B6] focus:ring-1 focus:ring-[#00B4D8] transition-all"
+                  className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-gray-300 bg-gray-50/50 hover:bg-gray-50 text-gray-900 placeholder:text-gray-600 focus:outline-hidden focus:border-black focus:ring-1 focus:ring-black transition-all"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={isResetLoading}
-                className="w-full py-3.5 px-4 rounded-xl font-bold bg-[#03045E] hover:bg-[#0077B6] active:bg-[#0077B6] text-white flex items-center justify-center space-x-2 text-xs shadow-sm transition-all cursor-pointer disabled:opacity-50 mt-2"
+                className="w-full py-3.5 px-4 rounded-xl font-bold bg-black hover:bg-gray-800 active:bg-gray-900 text-white flex items-center justify-center space-x-2 text-xs shadow-sm transition-all cursor-pointer disabled:opacity-50 mt-2"
               >
                 {isResetLoading ? (
                   <>
@@ -572,7 +572,7 @@ function LoginContent() {
                       setErrorMsg(null);
                       setSuccessMsg(null);
                     }}
-                    className="w-full py-3.5 px-4 rounded-xl font-bold bg-[#03045E] hover:bg-[#0077B6] active:bg-[#0077B6] text-white flex items-center justify-center space-x-2 text-xs shadow-sm transition-all cursor-pointer"
+                    className="w-full py-3.5 px-4 rounded-xl font-bold bg-black hover:bg-gray-800 active:bg-gray-900 text-white flex items-center justify-center space-x-2 text-xs shadow-sm transition-all cursor-pointer"
                   >
                     <span>Request New Reset Link</span>
                     <ArrowRight className="w-4 h-4" />
@@ -609,7 +609,7 @@ function LoginContent() {
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
                       placeholder="••••••••••••"
-                      className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-gray-300 bg-gray-50/50 hover:bg-gray-50 text-gray-900 placeholder:text-gray-600 focus:outline-hidden focus:border-[#0077B6] focus:ring-1 focus:ring-[#00B4D8] transition-all"
+                      className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-gray-300 bg-gray-50/50 hover:bg-gray-50 text-gray-900 placeholder:text-gray-600 focus:outline-hidden focus:border-black focus:ring-1 focus:ring-black transition-all"
                     />
                   </div>
 
@@ -624,7 +624,7 @@ function LoginContent() {
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       placeholder="••••••••••••"
-                      className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-gray-300 bg-gray-50/50 hover:bg-gray-50 text-gray-900 placeholder:text-gray-600 focus:outline-hidden focus:border-[#0077B6] focus:ring-1 focus:ring-[#00B4D8] transition-all"
+                      className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-gray-300 bg-gray-50/50 hover:bg-gray-50 text-gray-900 placeholder:text-gray-600 focus:outline-hidden focus:border-black focus:ring-1 focus:ring-black transition-all"
                     />
                   </div>
 
@@ -633,12 +633,12 @@ function LoginContent() {
                     <span
                       className={`inline-flex items-center space-x-1 px-2 py-0.5 rounded-md ${
                         newPassword.length >= 6
-                          ? 'bg-[#CAF0F8]/75 text-[#03045E] font-semibold'
+                          ? 'bg-emerald-50 text-emerald-700 font-semibold'
                           : 'bg-gray-100 text-gray-600'
                       }`}
                     >
                       {newPassword.length >= 6 ? (
-                        <Check className="w-3 h-3 text-[#03045E]" />
+                        <Check className="w-3 h-3 text-emerald-600" />
                       ) : (
                         <span className="w-1.5 h-1.5 rounded-full bg-gray-400" />
                       )}
@@ -648,12 +648,12 @@ function LoginContent() {
                     <span
                       className={`inline-flex items-center space-x-1 px-2 py-0.5 rounded-md ${
                         confirmPassword.length > 0 && newPassword === confirmPassword
-                          ? 'bg-[#CAF0F8]/75 text-[#03045E] font-semibold'
+                          ? 'bg-emerald-50 text-emerald-700 font-semibold'
                           : 'bg-gray-100 text-gray-600'
                       }`}
                     >
                       {confirmPassword.length > 0 && newPassword === confirmPassword ? (
-                        <Check className="w-3 h-3 text-[#03045E]" />
+                        <Check className="w-3 h-3 text-emerald-600" />
                       ) : (
                         <span className="w-1.5 h-1.5 rounded-full bg-gray-400" />
                       )}
@@ -664,7 +664,7 @@ function LoginContent() {
                   <button
                     type="submit"
                     disabled={isResetLoading}
-                    className="w-full py-3.5 px-4 rounded-xl font-bold bg-[#03045E] hover:bg-[#0077B6] active:bg-[#0077B6] text-white flex items-center justify-center space-x-2 text-xs shadow-sm transition-all cursor-pointer disabled:opacity-50 mt-2"
+                    className="w-full py-3.5 px-4 rounded-xl font-bold bg-black hover:bg-gray-800 active:bg-gray-900 text-white flex items-center justify-center space-x-2 text-xs shadow-sm transition-all cursor-pointer disabled:opacity-50 mt-2"
                   >
                     {isResetLoading ? (
                       <>
@@ -747,7 +747,7 @@ function LoginContent() {
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                       placeholder="Alex Rivera"
-                      className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-gray-300 bg-gray-50/50 hover:bg-gray-50 text-gray-900 placeholder:text-gray-600 focus:outline-hidden focus:border-[#0077B6] focus:ring-1 focus:ring-[#00B4D8] transition-all"
+                      className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-gray-300 bg-gray-50/50 hover:bg-gray-50 text-gray-900 placeholder:text-gray-600 focus:outline-hidden focus:border-black focus:ring-1 focus:ring-black transition-all"
                     />
                   </div>
                 )}
@@ -762,7 +762,7 @@ function LoginContent() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="alex@company.com"
-                    className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-gray-300 bg-gray-50/50 hover:bg-gray-50 text-gray-900 placeholder:text-gray-600 focus:outline-hidden focus:border-[#0077B6] focus:ring-1 focus:ring-[#00B4D8] transition-all"
+                    className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-gray-300 bg-gray-50/50 hover:bg-gray-50 text-gray-900 placeholder:text-gray-600 focus:outline-hidden focus:border-black focus:ring-1 focus:ring-black transition-all"
                   />
                 </div>
 
@@ -791,14 +791,14 @@ function LoginContent() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••••••"
-                    className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-gray-300 bg-gray-50/50 hover:bg-gray-50 text-gray-900 placeholder:text-gray-600 focus:outline-hidden focus:border-[#0077B6] focus:ring-1 focus:ring-[#00B4D8] transition-all"
+                    className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-gray-300 bg-gray-50/50 hover:bg-gray-50 text-gray-900 placeholder:text-gray-600 focus:outline-hidden focus:border-black focus:ring-1 focus:ring-black transition-all"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={isEmailLoading || isGoogleLoading}
-                  className="w-full py-3.5 px-4 rounded-xl font-bold bg-[#03045E] hover:bg-[#0077B6] active:bg-[#0077B6] text-white flex items-center justify-center space-x-2 text-xs shadow-sm transition-all cursor-pointer disabled:opacity-50 mt-2"
+                  className="w-full py-3.5 px-4 rounded-xl font-bold bg-black hover:bg-gray-800 active:bg-gray-900 text-white flex items-center justify-center space-x-2 text-xs shadow-sm transition-all cursor-pointer disabled:opacity-50 mt-2"
                 >
                   {isEmailLoading ? (
                     <>
@@ -857,7 +857,7 @@ function LoginContent() {
       <footer className="px-6 py-6 max-w-6xl w-full mx-auto flex flex-col sm:flex-row items-center justify-between text-xs text-gray-600 border-t border-gray-100 gap-3">
         <div className="flex items-center space-x-4">
           <span className="flex items-center space-x-1">
-            <ShieldCheck className="w-3.5 h-3.5 text-[#03045E]" />
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
             <span>256-Bit Workspace Isolation</span>
           </span>
           <span>•</span>

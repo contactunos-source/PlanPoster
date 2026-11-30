@@ -180,7 +180,7 @@ export const UsersView: React.FC<UsersViewProps> = ({
                           {u.fullName ? u.fullName.charAt(0).toUpperCase() : u.email.charAt(0).toUpperCase()}
                         </div>
                         <div className="min-w-0">
-                          <div className="font-bold text-gray-900 truncate group-hover:text-[#0077B6] transition-colors">
+                          <div className="font-bold text-gray-900 truncate group-hover:text-emerald-700 transition-colors">
                             {u.fullName || 'Customer'}
                           </div>
                           <div className="text-[11px] text-gray-400 truncate">{u.email}</div>
@@ -201,7 +201,7 @@ export const UsersView: React.FC<UsersViewProps> = ({
                       <span
                         className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
                           u.status === 'active'
-                            ? 'bg-[#CAF0F8]/75 text-[#03045E] border border-[#90E0EF]'
+                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                             : 'bg-rose-50 text-rose-700 border border-rose-200'
                         }`}
                       >
@@ -216,7 +216,7 @@ export const UsersView: React.FC<UsersViewProps> = ({
 
                     {/* Posts Count */}
                     <td className="py-3 px-4">
-                      <span className="font-bold text-[#03045E]">{u.postsCount.published}</span>
+                      <span className="font-bold text-emerald-600">{u.postsCount.published}</span>
                       <span className="text-gray-400"> / </span>
                       <span className="font-bold text-blue-600">{u.postsCount.scheduled}</span>
                       <span className="text-gray-400 text-[10px] block">({u.postsCount.total} total)</span>

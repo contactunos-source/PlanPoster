@@ -183,28 +183,28 @@ export const InstagramCollaboratorPicker: React.FC<InstagramCollaboratorPickerPr
             return (
               <div
                 key={uname}
-                className="inline-flex items-center gap-1.5 pl-1 pr-2 py-1 rounded-full bg-[#CAF0F8]/75 border border-[#90E0EF] text-[#03045E] text-[11px] font-semibold shadow-2xs"
+                className="inline-flex items-center gap-1.5 pl-1 pr-2 py-1 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-900 text-[11px] font-semibold shadow-2xs"
               >
                 {prof?.avatarUrl ? (
                   <img
                     src={prof.avatarUrl}
                     alt={uname}
                     referrerPolicy="no-referrer"
-                    className="w-4 h-4 rounded-full object-cover border border-[#90E0EF] shrink-0"
+                    className="w-4 h-4 rounded-full object-cover border border-emerald-200 shrink-0"
                   />
                 ) : (
-                  <span className="w-4 h-4 rounded-full bg-[#03045E] text-white text-[9px] font-bold flex items-center justify-center shrink-0">
+                  <span className="w-4 h-4 rounded-full bg-emerald-600 text-white text-[9px] font-bold flex items-center justify-center shrink-0">
                     {uname.slice(0, 1).toUpperCase()}
                   </span>
                 )}
                 <span>@{uname}</span>
                 {prof?.verified && (
-                  <CheckCircle2 className="w-3 h-3 text-[#03045E] shrink-0" />
+                  <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
                 )}
                 <button
                   type="button"
                   onClick={() => removeCollaborator(uname)}
-                  className="text-[#03045E] hover:text-rose-600 transition-colors cursor-pointer ml-0.5"
+                  className="text-emerald-600 hover:text-rose-600 transition-colors cursor-pointer ml-0.5"
                   aria-label={`Remove @${uname}`}
                 >
                   <X className="w-3 h-3" />
@@ -245,10 +245,10 @@ export const InstagramCollaboratorPicker: React.FC<InstagramCollaboratorPickerPr
               ? 'Maximum 5 collaborators selected'
               : 'Search Instagram name or @username to invite...'
           }
-          className="w-full text-xs border border-gray-200 rounded-xl pl-8 pr-8 py-2 focus:outline-hidden focus:border-[#0077B6] bg-gray-50/70 transition-colors disabled:opacity-60"
+          className="w-full text-xs border border-gray-200 rounded-xl pl-8 pr-8 py-2 focus:outline-hidden focus:border-emerald-500 bg-gray-50/70 transition-colors disabled:opacity-60"
         />
         {isLoading && (
-          <Loader2 className="w-3.5 h-3.5 text-[#03045E] animate-spin absolute right-2.5 top-1/2 -translate-y-1/2" />
+          <Loader2 className="w-3.5 h-3.5 text-emerald-600 animate-spin absolute right-2.5 top-1/2 -translate-y-1/2" />
         )}
       </div>
 
@@ -257,7 +257,7 @@ export const InstagramCollaboratorPicker: React.FC<InstagramCollaboratorPickerPr
         <div className="absolute left-0 right-0 z-40 mt-1 bg-white rounded-2xl border border-gray-200 shadow-xl overflow-hidden max-h-64 overflow-y-auto">
           <div className="px-3 py-1.5 bg-gray-50/80 border-b border-gray-100 flex items-center justify-between">
             <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500 flex items-center gap-1">
-              <Users className="w-3 h-3 text-[#03045E]" />
+              <Users className="w-3 h-3 text-emerald-600" />
               Instagram Profiles
             </span>
             <span className="text-[10px] text-gray-400">Up to 5 public Business/Creator</span>
@@ -277,7 +277,7 @@ export const InstagramCollaboratorPicker: React.FC<InstagramCollaboratorPickerPr
                     className={`w-full px-3 py-2.5 flex items-center justify-between text-left transition-colors ${
                       disabled
                         ? 'opacity-60 cursor-not-allowed bg-gray-50/50'
-                        : 'hover:bg-[#CAF0F8]/60 cursor-pointer'
+                        : 'hover:bg-emerald-50/50 cursor-pointer'
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
@@ -297,7 +297,7 @@ export const InstagramCollaboratorPicker: React.FC<InstagramCollaboratorPickerPr
                         <div className="flex items-center gap-1.5">
                           <span className="text-xs font-bold text-gray-900 truncate">{prof.name}</span>
                           {prof.verified && (
-                            <CheckCircle2 className="w-3.5 h-3.5 text-[#03045E] shrink-0" />
+                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                           )}
                         </div>
                         <div className="text-[11px] text-gray-500 truncate">
@@ -328,10 +328,10 @@ export const InstagramCollaboratorPicker: React.FC<InstagramCollaboratorPickerPr
             <button
               type="button"
               onClick={() => addCollaborator(cleanTypedQuery)}
-              className="w-full px-3 py-2.5 flex items-center justify-between text-left hover:bg-[#CAF0F8]/70 transition-colors cursor-pointer border-t border-gray-100"
+              className="w-full px-3 py-2.5 flex items-center justify-between text-left hover:bg-emerald-50/60 transition-colors cursor-pointer border-t border-gray-100"
             >
               <div className="flex items-center gap-2 min-w-0">
-                <div className="w-7 h-7 rounded-full bg-[#CAF0F8] text-[#03045E] flex items-center justify-center shrink-0">
+                <div className="w-7 h-7 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
                   <Plus className="w-3.5 h-3.5" />
                 </div>
                 <div className="min-w-0">
@@ -343,7 +343,7 @@ export const InstagramCollaboratorPicker: React.FC<InstagramCollaboratorPickerPr
                   </div>
                 </div>
               </div>
-              <span className="text-[10px] font-bold text-[#03045E] bg-[#CAF0F8]/75 px-2 py-0.5 rounded-full">
+              <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
                 Add
               </span>
             </button>
