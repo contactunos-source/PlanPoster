@@ -4475,28 +4475,28 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
 
       {/* Scheduled Post Limit Modal for Free Plan */}
       {scheduleLimitModal?.isOpen && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-[#1c1d22] text-gray-100 rounded-2xl max-w-md w-full p-6 shadow-2xl border border-gray-700/80 space-y-5 animate-in fade-in zoom-in-95 duration-150">
-            <div className="w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white text-gray-900 rounded-2xl max-w-md w-full p-6 shadow-2xl border border-gray-200 space-y-5 animate-in fade-in zoom-in-95 duration-150">
+            <div className="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600">
               <AlertTriangle className="w-6 h-6" />
             </div>
 
             <div className="space-y-2">
-              <h3 className="text-base font-bold text-white">
+              <h3 className="text-lg font-black text-gray-950">
                 Monthly Post Limit Reached (Free Plan)
               </h3>
-              <p className="text-xs text-gray-400 leading-relaxed">
-                The Free plan allows up to <span className="font-semibold text-white">30 scheduled or published posts total per month across all connected accounts</span>. You have reached 30 / 30 posts used for this month:
+              <p className="text-xs text-gray-600 leading-relaxed">
+                The Free plan allows up to <span className="font-semibold text-gray-950">30 scheduled or published posts total per month across all connected accounts</span>. You have reached 30 / 30 posts used for this month:
               </p>
               <div className="space-y-1.5 pt-1">
                 {scheduleLimitModal.blockedChannels.map((c) => (
-                  <div key={c.id} className="flex items-center justify-between px-3 py-2 rounded-xl bg-black/40 border border-white/5 text-xs">
-                    <span className="font-medium text-gray-200">{c.name}</span>
-                    <span className="text-amber-400 font-bold font-mono">30 / 30 used this month</span>
+                  <div key={c.id} className="flex items-center justify-between px-3 py-2 rounded-xl bg-gray-50 border border-gray-200/80 text-xs">
+                    <span className="font-semibold text-gray-900">{c.name}</span>
+                    <span className="text-amber-700 font-bold font-mono">30 / 30 used this month</span>
                   </div>
                 ))}
               </div>
-              <p className="text-[11px] text-gray-400 pt-1">
+              <p className="text-[11px] text-gray-500 pt-1">
                 Usage automatically resets on the 1st of every month ({scheduleLimitModal.resetsAt ? new Date(scheduleLimitModal.resetsAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'next month'}). Upgrade to Pro for unlimited scheduling and publishing.
               </p>
             </div>
@@ -4505,7 +4505,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
               <button
                 type="button"
                 onClick={() => setScheduleLimitModal(null)}
-                className="px-3.5 py-2 rounded-xl text-xs font-semibold text-gray-400 hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
+                className="px-3.5 py-2 rounded-xl text-xs font-semibold text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition-colors cursor-pointer"
               >
                 Cancel
               </button>
@@ -4517,7 +4517,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                     setSelectedAccountIds((prev) => prev.filter((id) => !blockedIds.includes(id)));
                     setScheduleLimitModal(null);
                   }}
-                  className="px-3.5 py-2 rounded-xl text-xs font-semibold text-gray-200 bg-white/10 hover:bg-white/15 transition-colors cursor-pointer"
+                  className="px-3.5 py-2 rounded-xl text-xs font-semibold text-gray-800 bg-gray-100 hover:bg-gray-200 border border-gray-200 transition-colors cursor-pointer"
                 >
                   Uncheck & Continue
                 </button>
