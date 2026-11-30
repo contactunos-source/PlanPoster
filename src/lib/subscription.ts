@@ -126,10 +126,62 @@ export interface MonthlyUsageSummary {
   accounts: Record<string, AccountMonthlyUsage>;
 }
 
-// In-memory cache of burned/consumed post IDs for the current runtime session
-const inMemoryBurnedPostIds = new Set<string>();
+// Strictly isolated in-memory burned post IDs per user: userKey -> monthKey -> Set<postId>
+const inMemoryBurnedPostIdsByUser = new Map<string, Map<string, Set<string>>>();
+let legacyQuotaPurgedInBrowser = false;
+
+function normalizeQuotaUserKey(userId?: string): string {
+  const clean = (userId || '').trim();
+  if (!clean || clean === 'default' || clean === 'customer') {
+    return '';
+  }
+  return clean.replace(/[^a-zA-Z0-9_-]/g, '_');
+}
+
+function purgeLegacyQuotaStorage(force: boolean = false): void {
+  if (typeof window === 'undefined') return;
+  if (legacyQuotaPurgedInBrowser && !force) return;
+  legacyQuotaPurgedInBrowser = true;
+  try {
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k) continue;
+      if (
+        k === 'pb_burned_ledger' ||
+        (k.startsWith('pb_burned_ledger_') && !k.startsWith('pb_burned_ledger_v2_')) ||
+        (k.startsWith('pb_usage_ledger_') && !k.startsWith('pb_usage_ledger_v2_')) ||
+        k.startsWith('pb_monthly_quota_floor_')
+      ) {
+        keysToRemove.push(k);
+      }
+    }
+    for (const k of keysToRemove) {
+      localStorage.removeItem(k);
+    }
+  } catch {}
+}
 
 export const SubscriptionService = {
+  /**
+   * Clears in-memory burned post ledger caches (for sign-out or user switch).
+   */
+  clearInMemoryUsage(userId?: string): void {
+    const userKey = normalizeQuotaUserKey(userId);
+    if (userKey) {
+      inMemoryBurnedPostIdsByUser.delete(userKey);
+      return;
+    }
+    inMemoryBurnedPostIdsByUser.clear();
+  },
+
+  /**
+   * Purges legacy unscoped or v1 quota keys from browser storage so new/existing users
+   * never inherit another account's quota state.
+   */
+  purgeLegacyQuotaStorage(): void {
+    purgeLegacyQuotaStorage(true);
+  },
   /**
    * Returns list of all defined official PostingTube plans.
    */
@@ -340,55 +392,45 @@ export const SubscriptionService = {
   },
 
   /**
-   * Permanently burns post quota so that even if the post is deleted from the UI,
-   * calendar, or database, the post continues to count against the monthly allowance.
+   * Permanently burns post quota for a specific authenticated user so that even if
+   * the post is deleted from the UI, calendar, or database, that user's post continues
+   * to count against their monthly allowance — without ever leaking across users.
    */
   burnPostQuota(postId: string, monthKey: string, userId?: string): void {
-    if (!postId || !monthKey) return;
-    inMemoryBurnedPostIds.add(`${monthKey}:${postId}`);
-    inMemoryBurnedPostIds.add(postId);
+    const userKey = normalizeQuotaUserKey(userId);
+    if (!postId || !monthKey || !userKey) return;
+
+    let userMonths = inMemoryBurnedPostIdsByUser.get(userKey);
+    if (!userMonths) {
+      userMonths = new Map<string, Set<string>>();
+      inMemoryBurnedPostIdsByUser.set(userKey, userMonths);
+    }
+    let monthSet = userMonths.get(monthKey);
+    if (!monthSet) {
+      monthSet = new Set<string>();
+      userMonths.set(monthKey, monthSet);
+    }
+    monthSet.add(postId);
 
     if (typeof window !== 'undefined') {
+      purgeLegacyQuotaStorage();
       try {
-        const keys = [
-          `pb_burned_ledger_${monthKey}`,
-          `pb_burned_ledger_${monthKey}_${userId || 'default'}`,
-          `pb_usage_ledger_${monthKey}`,
-          `pb_usage_ledger_${monthKey}_${userId || 'default'}`,
-        ];
-
-        for (const k of keys) {
-          let list: string[] = [];
-          try {
-            const raw = localStorage.getItem(k);
-            if (raw) {
-              const parsed = JSON.parse(raw);
-              if (Array.isArray(parsed)) list = parsed;
-            }
-          } catch {}
-          if (!list.includes(postId)) {
-            list.push(postId);
-            localStorage.setItem(k, JSON.stringify(list));
-          }
-        }
-
-        // Also update legacy/global array
+        const burnedKey = `pb_burned_ledger_v2_${monthKey}_${userKey}`;
+        let list: string[] = [];
         try {
-          const globalKey = 'pb_burned_ledger';
-          let globalList: string[] = [];
-          const rawGlobal = localStorage.getItem(globalKey);
-          if (rawGlobal) {
-            const parsed = JSON.parse(rawGlobal);
-            if (Array.isArray(parsed)) globalList = parsed;
-          }
-          if (!globalList.includes(postId)) {
-            globalList.push(postId);
-            localStorage.setItem(globalKey, JSON.stringify(globalList));
+          const raw = localStorage.getItem(burnedKey);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) list = parsed;
           }
         } catch {}
+        if (!list.includes(postId)) {
+          list.push(postId);
+          localStorage.setItem(burnedKey, JSON.stringify(list));
+        }
 
-        // Dispatch storage event so all components react immediately
-        window.dispatchEvent(new CustomEvent('pb_usage_updated', { detail: { monthKey, postId } }));
+        // Dispatch event so mounted UI components recompute isolated usage immediately
+        window.dispatchEvent(new CustomEvent('pb_usage_updated', { detail: { monthKey, postId, userId: userKey } }));
       } catch (e) {
         console.warn('[UsageLedger] Failed to save burned post to localStorage:', e);
       }
@@ -396,82 +438,60 @@ export const SubscriptionService = {
   },
 
   /**
-   * Sets the monthly high-water mark floor so quota can NEVER decrease backwards.
-   * Free plan is strictly capped at 30 posts max.
+   * Cleans up any legacy global quota floor entries. Quota high-water protection
+   * is enforced deterministically via per-user burned post IDs and post_usage_ledger.
    */
   updateMonthlyFloor(monthKey: string, count: number, userId?: string): void {
     if (!monthKey || !count || count <= 0) return;
-    const safeCount = Math.min(30, count);
     if (typeof window !== 'undefined') {
-      try {
-        const keys = [
-          `pb_monthly_quota_floor_${monthKey}`,
-          `pb_monthly_quota_floor_${monthKey}_${userId || 'default'}`,
-        ];
-        for (const k of keys) {
-          const current = parseInt(localStorage.getItem(k) || '0', 10);
-          if (safeCount > current || current > 30) {
-            localStorage.setItem(k, String(safeCount));
-          }
-        }
-      } catch {}
+      purgeLegacyQuotaStorage();
+      const userKey = normalizeQuotaUserKey(userId);
+      if (userKey) {
+        try {
+          localStorage.removeItem(`pb_monthly_quota_floor_${monthKey}_${userKey}`);
+        } catch {}
+      }
     }
   },
 
   /**
-   * Retrieves the monthly high-water mark floor.
-   * Clamps any stale values > 30 back to 30.
+   * Returns the verified count of burned posts in local/memory ledger for this user.
    */
   getMonthlyFloor(monthKey: string, userId?: string): number {
     if (!monthKey) return 0;
-    let floor = 0;
     if (typeof window !== 'undefined') {
-      try {
-        const keys = [
-          `pb_monthly_quota_floor_${monthKey}`,
-          `pb_monthly_quota_floor_${monthKey}_${userId || 'default'}`,
-        ];
-        for (const k of keys) {
-          let val = parseInt(localStorage.getItem(k) || '0', 10);
-          if (!isNaN(val)) {
-            // Clean up any stale values that exceeded 30
-            if (val > 30) {
-              val = 30;
-              try {
-                localStorage.setItem(k, '30');
-              } catch {}
-            }
-            if (val > floor) floor = val;
-          }
-        }
-      } catch {}
+      purgeLegacyQuotaStorage();
     }
-    return Math.min(30, floor);
+    return Math.min(30, this.getLocalLedgerPostIds(monthKey, userId).size);
   },
 
   /**
-   * Retrieves unique post IDs from local post_usage_ledger cache/file/localStorage.
-   * Guarantees all deleted posts in this calendar month remain counted.
+   * Retrieves unique post IDs from this user's isolated post_usage_ledger cache/file/localStorage.
+   * Guarantees deleted posts for this user remain counted while strictly isolating tenants.
    */
   getLocalLedgerPostIds(monthKey: string, userId?: string): Set<string> {
     const postIds = new Set<string>();
+    const rawUserId = (userId || '').trim();
+    const userKey = normalizeQuotaUserKey(rawUserId);
+    if (!monthKey || !userKey) {
+      return postIds;
+    }
 
-    // 1. In-memory burned IDs
-    for (const item of inMemoryBurnedPostIds) {
-      if (item.startsWith(`${monthKey}:`)) {
-        postIds.add(item.replace(`${monthKey}:`, ''));
+    // 1. User-partitioned in-memory burned IDs
+    const userMonthSet = inMemoryBurnedPostIdsByUser.get(userKey)?.get(monthKey);
+    if (userMonthSet) {
+      for (const pid of userMonthSet) {
+        if (pid) postIds.add(pid);
       }
     }
 
-    // 2. Client-side browser localStorage
+    // 2. Client-side user-scoped localStorage (never read unscoped or 'default' keys)
     if (typeof window !== 'undefined') {
+      purgeLegacyQuotaStorage();
       try {
         const keys = [
-          `pb_burned_ledger_${monthKey}`,
-          `pb_burned_ledger_${monthKey}_${userId || 'default'}`,
-          `pb_usage_ledger_${monthKey}`,
-          `pb_usage_ledger_${monthKey}_${userId || 'default'}`,
-          'pb_burned_ledger',
+          `pb_burned_ledger_v2_${monthKey}_${userKey}`,
+          `pb_usage_ledger_v2_${monthKey}_${userKey}`,
         ];
 
         for (const k of keys) {
@@ -483,10 +503,9 @@ export const SubscriptionService = {
                 for (const item of list) {
                   if (typeof item === 'string' && item) {
                     postIds.add(item);
-                  } else if (item && typeof item === 'object') {
-                    if (item.monthKey === monthKey && item.postId) {
-                      postIds.add(item.postId);
-                    } else if (item.postId && (!item.monthKey || item.monthKey === monthKey)) {
+                  } else if (item && typeof item === 'object' && item.postId) {
+                    const itemUser = normalizeQuotaUserKey(item.userId);
+                    if ((!item.monthKey || item.monthKey === monthKey) && (!itemUser || itemUser === userKey)) {
                       postIds.add(item.postId);
                     }
                   }
@@ -499,11 +518,9 @@ export const SubscriptionService = {
       return postIds;
     }
 
-    // 3. Server-side filesystem fallback
+    // 3. Server-side filesystem fallback (strictly scoped to rawUserId, never 'customer' or empty userId)
     try {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
       const fs = eval("require('fs')");
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
       const path = eval("require('path')");
       const filePath = path.join(process.cwd(), 'src', 'data', 'usage_ledger.json');
       if (fs.existsSync(filePath)) {
@@ -511,10 +528,15 @@ export const SubscriptionService = {
         const list = JSON.parse(raw);
         if (Array.isArray(list)) {
           for (const item of list) {
-            if (item.monthKey === monthKey) {
-              if (!userId || item.userId === userId || !item.userId || item.userId === 'customer') {
-                if (item.postId) postIds.add(item.postId);
-              }
+            const itemUserKey = normalizeQuotaUserKey(item?.userId);
+            if (
+              item &&
+              item.monthKey === monthKey &&
+              itemUserKey &&
+              itemUserKey === userKey &&
+              item.postId
+            ) {
+              postIds.add(item.postId);
             }
           }
         }
@@ -525,16 +547,16 @@ export const SubscriptionService = {
 
   /**
    * Backward-compatible helper for per-account ledger check.
-   * With shared monthly usage, returns the shared post count for the month.
+   * With shared monthly usage, returns the shared post count for the month for that user.
    */
-  getLocalLedgerUsage(accountId: string, monthKey: string): number {
-    return this.getLocalLedgerPostIds(monthKey).size;
+  getLocalLedgerUsage(accountId: string, monthKey: string, userId?: string): number {
+    return this.getLocalLedgerPostIds(monthKey, userId).size;
   },
 
   /**
    * Records ledger entry for a unique committed scheduled or published post.
    * Consumes exactly 1 slot per post, regardless of how many channels are targeted.
-   * Transaction-safe, idempotent, and persists to both Supabase and local JSON cache.
+   * Transaction-safe, idempotent, and persists to both Supabase and user-scoped local cache.
    */
   async recordUsageEvent(params: {
     postId: string;
@@ -546,18 +568,20 @@ export const SubscriptionService = {
     idempotencyKey?: string;
   }): Promise<void> {
     const { postId, accountIds = [], userId, workspaceId, actionType, targetDate, idempotencyKey } = params;
-    if (!postId) return;
+    const rawUserId = (userId || '').trim();
+    const userKey = normalizeQuotaUserKey(rawUserId);
+    if (!postId || !userKey) return;
 
     const dateObj = targetDate ? new Date(targetDate) : new Date();
     const { monthKey } = this.getMonthWindow(isNaN(dateObj.getTime()) ? new Date() : dateObj);
-    const key = idempotencyKey || `ledger_${monthKey}_${postId}`;
+    const key = idempotencyKey || `ledger_${monthKey}_${userKey}_${postId}`;
 
-    // 1. Immediately burn and save to client localStorage if in browser
+    // 1. Immediately burn and save to user-scoped client localStorage if in browser
     if (typeof window !== 'undefined') {
-      this.burnPostQuota(postId, monthKey, userId);
+      this.burnPostQuota(postId, monthKey, rawUserId);
       try {
-        const ledgerKey = `pb_usage_ledger_${monthKey}`;
-        let list: any[] = [];
+        const ledgerKey = `pb_usage_ledger_v2_${monthKey}_${userKey}`;
+        let list: Array<string | { postId?: string }> = [];
         const raw = localStorage.getItem(ledgerKey);
         if (raw) {
           try {
@@ -570,14 +594,14 @@ export const SubscriptionService = {
             id: `ledger_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
             postId,
             accountId: accountIds[0] || 'shared',
-            userId: userId || 'customer',
+            userId: rawUserId,
             workspaceId: workspaceId || null,
             monthKey,
             actionType,
             status: 'committed',
             idempotencyKey: key,
             createdAt: new Date().toISOString(),
-          });
+          } as { postId: string; [k: string]: unknown });
           localStorage.setItem(ledgerKey, JSON.stringify(list));
         }
       } catch (err) {
@@ -585,19 +609,17 @@ export const SubscriptionService = {
       }
     }
 
-    // 2. Write to local JSON file for instant access (server-side only)
+    // 2. Write to local JSON file for instant access (server-side only, strictly user-attributed)
     if (typeof window === 'undefined') {
       try {
-        // eslint-disable-next-line @typescript-eslint/no-require-imports
         const fs = eval("require('fs')");
-        // eslint-disable-next-line @typescript-eslint/no-require-imports
         const path = eval("require('path')");
         const dirPath = path.join(process.cwd(), 'src', 'data');
         if (!fs.existsSync(dirPath)) {
           fs.mkdirSync(dirPath, { recursive: true });
         }
         const filePath = path.join(dirPath, 'usage_ledger.json');
-        let current: any[] = [];
+        let current: Array<{ postId?: string; monthKey?: string; userId?: string; [k: string]: unknown }> = [];
         if (fs.existsSync(filePath)) {
           try {
             current = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
@@ -605,13 +627,15 @@ export const SubscriptionService = {
           } catch {}
         }
 
-        const exists = current.some((item: any) => item.postId === postId && item.monthKey === monthKey);
+        const exists = current.some(
+          (item) => item.postId === postId && item.monthKey === monthKey && item.userId === rawUserId
+        );
         if (!exists) {
           current.push({
             id: `ledger_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
             postId,
             accountId: accountIds[0] || 'shared',
-            userId: userId || 'customer',
+            userId: rawUserId,
             workspaceId: workspaceId || null,
             monthKey,
             actionType,
@@ -631,7 +655,7 @@ export const SubscriptionService = {
     if (client) {
       try {
         const { error: rpcErr } = await client.rpc('check_and_reserve_monthly_usage', {
-          p_user_id: userId || 'customer',
+          p_user_id: rawUserId,
           p_workspace_id: workspaceId || null,
           p_post_id: postId,
           p_month_key: monthKey,
@@ -646,7 +670,7 @@ export const SubscriptionService = {
               {
                 post_id: postId,
                 account_id: accountIds[0] || 'shared',
-                user_id: userId || 'customer',
+                user_id: rawUserId,
                 workspace_id: workspaceId || null,
                 month_key: monthKey,
                 action_type: actionType,
@@ -722,25 +746,17 @@ export const SubscriptionService = {
       }
     }
 
-    // Add unique posts from local ledger cache (guarantees deleting posts NEVER restores allowance)
+    // Add unique posts from local ledger cache for this specific user only
+    // (guarantees deleting posts NEVER restores allowance, without cross-user leakage)
     const localLedgerIds = this.getLocalLedgerPostIds(monthKey, options?.userId);
     for (const pid of localLedgerIds) {
       if (options?.excludePostId && pid === options.excludePostId) continue;
       uniquePostIds.add(pid);
     }
 
-    // High-water mark floor protection: monthly allowance can NEVER go backwards
-    const floor = this.getMonthlyFloor(monthKey, options?.userId);
     const calculatedCount = uniquePostIds.size;
-    let totalPostsUsed = isPaid ? calculatedCount : Math.max(calculatedCount, floor);
-
     // Free plan is strictly capped at 30 posts (never show 31, 32, 34/30)
-    if (!isPaid) {
-      totalPostsUsed = Math.min(30, Math.max(0, totalPostsUsed));
-      if (totalPostsUsed > floor) {
-        this.updateMonthlyFloor(monthKey, totalPostsUsed, options?.userId);
-      }
-    }
+    const totalPostsUsed = isPaid ? calculatedCount : Math.min(30, Math.max(0, calculatedCount));
 
     const remainingPosts = isPaid ? 999999 : Math.max(0, totalMaxPosts - totalPostsUsed);
     const isLimitReached = isPaid ? false : totalPostsUsed >= totalMaxPosts;
@@ -793,6 +809,7 @@ export const SubscriptionService = {
     accounts?: any[];
     excludePostId?: string;
     scheduledFor?: string;
+    ledgerPostIds?: Set<string>;
   }): Promise<{
     allowed: boolean;
     reason?: string;
@@ -801,7 +818,7 @@ export const SubscriptionService = {
     usageSummary: MonthlyUsageSummary;
     planId: PlanId;
   }> {
-    const { userId, email, targetAccountIds, existingPosts, accounts = [], excludePostId, scheduledFor } = params;
+    const { userId, email, targetAccountIds, existingPosts, accounts = [], excludePostId, scheduledFor, ledgerPostIds } = params;
     const sub = await this.getUserSubscription(userId, email);
 
     const targetDate = scheduledFor ? new Date(scheduledFor) : new Date();
@@ -809,6 +826,7 @@ export const SubscriptionService = {
       targetDate: isNaN(targetDate.getTime()) ? new Date() : targetDate,
       excludePostId,
       userId,
+      ledgerPostIds,
     });
 
     // All paid subscribers have unlimited publishing & scheduling

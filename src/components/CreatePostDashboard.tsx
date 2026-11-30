@@ -498,7 +498,16 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
     actionType?: 'schedule' | 'publish-now';
     resetsAt?: string;
   } | null>(null);
-  const [subscriptionData, setSubscriptionData] = useState<{ planId: string; channelsCount: number } | null>(null);
+  const currentOwnerKey = `${authUser?.id || ''}:${authUser?.email || ''}:${workspaceId || ''}`;
+  const [subState, setSubState] = useState<{
+    ownerKey: string;
+    subscription: { planId: string; channelsCount: number } | null;
+    ledgerPostIds: string[];
+  }>({ ownerKey: '', subscription: null, ledgerPostIds: [] });
+  const [subRefreshNonce, setSubRefreshNonce] = useState(0);
+  const subscriptionData = subState.ownerKey === currentOwnerKey ? subState.subscription : null;
+  const ledgerPostIds = subState.ownerKey === currentOwnerKey ? subState.ledgerPostIds : [];
+  const fetchSubscription = () => setSubRefreshNonce((n) => n + 1);
 
   // Dedicated Edit Media Studio Full-Page State
   const [isEditMediaStudioOpen, setIsEditMediaStudioOpen] = useState(false);
@@ -586,35 +595,50 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
     {
       excludePostId: initialPost?.id,
       userId: authUser?.id,
+      ledgerPostIds: new Set(ledgerPostIds),
     }
   );
 
-  const fetchSubscription = () => {
+  useEffect(() => {
     const uId = authUser?.id || '';
     const uEmail = authUser?.email || '';
-    fetch(`/api/billing/subscription?userId=${encodeURIComponent(uId)}&email=${encodeURIComponent(uEmail)}`)
+    const ownerKey = `${uId}:${uEmail}:${workspaceId || ''}`;
+    if (!uId && !uEmail) return;
+
+    const controller = new AbortController();
+    fetch(
+      `/api/billing/subscription?userId=${encodeURIComponent(uId)}&email=${encodeURIComponent(uEmail)}&workspaceId=${encodeURIComponent(workspaceId || '')}`,
+      { signal: controller.signal }
+    )
       .then((r) => r.json())
       .then((d) => {
         if (d.success && d.subscription) {
-          setSubscriptionData(d.subscription);
-          if (Array.isArray(d.usage?.monthlyPosts?.burnedPostIds)) {
+          const ids = Array.isArray(d.usage?.monthlyPosts?.burnedPostIds)
+            ? d.usage.monthlyPosts.burnedPostIds.filter(
+                (pid: unknown): pid is string => typeof pid === 'string' && Boolean(pid)
+              )
+            : [];
+          if (uId && ids.length > 0) {
             const { monthKey } = SubscriptionService.getMonthWindow(new Date());
-            for (const pid of d.usage.monthlyPosts.burnedPostIds) {
+            for (const pid of ids) {
               SubscriptionService.burnPostQuota(pid, monthKey, uId);
             }
           }
-          if (typeof d.usage?.monthlyPosts?.totalUsed === 'number' && d.usage.monthlyPosts.totalUsed > 0) {
-            const { monthKey } = SubscriptionService.getMonthWindow(new Date());
-            SubscriptionService.updateMonthlyFloor(monthKey, Math.min(30, d.usage.monthlyPosts.totalUsed), uId);
-          }
+          setSubState({
+            ownerKey,
+            subscription: d.subscription,
+            ledgerPostIds: ids,
+          });
         }
       })
-      .catch(() => {});
-  };
+      .catch((err) => {
+        if (err?.name !== 'AbortError') {
+          // Non-fatal background usage refresh failure
+        }
+      });
 
-  useEffect(() => {
-    fetchSubscription();
-  }, [authUser?.id, authUser?.email]);
+    return () => controller.abort();
+  }, [authUser?.id, authUser?.email, workspaceId, subRefreshNonce]);
   // Format Switcher (text / image / video)
   const [currentPostType, setCurrentPostType] = useState<'text' | 'image' | 'video'>(initialPostType);
 

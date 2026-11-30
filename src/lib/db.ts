@@ -631,13 +631,14 @@ export const DatabaseService = {
         }
 
         // Record immutable usage ledger event for each targeted account
-        if (post.status === 'scheduled' || post.status === 'published' || post.status === 'partially_published' || post.status === 'publishing') {
+        const usageUserId = resolvedUser || post.userId;
+        if (usageUserId && (post.status === 'scheduled' || post.status === 'published' || post.status === 'partially_published' || post.status === 'publishing')) {
           try {
             const { SubscriptionService } = await import('@/lib/subscription');
             await SubscriptionService.recordUsageEvent({
               postId: post.id,
               accountIds: post.targetAccountIds || [],
-              userId: resolvedUser || post.userId,
+              userId: usageUserId,
               workspaceId: targetWsId,
               actionType: post.status === 'published' ? 'publish' : 'schedule',
               targetDate: post.scheduledFor || post.publishedAt || post.createdAt,
@@ -720,21 +721,24 @@ export const DatabaseService = {
     const month = String(validDate.getUTCMonth() + 1).padStart(2, '0');
     const monthKey = `${year}-${month}`;
 
-    // 3. Burn post quota in memory and localStorage so UI instantly retains the quota
-    try {
-      const { SubscriptionService } = await import('@/lib/subscription');
-      SubscriptionService.burnPostQuota(id, monthKey, resolvedUser || userId);
-    } catch {}
+    // 3. Burn post quota in memory and localStorage for this verified user only
+    const ledgerOwner = resolvedUser || userId;
+    if (ledgerOwner) {
+      try {
+        const { SubscriptionService } = await import('@/lib/subscription');
+        SubscriptionService.burnPostQuota(id, monthKey, ledgerOwner);
+      } catch {}
+    }
 
     // 4. Ensure an immutable record exists in Supabase post_usage_ledger (never deleted)
-    if (supabase) {
+    if (supabase && ledgerOwner && targetWsId) {
       try {
         await supabase.from('post_usage_ledger').upsert(
           [
             {
               post_id: id,
-              user_id: resolvedUser || userId || 'customer',
-              workspace_id: targetWsId || null,
+              user_id: ledgerOwner,
+              workspace_id: targetWsId,
               month_key: monthKey,
               action_type: 'delete_retained',
               status: 'committed',
@@ -771,6 +775,10 @@ export const DatabaseService = {
   async getLedgerPostIds(monthKey: string, userId?: string, workspaceId?: string): Promise<Set<string>> {
     const postIds = new Set<string>();
     const resolvedUser = await getResolvedUserId(userId);
+    const ledgerOwner = resolvedUser || userId;
+    if (!ledgerOwner) {
+      return postIds;
+    }
     const targetWsId = await resolveAuthorizedWorkspaceId(resolvedUser, workspaceId);
 
     // 1. Query Supabase post_usage_ledger table (never query unscoped without targetWsId or resolvedUser)
@@ -792,10 +800,10 @@ export const DatabaseService = {
           for (const row of data) {
             if (row.post_id) {
               postIds.add(row.post_id);
-              // Also sync to SubscriptionService in-memory & local burned sets
+              // Also sync to SubscriptionService in-memory & user-scoped local burned sets
               try {
                 const { SubscriptionService } = await import('@/lib/subscription');
-                SubscriptionService.burnPostQuota(row.post_id, monthKey, resolvedUser || userId);
+                SubscriptionService.burnPostQuota(row.post_id, monthKey, ledgerOwner);
               } catch {}
             }
           }
@@ -805,10 +813,10 @@ export const DatabaseService = {
       }
     }
 
-    // 2. Merge with SubscriptionService local ledger
+    // 2. Merge with SubscriptionService user-isolated local ledger
     try {
       const { SubscriptionService } = await import('@/lib/subscription');
-      const localIds = SubscriptionService.getLocalLedgerPostIds(monthKey, resolvedUser || userId);
+      const localIds = SubscriptionService.getLocalLedgerPostIds(monthKey, ledgerOwner);
       for (const id of localIds) {
         postIds.add(id);
       }

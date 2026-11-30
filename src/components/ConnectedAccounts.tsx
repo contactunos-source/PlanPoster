@@ -134,12 +134,17 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
     window.location.href = url;
   };
 
-  // Subscription and Limit Enforcement State
-  const [subscriptionData, setSubscriptionData] = useState<{
-    planId: string;
-    channelsCount: number;
-    channelsLimit?: number;
-  } | null>(null);
+  // Subscription and Limit Enforcement State (strictly keyed to current user + workspace)
+  const currentOwnerKey = `${authUser?.id || ''}:${authUser?.email || ''}:${currentWorkspaceId || ''}`;
+  const [subState, setSubState] = useState<{
+    ownerKey: string;
+    subscription: { planId: string; channelsCount: number; channelsLimit?: number } | null;
+    ledgerPostIds: string[];
+  }>({ ownerKey: '', subscription: null, ledgerPostIds: [] });
+  const [subRefreshNonce, setSubRefreshNonce] = useState(0);
+  const subscriptionData = subState.ownerKey === currentOwnerKey ? subState.subscription : null;
+  const ledgerPostIds = subState.ownerKey === currentOwnerKey ? subState.ledgerPostIds : [];
+  const fetchSubscription = () => setSubRefreshNonce((n) => n + 1);
   const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState(false);
   const [channelLimitModal, setChannelLimitModal] = useState<{
     isOpen: boolean;
@@ -164,36 +169,50 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
     return { planId: normalizedPlan, limit };
   };
 
-  const fetchSubscription = () => {
+  useEffect(() => {
     const uId = authUser?.id || '';
     const uEmail = authUser?.email || '';
-    fetch(`/api/billing/subscription?userId=${encodeURIComponent(uId)}&email=${encodeURIComponent(uEmail)}&workspaceId=${encodeURIComponent(currentWorkspaceId || '')}`)
+    const ownerKey = `${uId}:${uEmail}:${currentWorkspaceId || ''}`;
+    if (!uId && !uEmail) return;
+
+    const controller = new AbortController();
+    fetch(
+      `/api/billing/subscription?userId=${encodeURIComponent(uId)}&email=${encodeURIComponent(uEmail)}&workspaceId=${encodeURIComponent(currentWorkspaceId || '')}`,
+      { signal: controller.signal }
+    )
       .then((r) => r.json())
       .then((d) => {
         if (d.success && d.subscription) {
-          setSubscriptionData({
-            ...d.subscription,
-            channelsLimit: d.usage?.channels?.limit || d.planConfig?.channelsLimit || d.subscription.channelsLimit,
-          });
-          if (Array.isArray(d.usage?.monthlyPosts?.burnedPostIds)) {
+          const ids = Array.isArray(d.usage?.monthlyPosts?.burnedPostIds)
+            ? d.usage.monthlyPosts.burnedPostIds.filter(
+                (pid: unknown): pid is string => typeof pid === 'string' && Boolean(pid)
+              )
+            : [];
+          if (uId && ids.length > 0) {
             const { monthKey } = SubscriptionService.getMonthWindow(new Date());
-            for (const pid of d.usage.monthlyPosts.burnedPostIds) {
+            for (const pid of ids) {
               SubscriptionService.burnPostQuota(pid, monthKey, uId);
             }
           }
-          if (typeof d.usage?.monthlyPosts?.totalUsed === 'number' && d.usage.monthlyPosts.totalUsed > 0) {
-            const { monthKey } = SubscriptionService.getMonthWindow(new Date());
-            SubscriptionService.updateMonthlyFloor(monthKey, Math.min(30, d.usage.monthlyPosts.totalUsed), uId);
-          }
+          setSubState({
+            ownerKey,
+            subscription: {
+              ...d.subscription,
+              channelsLimit: d.usage?.channels?.limit || d.planConfig?.channelsLimit || d.subscription.channelsLimit,
+            },
+            ledgerPostIds: ids,
+          });
           setUsageTick((t) => t + 1);
         }
       })
-      .catch(() => {});
-  };
+      .catch((err) => {
+        if (err?.name !== 'AbortError') {
+          // Non-fatal background usage refresh failure
+        }
+      });
 
-  useEffect(() => {
-    fetchSubscription();
-  }, [authUser?.id, authUser?.email]);
+    return () => controller.abort();
+  }, [authUser?.id, authUser?.email, currentWorkspaceId, subRefreshNonce]);
 
   useEffect(() => {
     const handleUsageUpdated = () => {
@@ -1236,6 +1255,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
           const isFreePlan = activePlanId === 'free';
           const monthlyUsage = SubscriptionService.calculateMonthlyUsage(posts, validConnectedAccounts, isFreePlan ? 'free' : 'pro', {
             userId: authUser?.id,
+            ledgerPostIds: new Set(ledgerPostIds),
           });
           const channelUsagePercent = Math.min(100, Math.round((validConnectedAccounts.length / maxChannels) * 100));
           const postsUsagePercent = isFreePlan ? Math.min(100, Math.round((monthlyUsage.totalPostsUsed / 30) * 100)) : 0;
@@ -1338,9 +1358,11 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
             );
           }
 
-          const isFreePlan = subscriptionData?.planId === 'free' || !subscriptionData?.planId;
+          const { planId: activePlanId } = resolveChannelLimit();
+          const isFreePlan = activePlanId === 'free';
           const monthlyUsage = SubscriptionService.calculateMonthlyUsage(posts, validAccounts, isFreePlan ? 'free' : 'pro', {
             userId: authUser?.id,
+            ledgerPostIds: new Set(ledgerPostIds),
           });
 
           return (
@@ -1349,8 +1371,8 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
                   const config = PLATFORM_CONFIGS[account.platform];
                   const accUsage = monthlyUsage.accounts[account.id] || {
                     usedCount: 0,
-                    limit: isFreePlan ? 5 : -1,
-                    remaining: isFreePlan ? 5 : 999999,
+                    limit: isFreePlan ? 30 : -1,
+                    remaining: isFreePlan ? 30 : 999999,
                     isExceeded: false,
                   };
                   const usagePercent = isFreePlan ? Math.min(100, Math.round((monthlyUsage.totalPostsUsed / 30) * 100)) : 0;

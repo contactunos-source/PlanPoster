@@ -131,6 +131,11 @@ export async function signOutUser() {
     document.cookie = 'pb_auth_session=; path=/; max-age=0; SameSite=Lax';
     StorageService.clearAllUserCaches();
     localStorage.removeItem('pb_guest_session');
+    try {
+      const { SubscriptionService } = await import('./subscription');
+      SubscriptionService.purgeLegacyQuotaStorage();
+      SubscriptionService.clearInMemoryUsage();
+    } catch {}
   }
   if (supabase) {
     try {

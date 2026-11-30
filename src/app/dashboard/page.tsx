@@ -206,23 +206,19 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
       setCurrentWorkspaceId(userWs);
 
       const { SubscriptionService } = await import('@/lib/subscription');
+      SubscriptionService.purgeLegacyQuotaStorage();
+      if (isDifferentUser) {
+        SubscriptionService.clearInMemoryUsage();
+      }
       const { monthKey } = SubscriptionService.getMonthWindow(new Date());
 
-      const [dbAccounts, dbPosts, ledgerIds] = await Promise.all([
+      const [dbAccounts, dbPosts] = await Promise.all([
         DatabaseService.getAccounts(user.id, userWs),
         DatabaseService.getPosts(user.id, userWs),
         DatabaseService.getLedgerPostIds(monthKey, user.id, userWs),
       ]);
 
       if (requestVersion !== postsRequestVersionRef.current) return;
-
-      const initialUsage = SubscriptionService.calculateMonthlyUsage(dbPosts, dbAccounts, 'free', {
-        userId: user.id,
-        ledgerPostIds: ledgerIds,
-      });
-      if (initialUsage.totalPostsUsed > 0) {
-        SubscriptionService.updateMonthlyFloor(monthKey, Math.min(30, initialUsage.totalPostsUsed), user.id);
-      }
 
       setAccounts(dbAccounts);
       setPosts(dbPosts);
@@ -392,6 +388,12 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
             currentUserIdRef.current = null;
             initializingUserIdRef.current = null;
             StorageService.clearAllUserCaches();
+            import('@/lib/subscription')
+              .then(({ SubscriptionService }) => {
+                SubscriptionService.purgeLegacyQuotaStorage();
+                SubscriptionService.clearInMemoryUsage();
+              })
+              .catch(() => {});
             setAuthUser(null);
             setAccounts([]);
             setPosts([]);
@@ -785,6 +787,13 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
     // Applies to both immediate publishing and scheduling. Drafts are exempt.
     if (action === 'schedule' || action === 'publish-now') {
       const { SubscriptionService } = await import('@/lib/subscription');
+      const targetDate = action === 'schedule' && postData.scheduledFor ? new Date(postData.scheduledFor) : new Date();
+      const { monthKey } = SubscriptionService.getMonthWindow(
+        isNaN(targetDate.getTime()) ? new Date() : targetDate
+      );
+      const ledgerPostIds = authUser?.id
+        ? await DatabaseService.getLedgerPostIds(monthKey, authUser.id, currentWorkspaceId)
+        : new Set<string>();
       const check = await SubscriptionService.checkCanPublishOrSchedulePosts({
         userId: authUser?.id,
         email: authUser?.email,
@@ -793,6 +802,7 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
         accounts,
         excludePostId: editingPost?.id,
         scheduledFor: action === 'schedule' ? postData.scheduledFor : undefined,
+        ledgerPostIds,
       });
 
       if (!check.allowed) {
@@ -916,27 +926,15 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
   };
 
   const handleDeletePost = async (id: string) => {
-    // 1. Locate the post to identify its calendar month and quota state
+    // 1. Locate the post to identify its calendar month and permanently retain its slot for this user
     const postToDelete = posts.find((p) => p.id === id);
-    if (postToDelete) {
+    if (postToDelete && authUser?.id) {
       const ts = postToDelete.publishedAt || postToDelete.scheduledFor || postToDelete.createdAt || new Date();
       const { SubscriptionService } = await import('@/lib/subscription');
       const { monthKey } = SubscriptionService.getMonthWindow(new Date(ts));
 
-      // Permanently burn post ID in local and memory ledger so quota NEVER decreases
-      SubscriptionService.burnPostQuota(id, monthKey, authUser?.id);
-
-      // Lock monthly high-water floor before removing post from state
-      const currentUsage = SubscriptionService.calculateMonthlyUsage(
-        posts,
-        accounts,
-        'free',
-        { userId: authUser?.id }
-      );
-      if (currentUsage.totalPostsUsed > 0) {
-        const safeFloor = Math.min(30, currentUsage.totalPostsUsed);
-        SubscriptionService.updateMonthlyFloor(monthKey, safeFloor, authUser?.id);
-      }
+      // Permanently burn post ID in user-scoped local and memory ledger so quota NEVER decreases
+      SubscriptionService.burnPostQuota(id, monthKey, authUser.id);
     }
 
     // 2. Remove from active UI state
@@ -1096,9 +1094,13 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
       if (requestVersion !== postsRequestVersionRef.current) return;
       setCurrentWorkspaceId(userWs);
 
+      const { SubscriptionService } = await import('@/lib/subscription');
+      const { monthKey } = SubscriptionService.getMonthWindow(new Date());
+
       const [dbAccounts, dbPosts] = await Promise.all([
         DatabaseService.getAccounts(activeUserId, userWs),
         DatabaseService.getPosts(activeUserId, userWs),
+        DatabaseService.getLedgerPostIds(monthKey, activeUserId, userWs),
       ]);
 
       // Ignore stale responses if a newer fetch has started

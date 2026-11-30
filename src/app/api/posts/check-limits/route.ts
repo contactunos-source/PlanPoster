@@ -23,6 +23,13 @@ export async function POST(req: NextRequest) {
 
     const accounts = await DatabaseService.getAccounts(userId, workspaceId);
     const existingPosts = await DatabaseService.getPosts(userId, workspaceId);
+    const targetDate = scheduledFor ? new Date(scheduledFor) : new Date();
+    const { monthKey } = SubscriptionService.getMonthWindow(
+      isNaN(targetDate.getTime()) ? new Date() : targetDate
+    );
+    const ledgerPostIds = userId
+      ? await DatabaseService.getLedgerPostIds(monthKey, userId, workspaceId)
+      : new Set<string>();
 
     const check = await SubscriptionService.checkCanPublishOrSchedulePosts({
       userId,
@@ -32,6 +39,7 @@ export async function POST(req: NextRequest) {
       accounts,
       excludePostId,
       scheduledFor,
+      ledgerPostIds,
     });
 
     if (!check.allowed) {
