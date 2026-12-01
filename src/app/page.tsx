@@ -818,7 +818,7 @@ export default function LandingPage() {
                             plan.id === 'free' ? 'text-gray-950' : 'text-[#1F3A28] font-extrabold'
                           }`}
                         >
-                          {plan.id === 'free' ? '30 posts / month' : 'Unlimited posts'}
+                          {plan.id === 'free' ? '10 posts / month' : 'Unlimited posts'}
                         </div>
                         <div className="text-[11px] font-medium text-gray-500 mt-0.5">
                           {plan.id === 'free' ? 'Shared across all channels' : 'No scheduling caps'}

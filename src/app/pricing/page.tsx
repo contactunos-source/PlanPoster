@@ -51,7 +51,9 @@ export default function PricingPage() {
       supabase.auth.getSession().then(({ data: { session } }) => {
         if (session?.user) {
           setAuthUser(session.user);
-          fetch(`/api/billing/subscription?userId=${session.user.id}&email=${session.user.email || ''}`)
+          fetch(`/api/billing/subscription?userId=${session.user.id}&email=${session.user.email || ''}`, {
+            headers: session.access_token ? { Authorization: `Bearer ${session.access_token}` } : undefined,
+          })
             .then((r) => r.json())
             .then((data) => {
               if (data?.subscription?.planId) {
@@ -430,7 +432,7 @@ export default function PricingPage() {
                             plan.id === 'free' ? 'text-gray-950' : 'text-[#1F3A28] font-extrabold'
                           }`}
                         >
-                          {plan.id === 'free' ? '30 posts / month' : 'Unlimited posts'}
+                          {plan.id === 'free' ? '10 posts / month' : 'Unlimited posts'}
                         </div>
                         <div className="text-[11px] font-medium text-gray-500 mt-0.5">
                           {plan.id === 'free' ? 'Shared across all channels' : 'No scheduling caps'}

@@ -17,7 +17,7 @@ import {
 import { DatabaseService, DEFAULT_WORKSPACE_ID, getUserWorkspaceId } from '@/lib/db';
 import { Post, SocialAccount, Workspace, PostMedia, PostType, SocialPlatform } from '@/types/social';
 import { executePostPublish } from '@/lib/publisher';
-import { supabase, signInWithGoogle, signOutUser, getGuestUser, signInAsGuest } from '@/lib/supabase';
+import { supabase, signInWithGoogle, signOutUser, getGuestUser, signInAsGuest, getAuthHeaders } from '@/lib/supabase';
 import { syncUserProfile } from '@/lib/userSync';
 import {
   Globe,
@@ -225,11 +225,14 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
       setMediaItems(StorageService.getMedia(user.id));
 
       // Asynchronously synchronize official account avatars (YouTube, Facebook, Instagram) in the background without blocking page load
-      fetch('/api/accounts/sync-avatars', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ workspaceId: userWs, userId: user.id }),
-      })
+      getAuthHeaders({ 'Content-Type': 'application/json' })
+        .then((headers) =>
+          fetch('/api/accounts/sync-avatars', {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ workspaceId: userWs, userId: user.id }),
+          })
+        )
         .then((r) => r.json())
         .then((res) => {
           if (res?.success && Array.isArray(res.accounts)) {
@@ -783,7 +786,7 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
     action: 'schedule' | 'publish-now' | 'draft',
     onProgress?: (update: any) => void
   ) => {
-    // 1. Monthly limit enforcement for Free plan (30 shared posts per month)
+    // 1. Monthly limit enforcement for Free plan (10 shared successful/scheduled posts per month; failed posts excluded)
     // Applies to both immediate publishing and scheduling. Drafts are exempt.
     if (action === 'schedule' || action === 'publish-now') {
       const { SubscriptionService } = await import('@/lib/subscription');
@@ -808,7 +811,7 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
       if (!check.allowed) {
         alert(
           check.reason ||
-            'Monthly post limit reached (30 scheduled posts per calendar month on Free plan). Upgrade to a paid plan for unlimited posting.'
+            'Monthly post limit reached (10 successful or scheduled posts per calendar month on Free plan; failed posts are excluded). Upgrade to a paid plan for unlimited posting.'
         );
         return;
       }
@@ -855,7 +858,13 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
       } else {
         setPosts((prev) => [finalPost, ...prev]);
       }
-      await DatabaseService.savePost(finalPost, authUser?.id, currentWorkspaceId);
+      try {
+        await DatabaseService.savePost(finalPost, authUser?.id, currentWorkspaceId);
+      } catch (saveErr: any) {
+        if (saveErr?.message?.includes('MONTHLY_POST_LIMIT_REACHED')) {
+          alert('Monthly post limit reached (10 posts/month on Free plan). Please upgrade for unlimited posts.');
+        }
+      }
       if (authUser?.id) {
         const refreshed = await DatabaseService.getPosts(authUser.id, currentWorkspaceId);
         setPosts(refreshed);
@@ -895,7 +904,19 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
       } else {
         setPosts((prev) => [newPost, ...prev]);
       }
-      await DatabaseService.savePost(newPost, authUser?.id, currentWorkspaceId);
+      try {
+        await DatabaseService.savePost(newPost, authUser?.id, currentWorkspaceId);
+      } catch (saveErr: any) {
+        if (authUser?.id) {
+          const refreshed = await DatabaseService.getPosts(authUser.id, currentWorkspaceId);
+          setPosts(refreshed);
+        }
+        if (saveErr?.message?.includes('MONTHLY_POST_LIMIT_REACHED')) {
+          alert('Monthly post limit reached (10 successful or scheduled posts per month on Free plan). Upgrade to a paid plan for unlimited posting.');
+          return;
+        }
+        throw saveErr;
+      }
       if (authUser?.id) {
         const refreshed = await DatabaseService.getPosts(authUser.id, currentWorkspaceId);
         setPosts(refreshed);
@@ -971,7 +992,7 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
 
       const res = await fetch('/api/posts/dispatch', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: await getAuthHeaders({ 'Content-Type': 'application/json' }),
         keepalive: true,
         body: JSON.stringify({
           postId: post.id,
@@ -981,6 +1002,9 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
       });
 
       const data = await res.json().catch(() => null);
+      if (res.status === 403 && data?.reason === 'monthly_post_limit_reached') {
+        alert(data?.error || 'Monthly post limit reached (10 posts/month on Free plan). Upgrade to a paid plan for unlimited posting.');
+      }
       if (data?.mappedPost) {
         const updated = data.mappedPost as Post;
         setPosts((prev) => {
@@ -1018,6 +1042,34 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
       if (!target) return false;
       // Do not allow published posts to be moved as if scheduled
       if (target.status === 'published') return false;
+
+      // Enforce Free plan 10-post quota before activating or rescheduling across months
+      const { SubscriptionService } = await import('@/lib/subscription');
+      const parsedDate = new Date(newScheduledFor);
+      const { monthKey } = SubscriptionService.getMonthWindow(
+        isNaN(parsedDate.getTime()) ? new Date() : parsedDate
+      );
+      const ledgerPostIds = authUser?.id
+        ? await DatabaseService.getLedgerPostIds(monthKey, authUser.id, currentWorkspaceId)
+        : new Set<string>();
+      const check = await SubscriptionService.checkCanPublishOrSchedulePosts({
+        userId: authUser?.id,
+        email: authUser?.email,
+        targetAccountIds: target.targetAccountIds || [],
+        existingPosts: posts,
+        accounts,
+        excludePostId: postId,
+        scheduledFor: newScheduledFor,
+        ledgerPostIds,
+      });
+
+      if (!check.allowed) {
+        alert(
+          check.reason ||
+            'Monthly post limit reached (10 successful or scheduled posts per month on Free plan). Upgrade to a paid plan for unlimited scheduling.'
+        );
+        return false;
+      }
 
       const updated: Post = {
         ...target,
@@ -1112,11 +1164,14 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
 
       if (!options?.skipAvatarSync) {
         // Trigger official avatar sync in the background without blocking the UI
-        fetch('/api/accounts/sync-avatars', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ workspaceId: userWs, userId: activeUserId }),
-        })
+        getAuthHeaders({ 'Content-Type': 'application/json' })
+          .then((headers) =>
+            fetch('/api/accounts/sync-avatars', {
+              method: 'POST',
+              headers,
+              body: JSON.stringify({ workspaceId: userWs, userId: activeUserId }),
+            })
+          )
           .then((res) => res.json())
           .then((syncData) => {
             if (syncData?.success && Array.isArray(syncData.accounts)) {

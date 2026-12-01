@@ -33,7 +33,8 @@ import { PLATFORM_CONFIGS } from '@/lib/constants';
 import { DeleteChannelModal } from './DeleteChannelModal';
 import { UpgradePlanModal } from '@/components/UpgradePlanModal';
 import { SubscriptionService } from '@/lib/subscription';
-import { OFFICIAL_PLANS, PlanId } from '@/lib/pricing-config';
+import { OFFICIAL_PLANS, FREE_MONTHLY_POST_LIMIT, PlanId } from '@/lib/pricing-config';
+import { getAuthHeaders } from '@/lib/supabase';
 
 interface ConnectedAccountsProps {
   accounts: SocialAccount[];
@@ -176,10 +177,13 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
     if (!uId && !uEmail) return;
 
     const controller = new AbortController();
-    fetch(
-      `/api/billing/subscription?userId=${encodeURIComponent(uId)}&email=${encodeURIComponent(uEmail)}&workspaceId=${encodeURIComponent(currentWorkspaceId || '')}`,
-      { signal: controller.signal }
-    )
+    getAuthHeaders()
+      .then((headers) =>
+        fetch(
+          `/api/billing/subscription?userId=${encodeURIComponent(uId)}&email=${encodeURIComponent(uEmail)}&workspaceId=${encodeURIComponent(currentWorkspaceId || '')}`,
+          { headers, signal: controller.signal }
+        )
+      )
       .then((r) => r.json())
       .then((d) => {
         if (d.success && d.subscription) {
@@ -319,7 +323,8 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
 
   // Load saved environment Facebook config once on mount
   useEffect(() => {
-    fetch('/api/facebook/saved-config')
+    getAuthHeaders()
+      .then((headers) => fetch('/api/facebook/saved-config', { headers }))
       .then((res) => res.json())
       .then((data) => {
         if (data.envPageId && !fbPageId) {
@@ -602,7 +607,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
     try {
       const res = await fetch('/api/facebook/verify', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: await getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({
           accessToken: fbAccessToken.trim(),
           pageId: fbPageId.trim() || undefined,
@@ -1216,7 +1221,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
                   ? 'bg-purple-50 text-purple-700 border border-purple-200'
                   : 'bg-[#CAE6D1]/65 text-[#182B1E] border border-[#A4CEB0]'
               }`}>
-                {subscriptionData?.planId && subscriptionData.planId !== 'free' ? `★ ${subscriptionData.planId.toUpperCase()} Plan` : 'Free Plan (30 Shared Posts / Mo)'}
+                {subscriptionData?.planId && subscriptionData.planId !== 'free' ? `★ ${subscriptionData.planId.toUpperCase()} Plan` : 'Free Plan (10 Shared Posts / Mo)'}
               </span>
             </div>
             <p className="text-sm text-gray-500 mt-1.5 max-w-2xl leading-relaxed">
@@ -1258,7 +1263,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
             ledgerPostIds: new Set(ledgerPostIds),
           });
           const channelUsagePercent = Math.min(100, Math.round((validConnectedAccounts.length / maxChannels) * 100));
-          const postsUsagePercent = isFreePlan ? Math.min(100, Math.round((monthlyUsage.totalPostsUsed / 30) * 100)) : 0;
+          const postsUsagePercent = isFreePlan ? Math.min(100, Math.round((monthlyUsage.totalPostsUsed / FREE_MONTHLY_POST_LIMIT) * 100)) : 0;
 
           return (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -1298,8 +1303,8 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
                 </div>
                 <div className="mt-3">
                   <div className="flex items-baseline justify-between mb-1.5">
-                    <span className="text-lg font-extrabold text-gray-900">{isFreePlan ? `${monthlyUsage.totalPostsUsed} / 30 posts` : 'Unlimited'}</span>
-                    <span className="text-[11px] text-gray-500 font-medium">{isFreePlan ? `${Math.max(0, 30 - monthlyUsage.totalPostsUsed)} remaining this month` : 'Resets 1st of month'}</span>
+                    <span className="text-lg font-extrabold text-gray-900">{isFreePlan ? `${monthlyUsage.totalPostsUsed} / ${FREE_MONTHLY_POST_LIMIT} posts` : 'Unlimited'}</span>
+                    <span className="text-[11px] text-gray-500 font-medium">{isFreePlan ? `${Math.max(0, FREE_MONTHLY_POST_LIMIT - monthlyUsage.totalPostsUsed)} remaining this month` : 'Resets 1st of month'}</span>
                   </div>
                   <div className="w-full bg-gray-100 rounded-full h-1.5 overflow-hidden">
                     <div
@@ -1352,7 +1357,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
                 </p>
                 <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#1F3A28] bg-[#CAE6D1]/65 px-3.5 py-1.5 rounded-xl border border-[#A4CEB0]">
                   <ShieldCheck className="w-4 h-4 text-[#386646]" />
-                  <span>Free Plan includes up to 3 connected channels (30 shared posts/mo)</span>
+                  <span>Free Plan includes up to 3 connected channels (10 shared successful/scheduled posts/mo)</span>
                 </div>
               </div>
             );
@@ -1371,11 +1376,11 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
                   const config = PLATFORM_CONFIGS[account.platform];
                   const accUsage = monthlyUsage.accounts[account.id] || {
                     usedCount: 0,
-                    limit: isFreePlan ? 30 : -1,
-                    remaining: isFreePlan ? 30 : 999999,
+                    limit: isFreePlan ? FREE_MONTHLY_POST_LIMIT : -1,
+                    remaining: isFreePlan ? FREE_MONTHLY_POST_LIMIT : 999999,
                     isExceeded: false,
                   };
-                  const usagePercent = isFreePlan ? Math.min(100, Math.round((monthlyUsage.totalPostsUsed / 30) * 100)) : 0;
+                  const usagePercent = isFreePlan ? Math.min(100, Math.round((monthlyUsage.totalPostsUsed / FREE_MONTHLY_POST_LIMIT) * 100)) : 0;
                   const isExpired = account.status === 'expired' || account.status === 'error';
 
                   return (

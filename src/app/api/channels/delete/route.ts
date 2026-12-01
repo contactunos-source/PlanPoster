@@ -1,12 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
-
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
-const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+import {
+  authenticateApiRequest,
+  getServerSupabaseClient,
+  resolveAndAuthorizeWorkspace,
+} from '@/lib/publishGuard';
+import { getSafeAccessToken, decryptToken } from '@/lib/encryption';
 
 export async function POST(req: NextRequest) {
   try {
+    const auth = await authenticateApiRequest(req);
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
+
     const body = await req.json();
     const { accountId, workspaceId } = body;
 
@@ -14,51 +20,36 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Missing accountId parameter' }, { status: 400 });
     }
 
-    console.log(`[Channel Delete] Deleting channel ${accountId} from workspace ${workspaceId}`);
+    const client = getServerSupabaseClient();
+    if (!client) {
+      return NextResponse.json({ error: 'Database unavailable' }, { status: 500 });
+    }
 
-    const client = supabaseServiceKey
-      ? createClient(supabaseUrl, supabaseServiceKey, { auth: { persistSession: false } })
-      : createClient(supabaseUrl, supabaseAnonKey, { auth: { persistSession: false } });
+    // 1. Fetch account to verify ownership & revoke OAuth tokens cleanly
+    const { data: acc } = await client
+      .from('connected_accounts')
+      .select('id, workspace_id, platform, access_token, refresh_token')
+      .eq('id', accountId)
+      .maybeSingle();
 
-    // 1. Fetch account to check if token needs remote revocation (e.g. Google OAuth)
-    try {
-      const { data: acc } = await client
-        .from('connected_accounts')
-        .select('platform, access_token, refresh_token')
-        .eq('id', accountId)
-        .maybeSingle();
+    const targetWsId = acc?.workspace_id || workspaceId || null;
+    const wsCheck = await resolveAndAuthorizeWorkspace(auth, targetWsId);
+    if (!wsCheck.ok) {
+      return NextResponse.json({ error: wsCheck.error }, { status: wsCheck.status });
+    }
 
-      if (acc && acc.platform === 'youtube') {
-        const tokenToRevoke = acc.refresh_token || acc.access_token;
-        if (tokenToRevoke) {
-          fetch(`https://oauth2.googleapis.com/revoke?token=${encodeURIComponent(tokenToRevoke)}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          }).catch((revErr) => console.warn('[Channel Delete] Google token revocation warning:', revErr));
-        }
-      } else if (acc && acc.platform === 'twitter') {
-        const tokenToRevoke = acc.refresh_token || acc.access_token;
-        const clientId = process.env.TWITTER_CLIENT_ID || process.env.NEXT_PUBLIC_TWITTER_CLIENT_ID;
-        const clientSecret = process.env.TWITTER_CLIENT_SECRET;
-        if (tokenToRevoke && clientId) {
-          const headers: Record<string, string> = {
-            'Content-Type': 'application/x-www-form-urlencoded',
-          };
-          if (clientSecret) {
-            headers['Authorization'] = `Basic ${Buffer.from(`${clientId}:${clientSecret}`).toString('base64')}`;
-          }
-          fetch('https://api.twitter.com/2/oauth2/revoke', {
-            method: 'POST',
-            headers,
-            body: new URLSearchParams({
-              token: tokenToRevoke,
-              client_id: clientId,
-            }),
-          }).catch((revErr) => console.warn('[Channel Delete] X token revocation warning:', revErr));
-        }
+    console.log(`[Channel Delete] Deleting channel ${accountId} from workspace ${wsCheck.workspaceId}`);
+
+    if (acc && acc.platform === 'youtube') {
+      const tokenToRevoke = acc.refresh_token
+        ? decryptToken(acc.refresh_token)
+        : getSafeAccessToken(acc.access_token);
+      if (tokenToRevoke) {
+        fetch(`https://oauth2.googleapis.com/revoke?token=${encodeURIComponent(tokenToRevoke)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        }).catch((revErr) => console.warn('[Channel Delete] Google token revocation warning:', revErr));
       }
-    } catch (fetchErr) {
-      console.warn('[Channel Delete] Pre-delete token lookup notice:', fetchErr);
     }
 
     // 2. Remove pending scheduled jobs for this account
@@ -104,8 +95,9 @@ export async function POST(req: NextRequest) {
       success: true,
       message: 'Channel disconnected, stored tokens purged, and pending queues updated.',
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('[Channel Delete] Error:', error);
-    return NextResponse.json({ error: error?.message || 'Failed to delete channel' }, { status: 500 });
+    const msg = error instanceof Error ? error.message : 'Failed to delete channel';
+    return NextResponse.json({ error: msg }, { status: 500 });
   }
 }

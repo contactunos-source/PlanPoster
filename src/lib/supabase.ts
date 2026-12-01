@@ -11,6 +11,22 @@ export const SUPABASE_PUBLIC_ANON_KEY =
 export const supabase = createClient(SUPABASE_PUBLIC_URL, SUPABASE_PUBLIC_ANON_KEY);
 
 /**
+ * Returns HTTP headers containing the active user's Supabase Bearer JWT when signed in.
+ */
+export async function getAuthHeaders(extra: Record<string, string> = {}): Promise<Record<string, string>> {
+  const headers: Record<string, string> = { ...extra };
+  try {
+    if (supabase) {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session?.access_token) {
+        headers['Authorization'] = `Bearer ${session.access_token}`;
+      }
+    }
+  } catch {}
+  return headers;
+}
+
+/**
  * Sign in using Google OAuth via Supabase
  */
 export async function signInWithGoogle(redirectTo: string = '/dashboard') {

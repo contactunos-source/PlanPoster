@@ -30,7 +30,7 @@ export interface SubscriptionPlan {
   normalAnnualPriceUsd: number;
   yearlySavingsUsd: number;
   channelsLimit: number;
-  monthlyPostsLimit: number; // 15 for free, -1 for unlimited
+  monthlyPostsLimit: number; // 10 for free, -1 for unlimited
   userLimit: number;
   analyticsTier: 'basic' | 'advanced';
   isPopular?: boolean;
@@ -46,10 +46,12 @@ export interface SubscriptionPlan {
   scheduledPostsPerChannel: number;
 }
 
+export const FREE_MONTHLY_POST_LIMIT = 10;
+
 /**
  * 1. OFFICIAL POSTINGTUBE PRICING MATRIX
  * Monthly & Yearly Plans:
- * Free: 3 channels, ₹0/mo, 30 posts total/month (shared across all accounts)
+ * Free: 3 channels, ₹0/mo, 10 successful or scheduled posts/month (shared across all accounts; failed posts excluded)
  * Starter: 5 channels, ₹999/mo, ₹9,999/yr (Normal: ₹11,988, Save: ₹1,989)
  * Pro: 10 channels, ₹1,999/mo, ₹19,999/yr (Normal: ₹23,988, Save: ₹3,989) [Most Popular]
  * Growth: 15 channels, ₹2,999/mo, ₹29,999/yr (Normal: ₹35,988, Save: ₹5,989) [Best Value]
@@ -69,12 +71,13 @@ export const OFFICIAL_PLANS: Record<PlanId, SubscriptionPlan> = {
     normalAnnualPriceUsd: 0,
     yearlySavingsUsd: 0,
     channelsLimit: 3,
-    monthlyPostsLimit: 30,
+    monthlyPostsLimit: FREE_MONTHLY_POST_LIMIT,
     userLimit: 1,
     analyticsTier: 'basic',
     features: [
       '3 connected social accounts',
-      '30 scheduled posts per month (shared across channels)',
+      '10 successful or scheduled posts per month (shared across channels)',
+      'Failed posts never count toward monthly quota',
       'Core scheduling and publishing',
       'Basic analytics',
       '1 user',
@@ -83,9 +86,9 @@ export const OFFICIAL_PLANS: Record<PlanId, SubscriptionPlan> = {
     maxChannels: 3,
     pricePerChannelInr: 0,
     pricePerChannelUsd: 0,
-    monthlyPostsPerChannel: 30,
-    maxMonthlyPostsTotal: 30,
-    scheduledPostsPerChannel: 30,
+    monthlyPostsPerChannel: FREE_MONTHLY_POST_LIMIT,
+    maxMonthlyPostsTotal: FREE_MONTHLY_POST_LIMIT,
+    scheduledPostsPerChannel: FREE_MONTHLY_POST_LIMIT,
   },
   starter: {
     id: 'starter',
@@ -286,9 +289,9 @@ export const PRICING_CONFIG = {
     pricePerChannelInr: 0,
     pricePerChannelUsd: 0,
     maxChannels: 3,
-    monthlyPostsPerChannel: 30,
-    maxMonthlyPostsTotal: 30, // 30 total scheduled posts per month shared across all accounts
-    scheduledPostsPerChannel: 30,
+    monthlyPostsPerChannel: FREE_MONTHLY_POST_LIMIT,
+    maxMonthlyPostsTotal: FREE_MONTHLY_POST_LIMIT, // 10 total successful/scheduled posts per month shared across all accounts
+    scheduledPostsPerChannel: FREE_MONTHLY_POST_LIMIT,
     userLimit: 1,
     analyticsTier: 'basic' as const,
   },

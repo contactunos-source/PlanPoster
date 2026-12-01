@@ -1,27 +1,47 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { supabase } from '@/lib/supabase';
 import { getAuthoritativeAvatar, mapDbAccountToAccount } from '@/lib/db';
 import { mirrorAvatarToPermanentStorage } from '@/lib/avatarStorage';
+import { decryptToken } from '@/lib/encryption';
+import {
+  authenticateApiRequest,
+  getServerSupabaseClient,
+  resolveAndAuthorizeWorkspace,
+  sanitizePublicAccount,
+} from '@/lib/publishGuard';
 
 export async function POST(req: NextRequest) {
-  if (!supabase) {
+  const client = getServerSupabaseClient();
+  if (!client) {
     return NextResponse.json({ error: 'Supabase client not initialized' }, { status: 500 });
   }
 
   try {
-    let workspaceId: string | null = null;
-    try {
-      const body = await req.json();
-      workspaceId = body?.workspaceId || null;
-    } catch {
-      workspaceId = req.nextUrl.searchParams.get('workspaceId');
+    const auth = await authenticateApiRequest(req);
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
     }
 
-    let query = supabase.from('connected_accounts').select('*');
-    if (workspaceId) {
-      query = query.eq('workspace_id', workspaceId);
+    let reqWorkspaceId: string | null = null;
+    try {
+      const body = await req.json();
+      reqWorkspaceId = body?.workspaceId || null;
+    } catch {
+      reqWorkspaceId = req.nextUrl.searchParams.get('workspaceId');
     }
-    const { data: rows, error } = await query;
+
+    const wsAuth = await resolveAndAuthorizeWorkspace(auth, reqWorkspaceId);
+    if (!wsAuth.ok || !wsAuth.workspaceId) {
+      return NextResponse.json(
+        { error: !wsAuth.ok ? wsAuth.error : 'Authorized workspace is required' },
+        { status: 403 }
+      );
+    }
+
+    const workspaceId = wsAuth.workspaceId;
+    const { data: rows, error } = await client
+      .from('connected_accounts')
+      .select('*')
+      .eq('workspace_id', workspaceId);
 
     if (error || !Array.isArray(rows)) {
       return NextResponse.json({ error: error?.message || 'Failed to fetch accounts' }, { status: 500 });
@@ -34,7 +54,7 @@ export async function POST(req: NextRequest) {
       const platform = row.platform;
       const pageId = row.page_id || row.id;
 
-      let accessToken = row.access_token;
+      let accessToken = row.access_token ? decryptToken(row.access_token) : '';
       if (accessToken && accessToken.startsWith('{') && accessToken.includes('access_token')) {
         try {
           const parsed = JSON.parse(accessToken);
@@ -183,13 +203,14 @@ export async function POST(req: NextRequest) {
 
       // If avatar changed or was unsplash, update in Supabase
       if (freshAvatar && freshAvatar !== row.avatar_url) {
-        const { error: updateErr } = await supabase
+        const { error: updateErr } = await client
           .from('connected_accounts')
           .update({
             avatar_url: freshAvatar,
             updated_at: new Date().toISOString(),
           })
-          .eq('id', row.id);
+          .eq('id', row.id)
+          .eq('workspace_id', workspaceId);
 
         if (!updateErr) {
           updatedCount++;
@@ -197,13 +218,12 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // Return the updated accounts for this workspace
-    let retQuery = supabase.from('connected_accounts').select('*');
-    if (workspaceId) {
-      retQuery = retQuery.eq('workspace_id', workspaceId);
-    }
-    const { data: updatedRows } = await retQuery;
-    const mapped = (updatedRows || []).map(mapDbAccountToAccount);
+    // Return updated accounts strictly sanitized (never expose decrypted OAuth tokens to HTTP clients)
+    const { data: updatedRows } = await client
+      .from('connected_accounts')
+      .select('id, workspace_id, platform, username, display_name, avatar_url, account_type, page_id, status, followers_count')
+      .eq('workspace_id', workspaceId);
+    const mapped = (updatedRows || []).map((r) => sanitizePublicAccount(mapDbAccountToAccount(r)));
 
     return NextResponse.json({
       success: true,

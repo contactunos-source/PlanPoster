@@ -29,7 +29,7 @@ import {
   Globe,
   ChevronDown,
 } from 'lucide-react';
-import { supabase, signOutUser } from '@/lib/supabase';
+import { supabase, signOutUser, getAuthHeaders } from '@/lib/supabase';
 import { DeleteChannelModal } from '@/components/DeleteChannelModal';
 import { DeleteAccountModal } from '@/components/DeleteAccountModal';
 import { UpgradePlanModal } from '@/components/UpgradePlanModal';
@@ -105,7 +105,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
     setIsLoadingBilling(true);
     try {
-      const res = await fetch(`/api/billing/subscription?userId=${encodeURIComponent(uId)}&email=${encodeURIComponent(uEmail)}&workspaceId=${encodeURIComponent(wsId)}`);
+      const headers = await getAuthHeaders();
+      const res = await fetch(
+        `/api/billing/subscription?userId=${encodeURIComponent(uId)}&email=${encodeURIComponent(uEmail)}&workspaceId=${encodeURIComponent(wsId)}`,
+        { headers }
+      );
       if (res.ok) {
         const data = await res.json();
         if (data.success) {
@@ -505,7 +509,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   </span>
                 </div>
                 <p className="text-xs text-gray-500">
-                  {isPaidPlan ? `Configured for up to ${subscriptionData?.channelsCount || 5} connected social channels with unlimited scheduling.` : 'Free starter tier with 3 social accounts and 30 shared scheduled posts per month.'}
+                  {isPaidPlan ? `Configured for up to ${subscriptionData?.channelsCount || 5} connected social channels with unlimited scheduling.` : 'Free starter tier with 3 social accounts and 10 successful/scheduled posts per month (failed posts excluded).'}
                 </p>
               </div>
 
@@ -556,10 +560,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   Scheduled Posts
                 </span>
                 <div className="text-2xl font-black text-gray-900">
-                  {isPaidPlan ? 'Unlimited' : `${usageData?.monthlyPosts?.totalUsed ?? usageData?.scheduledPosts?.total ?? 0} / 30`}
+                  {isPaidPlan ? 'Unlimited' : `${usageData?.monthlyPosts?.totalUsed ?? usageData?.scheduledPosts?.total ?? 0} / 10`}
                 </div>
                 <span className="text-[11px] text-gray-500 block">
-                  {isPaidPlan ? 'Unlimited scheduled posts' : 'Max 30 shared posts per month'}
+                  {isPaidPlan ? 'Unlimited scheduled posts' : 'Max 10 shared successful/scheduled posts/mo'}
                 </span>
               </div>
 

@@ -1,5 +1,6 @@
 import { Post, SocialAccount, PlatformCaptionOverride } from '@/types/social';
 import { getSafeAccessToken, decryptToken } from '@/lib/encryption';
+import { getAuthHeaders } from '@/lib/supabase';
 
 export interface PublishResult {
   success: boolean;
@@ -53,8 +54,10 @@ export const facebookAdapter: PlatformAdapter = {
       try {
         const response = await fetch('/api/facebook/publish', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: await getAuthHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify({
+            postId: post.id,
+            workspaceId: post.workspaceId,
             pageId: account.pageId || account.externalId || account.id,
             accessToken: getSafeAccessToken(account.accessToken),
             message: text,
@@ -134,8 +137,10 @@ export const instagramAdapter: PlatformAdapter = {
       try {
         const response = await fetch('/api/instagram/publish', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: await getAuthHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify({
+            postId: post.id,
+            workspaceId: post.workspaceId,
             igUserId: account.externalId || account.pageId || account.id.replace(/^ig_/, ''),
             accessToken: getSafeAccessToken(account.accessToken),
             caption: text,
@@ -263,8 +268,10 @@ export const linkedinAdapter: PlatformAdapter = {
 
       const response = await fetch('/api/linkedin/publish', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: await getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({
+          postId: post.id,
+          workspaceId: post.workspaceId,
           authorUrn,
           accessToken: getSafeAccessToken(account.accessToken),
           message: text,
@@ -396,8 +403,10 @@ export const youtubeAdapter: PlatformAdapter = {
     try {
       const response = await fetch('/api/youtube/publish', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: await getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({
+          postId: post.id,
+          workspaceId: post.workspaceId,
           channelId: account.externalId || account.pageId || account.id,
           accessToken: getSafeAccessToken(account.accessToken),
           refreshToken: account.refreshToken ? decryptToken(account.refreshToken) : undefined,
@@ -531,8 +540,10 @@ export const threadsAdapter: PlatformAdapter = {
     try {
       const response = await fetch('/api/threads/publish', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: await getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({
+          postId: post.id,
+          workspaceId: post.workspaceId,
           threadsUserId,
           accessToken: token,
           message: text,

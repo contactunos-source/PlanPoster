@@ -3,6 +3,7 @@ import { readFile } from 'fs/promises';
 import path from 'path';
 import { supabase } from '@/lib/supabase';
 import { getSafeAccessToken, decryptToken, encryptToken } from '@/lib/encryption';
+import { authorizeAndReservePublishRequest } from '@/lib/publishGuard';
 
 export const maxDuration = 60;
 
@@ -46,8 +47,19 @@ async function refreshGoogleAccessToken(refreshToken: string): Promise<string | 
 }
 
 export async function POST(req: NextRequest) {
+  const body = await req.json().catch(() => ({}));
+  const guard = await authorizeAndReservePublishRequest(req, body);
+  if (!guard.ok) return guard.response;
+
+  const response = await handleYouTubePublish(body);
+  if (!response.ok) {
+    await guard.releaseIfStandaloneFailure();
+  }
+  return response;
+}
+
+async function handleYouTubePublish(body: Record<string, any>) {
   try {
-    const body = await req.json().catch(() => ({}));
     let {
       channelId,
       accessToken,

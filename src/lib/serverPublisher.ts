@@ -1,6 +1,11 @@
 import { NextRequest } from 'next/server';
 import { supabase } from '@/lib/supabase';
-import { getSafeAccessToken, decryptToken } from '@/lib/encryption';
+import { getSafeAccessToken, decryptToken, createInternalDispatchToken } from '@/lib/encryption';
+import {
+  INTERNAL_DISPATCH_HEADER,
+  enforceServerPublishQuota,
+  releasePostQuotaOnFailure,
+} from '@/lib/publishGuard';
 import { PostStatus } from '@/types/social';
 import { POST as publishFacebookPOST } from '@/app/api/facebook/publish/route';
 import { POST as publishInstagramPOST } from '@/app/api/instagram/publish/route';
@@ -94,6 +99,7 @@ interface DbPostRow {
   published_at?: string | null;
   status: PostStatus;
   results?: Record<string, ServerChannelResult> | null;
+  created_at?: string | null;
   updated_at?: string | null;
 }
 
@@ -140,12 +146,25 @@ function extractTokens(account: DbAccountRow): { accessToken: string; refreshTok
 async function invokeJsonRoute(
   handler: (req: NextRequest) => Promise<Response>,
   internalPath: string,
-  payload: Record<string, unknown>
+  payload: Record<string, unknown>,
+  meta?: { postId?: string; workspaceId?: string | null }
 ): Promise<Record<string, unknown>> {
+  const internalToken = createInternalDispatchToken({
+    postId: meta?.postId,
+    workspaceId: meta?.workspaceId || undefined,
+  });
+  const bodyPayload = {
+    ...payload,
+    ...(meta?.postId ? { postId: meta.postId } : {}),
+    ...(meta?.workspaceId ? { workspaceId: meta.workspaceId } : {}),
+  };
   const req = new NextRequest(`http://localhost${internalPath}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
+    headers: {
+      'Content-Type': 'application/json',
+      [INTERNAL_DISPATCH_HEADER]: internalToken,
+    },
+    body: JSON.stringify(bodyPayload),
   });
 
   let timeoutId: ReturnType<typeof setTimeout> | undefined;
@@ -245,6 +264,10 @@ async function finalizePostFailure(
         updated_at: finishedAt,
       })
       .eq('post_id', post.id);
+  }
+
+  if (status === 'failed') {
+    await releasePostQuotaOnFailure({ postId: post.id });
   }
 
   return { status, post: updatedPostRow };
@@ -390,15 +413,20 @@ async function executeLockedPost(
 
       try {
         if (account.platform === 'facebook') {
-          const data = await invokeJsonRoute(publishFacebookPOST, '/api/facebook/publish', {
-            pageId: account.page_id || account.id,
-            accessToken,
-            message: caption,
-            mediaUrl: overrideMediaUrl,
-            mediaUrls,
-            postType: isCarousel ? 'carousel' : effectivePostType,
-            isAiGenerated,
-          });
+          const data = await invokeJsonRoute(
+            publishFacebookPOST,
+            '/api/facebook/publish',
+            {
+              pageId: account.page_id || account.id,
+              accessToken,
+              message: caption,
+              mediaUrl: overrideMediaUrl,
+              mediaUrls,
+              postType: isCarousel ? 'carousel' : effectivePostType,
+              isAiGenerated,
+            },
+            { postId: lockedPost.id, workspaceId: lockedPost.workspace_id }
+          );
           const latency = Date.now() - startTime;
           const nowIso = new Date().toISOString();
 
@@ -430,21 +458,26 @@ async function executeLockedPost(
           }
         } else if (account.platform === 'instagram') {
           const isIgStory = effectivePostType === 'story';
-          const data = await invokeJsonRoute(publishInstagramPOST, '/api/instagram/publish', {
-            igUserId: account.page_id || account.id,
-            accessToken,
-            caption,
-            mediaUrl: overrideMediaUrl,
-            mediaUrls,
-            postType: isIgStory ? 'story' : isCarousel ? 'carousel' : effectivePostType,
-            isAiGenerated,
-            collaborators: isIgStory ? undefined : (accountOverride.collaborator ?? lockedPost.collaborators),
-            audioName:
-              !isIgStory && accountOverride.music?.title
-                ? `${accountOverride.music.title}${accountOverride.music.artist ? ` - ${accountOverride.music.artist}` : ''}`
-                : accountOverride.music?.audioName,
-            audioId: !isIgStory ? accountOverride.music?.audioId : undefined,
-          });
+          const data = await invokeJsonRoute(
+            publishInstagramPOST,
+            '/api/instagram/publish',
+            {
+              igUserId: account.page_id || account.id,
+              accessToken,
+              caption,
+              mediaUrl: overrideMediaUrl,
+              mediaUrls,
+              postType: isIgStory ? 'story' : isCarousel ? 'carousel' : effectivePostType,
+              isAiGenerated,
+              collaborators: isIgStory ? undefined : (accountOverride.collaborator ?? lockedPost.collaborators),
+              audioName:
+                !isIgStory && accountOverride.music?.title
+                  ? `${accountOverride.music.title}${accountOverride.music.artist ? ` - ${accountOverride.music.artist}` : ''}`
+                  : accountOverride.music?.audioName,
+              audioId: !isIgStory ? accountOverride.music?.audioId : undefined,
+            },
+            { postId: lockedPost.id, workspaceId: lockedPost.workspace_id }
+          );
           const latency = Date.now() - startTime;
           const nowIso = new Date().toISOString();
 
@@ -495,32 +528,37 @@ async function executeLockedPost(
           }
 
           const ytOverrides = lockedPost.platform_overrides?.youtube;
-          const data = await invokeJsonRoute(publishYoutubePOST, '/api/youtube/publish', {
-            channelId: account.page_id || account.id,
-            accessToken,
-            refreshToken,
-            title:
-              accountOverride.title ||
-              ytOverrides?.title ||
-              (lockedPost.content || '').split('\n')[0] ||
-              'Scheduled Video',
-            description: accountOverride.caption || ytOverrides?.caption || lockedPost.content || '',
-            tags: accountOverride.tags || ytOverrides?.tags || lockedPost.tags || [],
-            mediaUrl: overrideMediaUrl,
-            thumbnailUrl:
-              accountOverride.thumbnailUrl ||
-              ytOverrides?.thumbnailUrl ||
-              effectiveMedia[0]?.thumbnailUrl,
-            postType: effectivePostType,
-            categoryId: accountOverride.categoryId || ytOverrides?.categoryId || '22',
-            madeForKids: accountOverride.madeForKids ?? ytOverrides?.madeForKids ?? false,
-            privacyStatus: accountOverride.privacyStatus || ytOverrides?.privacyStatus || 'public',
-            playlistId: accountOverride.playlistId || ytOverrides?.playlistId,
-            recordingDate: accountOverride.recordingDate || ytOverrides?.recordingDate,
-            videoLocation: accountOverride.videoLocation || ytOverrides?.videoLocation,
-            containsSyntheticMedia: isAiGenerated,
-            isAiGenerated,
-          });
+          const data = await invokeJsonRoute(
+            publishYoutubePOST,
+            '/api/youtube/publish',
+            {
+              channelId: account.page_id || account.id,
+              accessToken,
+              refreshToken,
+              title:
+                accountOverride.title ||
+                ytOverrides?.title ||
+                (lockedPost.content || '').split('\n')[0] ||
+                'Scheduled Video',
+              description: accountOverride.caption || ytOverrides?.caption || lockedPost.content || '',
+              tags: accountOverride.tags || ytOverrides?.tags || lockedPost.tags || [],
+              mediaUrl: overrideMediaUrl,
+              thumbnailUrl:
+                accountOverride.thumbnailUrl ||
+                ytOverrides?.thumbnailUrl ||
+                effectiveMedia[0]?.thumbnailUrl,
+              postType: effectivePostType,
+              categoryId: accountOverride.categoryId || ytOverrides?.categoryId || '22',
+              madeForKids: accountOverride.madeForKids ?? ytOverrides?.madeForKids ?? false,
+              privacyStatus: accountOverride.privacyStatus || ytOverrides?.privacyStatus || 'public',
+              playlistId: accountOverride.playlistId || ytOverrides?.playlistId,
+              recordingDate: accountOverride.recordingDate || ytOverrides?.recordingDate,
+              videoLocation: accountOverride.videoLocation || ytOverrides?.videoLocation,
+              containsSyntheticMedia: isAiGenerated,
+              isAiGenerated,
+            },
+            { postId: lockedPost.id, workspaceId: lockedPost.workspace_id }
+          );
           const latency = Date.now() - startTime;
           const doneIso = new Date().toISOString();
 
@@ -551,15 +589,20 @@ async function executeLockedPost(
             logs.push(`Failed post #${lockedPost.id} on YouTube: ${errMsg}`);
           }
         } else if (account.platform === 'threads') {
-          const data = await invokeJsonRoute(publishThreadsPOST, '/api/threads/publish', {
-            threadsUserId: (account.page_id || account.id).replace(/^th_/, ''),
-            accessToken,
-            message: caption,
-            mediaUrl: overrideMediaUrl,
-            mediaUrls,
-            postType: isCarousel ? 'carousel' : effectivePostType,
-            username: account.username,
-          });
+          const data = await invokeJsonRoute(
+            publishThreadsPOST,
+            '/api/threads/publish',
+            {
+              threadsUserId: (account.page_id || account.id).replace(/^th_/, ''),
+              accessToken,
+              message: caption,
+              mediaUrl: overrideMediaUrl,
+              mediaUrls,
+              postType: isCarousel ? 'carousel' : effectivePostType,
+              username: account.username,
+            },
+            { postId: lockedPost.id, workspaceId: lockedPost.workspace_id }
+          );
           const latency = Date.now() - startTime;
           const nowIso = new Date().toISOString();
 
@@ -595,15 +638,20 @@ async function executeLockedPost(
             (account.account_type === 'profile'
               ? `urn:li:person:${account.id.replace(/^li_/, '')}`
               : `urn:li:organization:${account.id.replace(/^li_org_/, '')}`);
-          const data = await invokeJsonRoute(publishLinkedinPOST, '/api/linkedin/publish', {
-            authorUrn,
-            accessToken,
-            message: caption,
-            mediaUrl: overrideMediaUrl,
-            mediaUrls,
-            postType: effectivePostType,
-            title: accountOverride.title || (lockedPost.content || '').split('\n')[0]?.substring(0, 80),
-          });
+          const data = await invokeJsonRoute(
+            publishLinkedinPOST,
+            '/api/linkedin/publish',
+            {
+              authorUrn,
+              accessToken,
+              message: caption,
+              mediaUrl: overrideMediaUrl,
+              mediaUrls,
+              postType: effectivePostType,
+              title: accountOverride.title || (lockedPost.content || '').split('\n')[0]?.substring(0, 80),
+            },
+            { postId: lockedPost.id, workspaceId: lockedPost.workspace_id }
+          );
           const latency = Date.now() - startTime;
           const nowIso = new Date().toISOString();
 
@@ -693,6 +741,11 @@ async function executeLockedPost(
       updated_at: finishedAt,
     })
     .eq('post_id', lockedPost.id);
+
+  // Never let failed posts permanently consume a user's monthly post allowance
+  if (overallStatus === 'failed') {
+    await releasePostQuotaOnFailure({ postId: lockedPost.id });
+  }
 
   return {
     success: postSuccessCount > 0,
@@ -834,6 +887,29 @@ export async function dispatchPostOnServer(
       postId,
       executed: false,
       reason: `status_${postRow.status}_not_eligible`,
+      status: postRow.status,
+      publishedCount: 0,
+      failedCount: 0,
+      post: postRow as unknown as Record<string, unknown>,
+      logs,
+    };
+  }
+
+  // Enforce atomic server quota wall BEFORE claiming or dispatching the post
+  const quotaCheck = await enforceServerPublishQuota({
+    workspaceId: postRow.workspace_id,
+    postId: postRow.id,
+    actionType: 'publish',
+    targetDate: postRow.published_at || postRow.scheduled_for || postRow.created_at,
+  });
+
+  if (!quotaCheck.allowed) {
+    logs.push(`Blocked post #${postRow.id} by server quota wall: ${quotaCheck.reason || 'Monthly limit reached'}`);
+    return {
+      success: false,
+      postId,
+      executed: false,
+      reason: 'monthly_post_limit_reached',
       status: postRow.status,
       publishedCount: 0,
       failedCount: 0,

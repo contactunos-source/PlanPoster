@@ -1,8 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { supabase } from '@/lib/supabase';
+import {
+  authenticateApiRequest,
+  getServerSupabaseClient,
+  resolveAndAuthorizeWorkspace,
+  sanitizePublicAccount,
+} from '@/lib/publishGuard';
 
 export async function POST(req: NextRequest) {
   try {
+    const auth = await authenticateApiRequest(req);
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
+
     const body = await req.json();
     const { id, username, displayName, avatarUrl } = body;
 
@@ -10,11 +20,28 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Missing account id' }, { status: 400 });
     }
 
-    if (!supabase) {
+    const client = getServerSupabaseClient();
+    if (!client) {
       return NextResponse.json({ error: 'Supabase client not initialized' }, { status: 500 });
     }
 
-    const updates: Record<string, any> = {
+    // Verify ownership of the target connected account before updating
+    const { data: existing } = await client
+      .from('connected_accounts')
+      .select('id, workspace_id')
+      .eq('id', id)
+      .maybeSingle();
+
+    if (!existing) {
+      return NextResponse.json({ error: 'Account not found' }, { status: 404 });
+    }
+
+    const wsAuth = await resolveAndAuthorizeWorkspace(auth, existing.workspace_id);
+    if (!wsAuth.ok) {
+      return NextResponse.json({ error: wsAuth.error }, { status: wsAuth.status });
+    }
+
+    const updates: Record<string, string> = {
       updated_at: new Date().toISOString(),
     };
 
@@ -28,10 +55,11 @@ export async function POST(req: NextRequest) {
       updates.avatar_url = avatarUrl.trim();
     }
 
-    const { data, error } = await supabase
+    const { data, error } = await client
       .from('connected_accounts')
       .update(updates)
       .eq('id', id)
+      .eq('workspace_id', existing.workspace_id)
       .select()
       .maybeSingle();
 
@@ -39,8 +67,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    return NextResponse.json({ success: true, account: data });
-  } catch (e: any) {
-    return NextResponse.json({ error: e?.message || 'Server error' }, { status: 500 });
+    return NextResponse.json({
+      success: true,
+      account: data ? sanitizePublicAccount(data as Record<string, unknown>) : null,
+    });
+  } catch (e: unknown) {
+    const msg = e instanceof Error ? e.message : 'Server error';
+    return NextResponse.json({ error: msg }, { status: 500 });
   }
 }

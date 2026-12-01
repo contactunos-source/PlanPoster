@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { readFile } from 'fs/promises';
 import path from 'path';
 import { getSafeAccessToken } from '@/lib/encryption';
+import { authorizeAndReservePublishRequest } from '@/lib/publishGuard';
 
 export const maxDuration = 60;
 
@@ -75,8 +76,19 @@ function appendPublishMetadata(
 }
 
 export async function POST(req: NextRequest) {
+  const body = await req.json().catch(() => ({}));
+  const guard = await authorizeAndReservePublishRequest(req, body);
+  if (!guard.ok) return guard.response;
+
+  const response = await handleInstagramPublish(body, guard.auth.isOwner);
+  if (!response.ok) {
+    await guard.releaseIfStandaloneFailure();
+  }
+  return response;
+}
+
+async function handleInstagramPublish(body: Record<string, any>, isOwner: boolean) {
   try {
-    const body = await req.json().catch(() => ({}));
     let {
       igUserId,
       accessToken,
@@ -115,8 +127,8 @@ export async function POST(req: NextRequest) {
       } catch {}
     }
 
-    // Only fallback to server credentials if caller provided NO token and NO user ID
-    if (!cleanToken && envFbToken) {
+    // Only fallback to server credentials if caller is verified platform owner and provided NO token
+    if (!cleanToken && isOwner && envFbToken) {
       cleanToken = envFbToken;
       if (!cleanIgUserId) {
         cleanIgUserId = envIgUserId;

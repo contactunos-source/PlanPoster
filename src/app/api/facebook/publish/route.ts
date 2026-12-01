@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { readFile } from 'fs/promises';
 import path from 'path';
 import { getSafeAccessToken } from '@/lib/encryption';
+import { authorizeAndReservePublishRequest } from '@/lib/publishGuard';
 
 export const maxDuration = 60;
 
@@ -16,8 +17,11 @@ export const maxDuration = 60;
 const recentFacebookPublishes = new Map<string, { timestamp: number; result: any }>();
 
 export async function POST(req: NextRequest) {
+  const body = await req.json().catch(() => ({}));
+  const guard = await authorizeAndReservePublishRequest(req, body);
+  if (!guard.ok) return guard.response;
+
   try {
-    const body = await req.json().catch(() => ({}));
     let { pageId, accessToken, message, mediaUrl, mediaUrls: rawMediaUrls, postType, scheduledTimestamp, isAiGenerated } = body;
     const mediaUrls: string[] = Array.isArray(rawMediaUrls) && rawMediaUrls.length > 0
       ? rawMediaUrls
@@ -26,15 +30,16 @@ export async function POST(req: NextRequest) {
       mediaUrl = mediaUrls[0];
     }
 
-    // Fallback to server env variables if set
-    if (!accessToken && process.env.FACEBOOK_PAGE_ACCESS_TOKEN) {
+    // Fallback to server env variables ONLY for verified platform owner
+    if (!accessToken && guard.auth.isOwner && process.env.FACEBOOK_PAGE_ACCESS_TOKEN) {
       accessToken = process.env.FACEBOOK_PAGE_ACCESS_TOKEN;
     }
-    if (!pageId && process.env.FACEBOOK_PAGE_ID) {
+    if (!pageId && guard.auth.isOwner && process.env.FACEBOOK_PAGE_ID) {
       pageId = process.env.FACEBOOK_PAGE_ID;
     }
 
     if (!pageId || !accessToken) {
+      await guard.releaseIfStandaloneFailure();
       return NextResponse.json(
         {
           success: false,
@@ -45,6 +50,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (!message && !mediaUrl) {
+      await guard.releaseIfStandaloneFailure();
       return NextResponse.json(
         {
           success: false,
@@ -57,6 +63,7 @@ export async function POST(req: NextRequest) {
     const cleanPageId = pageId.trim();
     let currentToken = getSafeAccessToken(accessToken);
     if (!currentToken) {
+      await guard.releaseIfStandaloneFailure();
       return NextResponse.json(
         {
           success: false,
@@ -280,6 +287,7 @@ export async function POST(req: NextRequest) {
           "Facebook Token Expired (#190): This token has expired. Please refresh your Facebook connection.";
       }
 
+      await guard.releaseIfStandaloneFailure();
       return NextResponse.json(
         {
           success: false,
@@ -309,6 +317,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json(successPayload);
   } catch (error: unknown) {
+    await guard.releaseIfStandaloneFailure();
     const msg = error instanceof Error ? error.message : 'Publish request failed';
     return NextResponse.json({ success: false, error: msg }, { status: 500 });
   }

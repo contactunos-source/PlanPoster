@@ -5,7 +5,7 @@ import { useClickOutside } from '@/hooks/useClickOutside';
 import { SocialAccount } from '@/types/social';
 import { PlatformLogo } from './SocialIcons';
 import { PLATFORM_CONFIGS } from '@/lib/constants';
-import { supabase } from '@/lib/supabase';
+import { supabase, getAuthHeaders } from '@/lib/supabase';
 import { RefreshCw, Trash2, X, Loader2 } from 'lucide-react';
 
 interface DeleteChannelModalProps {
@@ -91,7 +91,7 @@ export const DeleteChannelModal: React.FC<DeleteChannelModalProps> = ({
       // 1. Call channel deletion API to disconnect channel and clean up queued jobs
       const res = await fetch('/api/channels/delete', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: await getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({
           accountId: account.id,
           workspaceId,

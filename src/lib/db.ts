@@ -1,4 +1,4 @@
-import { supabase } from '@/lib/supabase';
+import { supabase, getAuthHeaders } from '@/lib/supabase';
 import { StorageService, INITIAL_ACCOUNTS, INITIAL_POSTS, INITIAL_WORKSPACES } from '@/lib/storage';
 import { Post, SocialAccount, Workspace, PostMedia, PlatformPostMetrics } from '@/types/social';
 import { encryptToken, decryptToken } from '@/lib/encryption';
@@ -626,11 +626,18 @@ export const DatabaseService = {
         const { error: postErr } = await supabase.from('posts').upsert(dbPost);
         if (postErr) {
           console.error('Failed to upsert post to Supabase:', postErr);
+          if (
+            postErr.message?.includes('MONTHLY_POST_LIMIT_REACHED') ||
+            postErr.message?.includes('UNAUTHORIZED_WORKSPACE') ||
+            postErr.message?.includes('WORKSPACE_REQUIRED')
+          ) {
+            throw new Error(postErr.message);
+          }
         } else {
           console.log('[Supabase] Post successfully persisted for workspace:', targetWsId, post.id);
         }
 
-        // Record immutable usage ledger event for each targeted account
+        // Record committed usage ledger event ONLY for active/successful posts; release failed slots immediately
         const usageUserId = resolvedUser || post.userId;
         if (usageUserId && (post.status === 'scheduled' || post.status === 'published' || post.status === 'partially_published' || post.status === 'publishing')) {
           try {
@@ -645,6 +652,17 @@ export const DatabaseService = {
             });
           } catch (ledgerErr) {
             console.warn('[UsageLedger] Error recording usage event on post save:', ledgerErr);
+          }
+        } else if (post.status === 'failed' && usageUserId) {
+          try {
+            const { SubscriptionService } = await import('@/lib/subscription');
+            await SubscriptionService.releaseFailedPostQuota({
+              postId: post.id,
+              userId: usageUserId,
+              targetDate: post.scheduledFor || post.publishedAt || post.createdAt,
+            });
+          } catch (releaseErr) {
+            console.warn('[UsageLedger] Error releasing failed post quota on save:', releaseErr);
           }
         }
         if (post.status === 'scheduled' && post.scheduledFor) {
@@ -789,7 +807,7 @@ export const DatabaseService = {
       try {
         let query = supabase
           .from('post_usage_ledger')
-          .select('post_id, month_key, user_id, workspace_id')
+          .select('post_id, month_key, user_id, workspace_id, status')
           .eq('month_key', monthKey);
 
         if (targetWsId) {
@@ -801,6 +819,10 @@ export const DatabaseService = {
         const { data, error } = await query;
         if (!error && Array.isArray(data)) {
           for (const row of data) {
+            const rowStatus = String(row.status || 'committed').toLowerCase();
+            if (rowStatus === 'failed' || rowStatus === 'draft') {
+              continue;
+            }
             if (row.post_id) {
               postIds.add(row.post_id);
               // Also sync to SubscriptionService in-memory & user-scoped local burned sets
@@ -1000,7 +1022,51 @@ export const DatabaseService = {
       StorageService.saveAccounts(updated, resolvedUser);
     }
 
-    // 3. Save new account to Supabase with targetWsId
+    // 3. In browser sessions, persist through server API so OAuth tokens use server AES-256-GCM encryption
+    if (typeof window !== 'undefined') {
+      try {
+        const headers = await getAuthHeaders({ 'Content-Type': 'application/json' });
+        if (headers['Authorization']) {
+          const res = await fetch('/api/channels/save', {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({
+              account,
+              userId: resolvedUser,
+              workspaceId: targetWsId,
+            }),
+          });
+          const data = await res.json().catch(() => null);
+          if (res.ok && data?.success) {
+            if (resolvedUser) {
+              const currentAccounts = StorageService.getAccounts(resolvedUser);
+              const updatedAccounts = [...currentAccounts.filter((a) => a.id !== account.id), account];
+              StorageService.saveAccounts(updatedAccounts, resolvedUser);
+            }
+            return {
+              success: true,
+              isDuplicate: Boolean(data.isDuplicate),
+              message: data.message || 'Account connected successfully!',
+            };
+          }
+          if (data) {
+            return {
+              success: false,
+              isDuplicate: Boolean(data.isDuplicate),
+              limitReached: Boolean(data.limitReached),
+              limit: data.limit,
+              current: data.current,
+              planId: data.planId,
+              message: data.message || 'Failed to save connected account.',
+            };
+          }
+        }
+      } catch (apiErr) {
+        console.warn('[DatabaseService] Browser /api/channels/save fallback notice:', apiErr);
+      }
+    }
+
+    // 4. Server-side / fallback save to Supabase with targetWsId
     if (supabase) {
       try {
         const dbAcc = mapAccountToDbAccount(account, targetWsId);
@@ -1014,6 +1080,7 @@ export const DatabaseService = {
             console.error('[Supabase] Account upsert error:', retryErr);
             return {
               success: false,
+              limitReached: retryErr.message?.includes('CHANNEL_LIMIT_REACHED'),
               message: `Database error: ${retryErr.message}`,
             };
           }

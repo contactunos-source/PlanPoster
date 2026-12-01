@@ -73,8 +73,9 @@ import { format } from 'date-fns';
 import { parseDateSafe, formatLocalToUtcIso, extractLocalDateAndTime, getLocalDateString } from '@/lib/dateUtils';
 import { UpgradePlanModal } from '@/components/UpgradePlanModal';
 import { SubscriptionService, MonthlyUsageSummary } from '@/lib/subscription';
+import { FREE_MONTHLY_POST_LIMIT } from '@/lib/pricing-config';
 import { OFFICIAL_YOUTUBE_CATEGORIES } from '@/app/api/youtube/categories/route';
-import { SUPABASE_PUBLIC_URL, SUPABASE_PUBLIC_ANON_KEY } from '@/lib/supabase';
+import { SUPABASE_PUBLIC_URL, SUPABASE_PUBLIC_ANON_KEY, getAuthHeaders } from '@/lib/supabase';
 import { InstagramCollaboratorPicker } from '@/components/InstagramCollaboratorPicker';
 import { InstagramMusicEditor, InstagramMusicState } from '@/components/InstagramMusicEditor';
 import { BUILTIN_AUDIO_PRESETS, getBuiltInAudioBlobUrl } from '@/lib/audioPresets';
@@ -606,10 +607,13 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
     if (!uId && !uEmail) return;
 
     const controller = new AbortController();
-    fetch(
-      `/api/billing/subscription?userId=${encodeURIComponent(uId)}&email=${encodeURIComponent(uEmail)}&workspaceId=${encodeURIComponent(workspaceId || '')}`,
-      { signal: controller.signal }
-    )
+    getAuthHeaders()
+      .then((headers) =>
+        fetch(
+          `/api/billing/subscription?userId=${encodeURIComponent(uId)}&email=${encodeURIComponent(uEmail)}&workspaceId=${encodeURIComponent(workspaceId || '')}`,
+          { headers, signal: controller.signal }
+        )
+      )
       .then((r) => r.json())
       .then((d) => {
         if (d.success && d.subscription) {
@@ -2227,11 +2231,11 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
       return;
     }
 
-    // Monthly post limit enforcement for Free plan (30 posts total per month across all connected accounts)
-    // Enforced on both scheduling and publishing. Drafts are exempt.
+    // Monthly post limit enforcement for Free plan (10 successful or scheduled posts per month across all connected accounts)
+    // Enforced on both scheduling and publishing. Drafts & failed posts never consume quota.
     if (action === 'schedule' || action === 'publish-now') {
       if (isFreePlan) {
-        if (monthlyUsage.totalPostsUsed >= 30) {
+        if (monthlyUsage.totalPostsUsed >= FREE_MONTHLY_POST_LIMIT) {
           const blocked = selectedAccountIds.map((chId) => {
             const acc = accounts.find((a) => a.id === chId);
             return {
@@ -4510,13 +4514,13 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                 Monthly Post Limit Reached (Free Plan)
               </h3>
               <p className="text-xs text-gray-600 leading-relaxed">
-                The Free plan allows up to <span className="font-semibold text-gray-950">30 scheduled or published posts total per month across all connected accounts</span>. You have reached 30 / 30 posts used for this month:
+                The Free plan allows up to <span className="font-semibold text-gray-950">10 successful or scheduled posts per month across all connected accounts</span> (failed posts are excluded). You have reached 10 / 10 posts used for this month:
               </p>
               <div className="space-y-1.5 pt-1">
                 {scheduleLimitModal.blockedChannels.map((c) => (
                   <div key={c.id} className="flex items-center justify-between px-3 py-2 rounded-xl bg-gray-50 border border-gray-200/80 text-xs">
                     <span className="font-semibold text-gray-900">{c.name}</span>
-                    <span className="text-amber-700 font-bold font-mono">30 / 30 used this month</span>
+                    <span className="text-amber-700 font-bold font-mono">10 / 10 used this month</span>
                   </div>
                 ))}
               </div>

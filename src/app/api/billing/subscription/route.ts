@@ -1,19 +1,34 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { SubscriptionService, OFFICIAL_PLANS } from '@/lib/subscription';
+import { SubscriptionService, OFFICIAL_PLANS, FREE_MONTHLY_POST_LIMIT } from '@/lib/subscription';
 import { DatabaseService } from '@/lib/db';
+import { authenticateApiRequest, resolveAndAuthorizeWorkspace } from '@/lib/publishGuard';
+import { signQuotaPayload } from '@/lib/encryption';
 
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = req.nextUrl;
-    const userId = searchParams.get('userId') || '';
-    const email = searchParams.get('email') || '';
-    const workspaceId = searchParams.get('workspaceId') || '';
+    const reqUserId = searchParams.get('userId') || '';
+    const reqWorkspaceId = searchParams.get('workspaceId') || '';
 
-    if (!userId && !email) {
-      return NextResponse.json(
-        { success: false, error: 'userId or email is required' },
-        { status: 400 }
-      );
+    const auth = await authenticateApiRequest(req);
+    if (!auth.ok && reqUserId !== 'usr_guest_demo') {
+      return NextResponse.json({ success: false, error: auth.error }, { status: auth.status });
+    }
+
+    // Never allow spoofing another user's ID or email from query parameters
+    const userId = auth.ok && auth.userId ? auth.userId : reqUserId === 'usr_guest_demo' ? 'usr_guest_demo' : '';
+    const email = auth.ok && auth.email ? auth.email : '';
+    if (!userId) {
+      return NextResponse.json({ success: false, error: 'Verified user session is required' }, { status: 401 });
+    }
+
+    let workspaceId = '';
+    if (auth.ok) {
+      const wsCheck = await resolveAndAuthorizeWorkspace(auth, reqWorkspaceId || null);
+      if (!wsCheck.ok) {
+        return NextResponse.json({ success: false, error: wsCheck.error }, { status: wsCheck.status });
+      }
+      workspaceId = wsCheck.workspaceId || '';
     }
 
     const subscription = await SubscriptionService.getUserSubscription(userId, email);
@@ -28,7 +43,7 @@ export async function GET(req: NextRequest) {
     const scheduledPosts = posts.filter((p) => p.status === 'scheduled');
     const scheduledPostsCount = scheduledPosts.length;
 
-    // Fetch immutable usage ledger post IDs for the current calendar month
+    // Fetch committed usage ledger post IDs for the current calendar month (failed posts excluded)
     const { monthKey: currentMonthKey } = SubscriptionService.getMonthWindow(new Date());
     const ledgerPostIds = await DatabaseService.getLedgerPostIds(currentMonthKey, userId, workspaceId);
 
@@ -59,6 +74,16 @@ export async function GET(req: NextRequest) {
       };
     }
 
+    const issuedAt = Date.now();
+    const signature = signQuotaPayload({
+      userId,
+      monthKey: currentMonthKey,
+      usedCount: monthlyUsage.totalPostsUsed,
+      limit: monthlyUsage.totalPostsLimit,
+      planId: subscription.planId,
+      issuedAt,
+    });
+
     return NextResponse.json({
       success: true,
       subscription,
@@ -72,13 +97,17 @@ export async function GET(req: NextRequest) {
         },
         monthlyPosts: {
           totalUsed: monthlyUsage.totalPostsUsed,
-          totalLimit: monthlyUsage.totalPostsLimit, // 30 for Free, -1 for paid plans
-          remaining: monthlyUsage.remainingPosts ?? Math.max(0, (monthlyUsage.totalPostsLimit === -1 ? 999999 : 30) - monthlyUsage.totalPostsUsed),
+          totalLimit: monthlyUsage.totalPostsLimit, // 10 for Free, -1 for paid plans
+          remaining:
+            monthlyUsage.remainingPosts ??
+            Math.max(0, (monthlyUsage.totalPostsLimit === -1 ? 999999 : FREE_MONTHLY_POST_LIMIT) - monthlyUsage.totalPostsUsed),
           monthLabel: monthlyUsage.monthLabel,
           resetsAt: monthlyUsage.resetsAt,
           isLimitReached: monthlyUsage.isLimitReached,
           byChannel: monthlyUsage.accounts,
           burnedPostIds: Array.from(ledgerPostIds),
+          signature,
+          issuedAt,
         },
         scheduledPosts: {
           total: scheduledPostsCount,

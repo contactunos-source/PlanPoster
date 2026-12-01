@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { authenticateApiRequest } from '@/lib/publishGuard';
 
 /**
  * Verifies Facebook Access Token against the Meta Graph API v20.0.
@@ -6,14 +7,19 @@ import { NextRequest, NextResponse } from 'next/server';
  */
 export async function POST(req: NextRequest) {
   try {
+    const auth = await authenticateApiRequest(req);
+    if (!auth.ok) {
+      return NextResponse.json({ success: false, error: auth.error }, { status: auth.status });
+    }
+
     const body = await req.json().catch(() => ({}));
     let { accessToken, pageId } = body;
 
-    // Fallback to server environment variables if not provided
-    if (!accessToken && process.env.FACEBOOK_PAGE_ACCESS_TOKEN) {
+    // Fallback to server environment variables ONLY for verified platform owner
+    if (!accessToken && auth.isOwner && process.env.FACEBOOK_PAGE_ACCESS_TOKEN) {
       accessToken = process.env.FACEBOOK_PAGE_ACCESS_TOKEN;
     }
-    if (!pageId && process.env.FACEBOOK_PAGE_ID) {
+    if (!pageId && auth.isOwner && process.env.FACEBOOK_PAGE_ID) {
       pageId = process.env.FACEBOOK_PAGE_ID;
     }
 
