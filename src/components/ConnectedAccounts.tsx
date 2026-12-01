@@ -1580,7 +1580,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
                     className="px-3.5 py-2 rounded-xl text-xs font-bold bg-gray-900 hover:bg-black active:bg-gray-800 text-white transition-all flex items-center space-x-1.5 cursor-pointer shadow-2xs hover:shadow-xs"
                   >
                     <Plus className="w-3.5 h-3.5" />
-                    <span>{isConnected ? `+ Add ${config.name}` : `Connect ${config.name}`}</span>
+                    <span>{isConnected ? `Add ${config.name}` : `Connect ${config.name}`}</span>
                   </button>
                 </div>
               </div>
