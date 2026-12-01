@@ -1002,42 +1002,35 @@ export default function LandingPage() {
             <div className="space-y-2 text-xs">
               <p className="font-bold text-gray-900">Follow us</p>
               <div className="flex items-center space-x-2 pt-1">
-                <a
-                  href="https://youtube.com"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="w-8 h-8 rounded-xl bg-gray-50 hover:bg-gray-100 border border-gray-200 flex items-center justify-center transition-colors"
-                  title="YouTube"
-                >
-                  <PlatformLogo platform="youtube" className="w-4 h-4" />
-                </a>
-                <a
-                  href="https://instagram.com"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="w-8 h-8 rounded-xl bg-gray-50 hover:bg-gray-100 border border-gray-200 flex items-center justify-center transition-colors"
-                  title="Instagram"
-                >
-                  <PlatformLogo platform="instagram" className="w-4 h-4" />
-                </a>
-                <a
-                  href="https://facebook.com"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="w-8 h-8 rounded-xl bg-gray-50 hover:bg-gray-100 border border-gray-200 flex items-center justify-center transition-colors"
-                  title="Facebook"
-                >
-                  <PlatformLogo platform="facebook" className="w-4 h-4" />
-                </a>
-                <a
-                  href="https://linkedin.com"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="w-8 h-8 rounded-xl bg-gray-50 hover:bg-gray-100 border border-gray-200 flex items-center justify-center transition-colors"
-                  title="LinkedIn"
-                >
-                  <PlatformLogo platform="linkedin" className="w-4 h-4" />
-                </a>
+                {[
+                  {
+                    platform: 'instagram' as const,
+                    title: 'Instagram',
+                    href: 'https://www.instagram.com/planposteroffical/',
+                  },
+                  {
+                    platform: 'facebook' as const,
+                    title: 'Facebook',
+                    href: 'https://www.facebook.com/profile.php?id=61596309425906',
+                  },
+                  {
+                    platform: 'linkedin' as const,
+                    title: 'LinkedIn',
+                    href: 'https://www.linkedin.com/company/145441582/',
+                  },
+                ].map((social) => (
+                  <a
+                    key={social.platform}
+                    href={social.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-8 h-8 rounded-xl bg-gray-50 hover:bg-gray-100 border border-gray-200 flex items-center justify-center transition-colors"
+                    title={social.title}
+                    aria-label={social.title}
+                  >
+                    <PlatformLogo platform={social.platform} className="w-4 h-4" />
+                  </a>
+                ))}
               </div>
             </div>
           </div>
