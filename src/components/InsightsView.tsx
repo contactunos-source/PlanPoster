@@ -28,14 +28,11 @@ import {
   Info,
   X,
   AlertCircle,
-  CalendarRange,
 } from 'lucide-react';
 import {
   format,
   subDays,
-  startOfMonth,
   isWithinInterval,
-  parseISO,
   eachDayOfInterval,
   isSameDay,
 } from 'date-fns';
@@ -43,8 +40,13 @@ import {
   parseDateSafe,
   formatDateFullSafe,
   formatTimeSafe,
-  formatDateTimeWithSeconds,
 } from '@/lib/dateUtils';
+import {
+  computeDateRangeIntervals,
+  DateRangePreset,
+  toYmdString,
+} from '@/lib/analyticsDateRange';
+import { AnalyticsDateRangePicker } from './AnalyticsDateRangePicker';
 import { PostPlatformCaptionsView } from './PostPlatformCaptionsView';
 
 interface InsightsViewProps {
@@ -57,7 +59,7 @@ interface InsightsViewProps {
   onSelectPost?: (post: Post) => void;
 }
 
-type DateRangeFilter = '7d' | '30d' | 'mtd' | 'custom';
+type DateRangeFilter = DateRangePreset;
 type ChartMetricType = 'views' | 'engagement' | 'posts';
 type TableSortType = 'recent' | 'top' | 'views' | 'engagement';
 
@@ -172,11 +174,11 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
 
   // Date Range filter states
   const [dateRange, setDateRange] = useState<DateRangeFilter>('30d');
-  const [customStartDate, setCustomStartDate] = useState<string>(
-    format(subDays(new Date(), 30), 'yyyy-MM-dd')
+  const [customStartDate, setCustomStartDate] = useState<string>(() =>
+    toYmdString(subDays(new Date(), 29))
   );
-  const [customEndDate, setCustomEndDate] = useState<string>(
-    format(new Date(), 'yyyy-MM-dd')
+  const [customEndDate, setCustomEndDate] = useState<string>(() =>
+    toYmdString(new Date())
   );
 
   // Chart Metric state
@@ -203,35 +205,13 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
     return accounts.filter((a) => a.status === 'connected' || !a.status);
   }, [accounts]);
 
-  // Determine current active date interval
-  const { currentInterval, previousInterval } = useMemo(() => {
-    const now = new Date();
-    let start: Date;
-    let end: Date = now;
-
-    if (dateRange === '7d') {
-      start = subDays(now, 7);
-    } else if (dateRange === '30d') {
-      start = subDays(now, 30);
-    } else if (dateRange === 'mtd') {
-      start = startOfMonth(now);
-    } else {
-      start = parseISO(customStartDate) || subDays(now, 30);
-      end = parseISO(customEndDate) || now;
-      end.setHours(23, 59, 59, 999);
-      if (start > end) {
-        start = subDays(end, 30);
-      }
-    }
-
-    const durationMs = end.getTime() - start.getTime();
-    const prevStart = new Date(start.getTime() - durationMs);
-    const prevEnd = new Date(start.getTime());
-
-    return {
-      currentInterval: { start, end },
-      previousInterval: { start: prevStart, end: prevEnd },
-    };
+  // Determine current & matched comparison intervals safely (all presets & custom ranges)
+  const { currentInterval, previousInterval, dayCount } = useMemo(() => {
+    return computeDateRangeIntervals({
+      preset: dateRange,
+      customStartDate,
+      customEndDate,
+    });
   }, [dateRange, customStartDate, customEndDate]);
 
   // Filter published posts based on selected account and date interval
@@ -246,20 +226,15 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
         if (!matchesTarget && !matchesResults) return false;
       }
 
-      // Filter by date interval (rolling ranges include newly published posts immediately)
       const postDate = parseDateSafe(p.publishedAt || p.scheduledFor || p.createdAt);
       if (!postDate) return false;
 
-      if (dateRange === 'custom') {
-        return isWithinInterval(postDate, {
-          start: currentInterval.start,
-          end: currentInterval.end,
-        });
-      }
-
-      return postDate >= currentInterval.start;
+      return isWithinInterval(postDate, {
+        start: currentInterval.start,
+        end: currentInterval.end,
+      });
     });
-  }, [posts, selectedAccountId, currentInterval, dateRange]);
+  }, [posts, selectedAccountId, currentInterval]);
 
   // Posts in the previous interval for trend comparisons
   const previousPeriodPosts = useMemo(() => {
@@ -547,7 +522,7 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
   }, [selectedAccountId, accounts]);
 
   return (
-    <div className="p-3 sm:p-6 md:p-8 max-w-[1680px] mx-auto font-sans space-y-6 w-full overflow-hidden">
+    <div className="p-3 sm:p-6 md:p-8 max-w-[1680px] mx-auto font-sans space-y-6 w-full overflow-x-clip">
       {/* Top Header: Title, Real Time Indicator & Refresh */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white border border-gray-200/90 rounded-2xl p-4 sm:p-5 shadow-xs">
         <div>
@@ -654,55 +629,19 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
         </div>
       )}
 
-      {/* Date Range Filter Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-gray-200/90 rounded-2xl p-3 shadow-2xs">
-        <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
-          {[
-            { id: '7d', label: 'Last 7 Days' },
-            { id: '30d', label: 'Last 30 Days' },
-            { id: 'mtd', label: 'Month to Date' },
-            { id: 'custom', label: 'Custom Range' },
-          ].map((item) => (
-            <button
-              key={item.id}
-              onClick={() => setDateRange(item.id as DateRangeFilter)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                dateRange === item.id
-                  ? 'bg-gray-900 text-white shadow-2xs font-bold'
-                  : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-
-        {dateRange === 'custom' && (
-          <div className="flex flex-wrap items-center gap-2 text-xs w-full sm:w-auto">
-            <span className="text-gray-400 font-medium">From</span>
-            <input
-              type="date"
-              value={customStartDate}
-              onChange={(e) => setCustomStartDate(e.target.value)}
-              className="px-2.5 py-1 rounded-lg border border-gray-200 text-gray-800 bg-gray-50 text-xs focus:outline-hidden focus:border-[#5A916B]"
-            />
-            <span className="text-gray-400 font-medium">To</span>
-            <input
-              type="date"
-              value={customEndDate}
-              onChange={(e) => setCustomEndDate(e.target.value)}
-              className="px-2.5 py-1 rounded-lg border border-gray-200 text-gray-800 bg-gray-50 text-xs focus:outline-hidden focus:border-[#5A916B]"
-            />
-          </div>
-        )}
-
-        <div className="text-xs text-gray-500 font-medium flex items-center space-x-1.5 ml-auto sm:ml-0">
-          <CalendarRange className="w-3.5 h-3.5 text-gray-400 shrink-0" />
-          <span className="truncate">
-            {format(currentInterval.start, 'MMM d, yyyy')} – {format(currentInterval.end, 'MMM d, yyyy')}
-          </span>
-        </div>
-      </div>
+      {/* Date Range Filter Bar & Interactive Dual-Month Range Calendar */}
+      <AnalyticsDateRangePicker
+        preset={dateRange}
+        startDate={currentInterval.start}
+        endDate={currentInterval.end}
+        dayCount={dayCount}
+        onSelectPreset={(nextPreset) => setDateRange(nextPreset)}
+        onApplyCustomRange={(startYmd, endYmd) => {
+          setCustomStartDate(startYmd);
+          setCustomEndDate(endYmd);
+          setDateRange('custom');
+        }}
+      />
 
       {/* SUMMARY KPI CARDS */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -844,7 +783,7 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
         </div>
 
         {/* SVG Chart Area */}
-        <div className="relative h-64 w-full">
+        <div className="relative h-64 w-full" onMouseLeave={() => setHoveredChartPoint(null)}>
           {dailyChartData.length === 0 ? (
             <div className="h-full flex items-center justify-center text-xs text-gray-400">
               No data available for this range.
@@ -855,14 +794,20 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
             );
             const maxVal = Math.max(1, ...values);
             const width = 800;
-            const height = 220;
-            const paddingX = 40;
-            const paddingY = 20;
+            const height = 228;
+            const paddingX = 44;
+            const paddingTop = 18;
+            const paddingBottom = 28;
+            const plotHeight = height - paddingTop - paddingBottom;
+            const baselineY = height - paddingBottom;
+            const isSingleDay = dailyChartData.length === 1;
 
             const points = dailyChartData.map((d, idx) => {
               const val = chartMetric === 'views' ? d.views : chartMetric === 'engagement' ? d.engagement : d.posts;
-              const x = paddingX + (idx / Math.max(1, dailyChartData.length - 1)) * (width - 2 * paddingX);
-              const y = height - paddingY - (val / maxVal) * (height - 2 * paddingY);
+              const x = isSingleDay
+                ? width / 2
+                : paddingX + (idx / (dailyChartData.length - 1)) * (width - 2 * paddingX);
+              const y = baselineY - (val / maxVal) * plotHeight;
               return { x, y, data: d, value: val };
             });
 
@@ -870,7 +815,24 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
               return idx === 0 ? `M ${p.x} ${p.y}` : `${acc} L ${p.x} ${p.y}`;
             }, '');
 
-            const areaD = `${pathD} L ${points[points.length - 1].x} ${height - paddingY} L ${points[0].x} ${height - paddingY} Z`;
+            const areaD = !isSingleDay
+              ? `${pathD} L ${points[points.length - 1].x} ${baselineY} L ${points[0].x} ${baselineY} Z`
+              : '';
+
+            // Pick up to 6 evenly spaced X-axis date ticks
+            const maxTicks = Math.min(6, points.length);
+            const tickIndices = new Set<number>();
+            if (isSingleDay) {
+              tickIndices.add(0);
+            } else {
+              for (let i = 0; i < maxTicks; i++) {
+                tickIndices.add(Math.round((i / Math.max(1, maxTicks - 1)) * (points.length - 1)));
+              }
+            }
+
+            const stepW = isSingleDay
+              ? width - 2 * paddingX
+              : (width - 2 * paddingX) / Math.max(1, points.length - 1);
 
             return (
               <div className="w-full h-full relative">
@@ -881,14 +843,14 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
                 >
                   <defs>
                     <linearGradient id="chartGradient" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#CAE6D1" stopOpacity="0.25" />
-                      <stop offset="100%" stopColor="#CAE6D1" stopOpacity="0.0" />
+                      <stop offset="0%" stopColor="#CAE6D1" stopOpacity="0.4" />
+                      <stop offset="100%" stopColor="#CAE6D1" stopOpacity="0.02" />
                     </linearGradient>
                   </defs>
 
                   {/* Horizontal Grid lines */}
                   {[0, 0.25, 0.5, 0.75, 1].map((pct) => {
-                    const y = height - paddingY - pct * (height - 2 * paddingY);
+                    const y = baselineY - pct * plotHeight;
                     const labelVal = Math.round(pct * maxVal);
                     return (
                       <g key={pct}>
@@ -913,22 +875,71 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
                     );
                   })}
 
-                  {/* Area fill */}
-                  <path d={areaD} fill="url(#chartGradient)" />
+                  {/* Multi-day area & line vs centered single-day pillar (e.g. Month to Date on the 1st) */}
+                  {isSingleDay ? (
+                    <g>
+                      <line
+                        x1={points[0].x}
+                        y1={paddingTop}
+                        x2={points[0].x}
+                        y2={baselineY}
+                        stroke="#E5E7EB"
+                        strokeDasharray="3 3"
+                        strokeWidth="1"
+                      />
+                      <rect
+                        x={points[0].x - 22}
+                        y={points[0].y}
+                        width={44}
+                        height={Math.max(4, baselineY - points[0].y)}
+                        rx={8}
+                        fill="url(#chartGradient)"
+                        stroke="#7AAE8A"
+                        strokeWidth="1.5"
+                      />
+                    </g>
+                  ) : (
+                    <>
+                      <path d={areaD} fill="url(#chartGradient)" />
+                      <path d={pathD} fill="none" stroke="#386646" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                    </>
+                  )}
 
-                  {/* Line stroke */}
-                  <path d={pathD} fill="none" stroke="#386646" strokeWidth="2.5" strokeLinecap="round" />
+                  {/* X-axis date labels */}
+                  {points.map((p, idx) =>
+                    tickIndices.has(idx) ? (
+                      <text
+                        key={`tick-${idx}`}
+                        x={p.x}
+                        y={height - 6}
+                        textAnchor="middle"
+                        fontSize="10"
+                        fill="#9ca3af"
+                      >
+                        {p.data.dateStr}
+                      </text>
+                    ) : null
+                  )}
 
-                  {/* Data points */}
+                  {/* Data points + wide hover columns */}
                   {points.map((p, idx) => (
-                    <circle
-                      key={idx}
-                      cx={p.x}
-                      cy={p.y}
-                      r={hoveredChartPoint?.fullDateStr === p.data.fullDateStr ? 5 : 3}
-                      className="cursor-pointer transition-all fill-[#386646] stroke-[#CAE6D1] stroke-2"
-                      onMouseEnter={() => setHoveredChartPoint(p.data)}
-                    />
+                    <g key={idx}>
+                      <circle
+                        cx={p.x}
+                        cy={p.y}
+                        r={hoveredChartPoint?.fullDateStr === p.data.fullDateStr ? 5.5 : isSingleDay ? 5 : 3}
+                        className="pointer-events-none transition-all fill-[#386646] stroke-[#CAE6D1] stroke-2"
+                      />
+                      <rect
+                        x={Math.max(paddingX - 8, p.x - stepW / 2)}
+                        y={paddingTop}
+                        width={Math.max(16, stepW)}
+                        height={plotHeight}
+                        fill="transparent"
+                        className="cursor-pointer"
+                        onMouseEnter={() => setHoveredChartPoint(p.data)}
+                      />
+                    </g>
                   ))}
                 </svg>
 
