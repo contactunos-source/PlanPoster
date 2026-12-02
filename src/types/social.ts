@@ -30,6 +30,16 @@ export interface SocialAccount {
   pageId?: string;
 }
 
+export interface ThreadsOptions {
+  mode: 'thread' | 'ghost';
+  linkAttachment?: string;
+  altText?: string;
+  pollOptions?: string[];
+  isSpoilerMedia?: boolean;
+  spoilerText?: string;
+  spoilerAllText?: boolean;
+}
+
 export interface PlatformCaptionOverride {
   caption: string;
   title?: string; // For YouTube
@@ -44,6 +54,7 @@ export interface PlatformCaptionOverride {
   productTags?: string[];
   linkSticker?: { url: string; text?: string; bakeVisual?: boolean };
   mentions?: string[];
+  threads?: ThreadsOptions;
   // YouTube Studio specific metadata
   thumbnailUrl?: string;
   tags?: string[];

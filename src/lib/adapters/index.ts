@@ -1,6 +1,7 @@
 import { Post, SocialAccount, PlatformCaptionOverride } from '@/types/social';
 import { getSafeAccessToken, decryptToken } from '@/lib/encryption';
 import { getAuthHeaders } from '@/lib/supabase';
+import { validateThreadsPost } from '@/lib/threadsConfig';
 
 export interface PublishResult {
   success: boolean;
@@ -515,15 +516,25 @@ export const tiktokAdapter: PlatformAdapter = {
 export const threadsAdapter: PlatformAdapter = {
   validatePost(post, override) {
     const text = override?.caption || post.content;
-    const errors: string[] = [];
-    if (text.length > 500) {
-      errors.push(`Threads limit is 500 characters (Current: ${text.length}).`);
-    }
+    const isGhost = override?.threads?.mode === 'ghost';
+    const hasPoll =
+      !isGhost &&
+      Array.isArray(override?.threads?.pollOptions) &&
+      override.threads.pollOptions.filter((o) => typeof o === 'string' && o.trim().length > 0).length >= 2;
+    const rawMedia = Array.isArray(override?.media) ? override.media : post.media || [];
+    const effectiveMedia = isGhost || hasPoll ? [] : rawMedia;
+    const errors = validateThreadsPost(text, effectiveMedia.length, override?.threads);
     return { valid: errors.length === 0, errors };
   },
   async publish(account, post, override) {
     const text = override?.caption || post.content;
-    const effectiveMedia = override?.media && override.media.length > 0 ? override.media : post.media || [];
+    const isGhost = override?.threads?.mode === 'ghost';
+    const hasPoll =
+      !isGhost &&
+      Array.isArray(override?.threads?.pollOptions) &&
+      override.threads.pollOptions.filter((o) => typeof o === 'string' && o.trim().length > 0).length >= 2;
+    const rawMedia = Array.isArray(override?.media) ? override.media : post.media || [];
+    const effectiveMedia = isGhost || hasPoll ? [] : rawMedia;
     const mediaUrls = effectiveMedia.map((m) => m.url).filter(Boolean);
 
     const token = getSafeAccessToken(account.accessToken);
@@ -551,6 +562,7 @@ export const threadsAdapter: PlatformAdapter = {
           mediaUrl: mediaUrls[0],
           postType: (override?.postType as any) || post.postType,
           username: account.username,
+          threadsOptions: override?.threads,
         }),
       });
 

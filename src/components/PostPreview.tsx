@@ -25,8 +25,20 @@ import {
   X,
   ChevronLeft,
   ChevronRight,
+  Ghost,
+  Mail,
+  Clock,
+  EyeOff,
+  BarChart2,
+  Link2,
 } from 'lucide-react';
 import { PLATFORM_CONFIGS } from '@/lib/constants';
+import {
+  normalizeThreadsOptions,
+  getValidThreadsPollOptions,
+  buildThreadsTextEntities,
+  isValidHttpUrl,
+} from '@/lib/threadsConfig';
 
 interface PostPreviewProps {
   post: Partial<Post>;
@@ -47,6 +59,7 @@ export const PostPreview: React.FC<PostPreviewProps> = ({
 }) => {
   const [isDescExpanded, setIsDescExpanded] = useState(false);
   const [previewSlide, setPreviewSlide] = useState(0);
+  const [revealThreadsSpoiler, setRevealThreadsSpoiler] = useState(false);
 
   const override =
     (activeAccount && post.accountOverrides?.[activeAccount.id]) ||
@@ -58,6 +71,10 @@ export const PostPreview: React.FC<PostPreviewProps> = ({
   const mediaList: PostMedia[] = (override?.media && override.media.length > 0) ? override.media : (post.media && post.media.length > 0 ? post.media : []);
   const safeSlide = Math.min(previewSlide, Math.max(0, mediaList.length - 1));
   const media = mediaList[safeSlide] || null;
+  const threadsOpts =
+    selectedPlatform === 'threads'
+      ? normalizeThreadsOptions(override?.threads || post.platformOverrides?.threads?.threads)
+      : null;
 
   const username = activeAccount?.username || 'your_channel';
   const displayName = activeAccount?.displayName || 'Your Channel';
@@ -716,52 +733,263 @@ export const PostPreview: React.FC<PostPreviewProps> = ({
       )}
 
       {/* 4. THREADS PREVIEW */}
-      {selectedPlatform === 'threads' && (
-        <div className="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm text-gray-900 space-y-3">
-          <div className="flex items-start space-x-3">
-            <div className="relative">
-              <img
-                src={avatar}
-                referrerPolicy="no-referrer"
-                alt={username}
-                className="w-9 h-9 rounded-full object-cover"
-                onError={(e) => {
-                  (e.target as HTMLImageElement).src = '/images/default-avatar.png';
-                }}
-              />
-              <div className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-black text-white text-[10px] flex items-center justify-center font-bold">
-                +
-              </div>
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center justify-between">
-                <span className="font-bold text-xs text-gray-900">{username}</span>
-                <span className="text-[11px] text-gray-400">3m</span>
-              </div>
-              <p className="text-xs text-gray-900 mt-1.5 whitespace-pre-line leading-relaxed">
-                {caption || 'Start a thread...'}
-              </p>
+      {selectedPlatform === 'threads' && (() => {
+        const isGhost = threadsOpts?.mode === 'ghost';
+        const validPoll = !isGhost ? getValidThreadsPollOptions(threadsOpts?.pollOptions) : [];
+        const hasPoll = validPoll.length >= 2;
+        const activeThreadsMedia = !isGhost && !hasPoll ? media : null;
+        const hasLink = !isGhost && !hasPoll && !activeThreadsMedia && isValidHttpUrl(threadsOpts?.linkAttachment);
+        const spoilerEntities = buildThreadsTextEntities(caption, threadsOpts);
+        const hasTextSpoilers = spoilerEntities.length > 0;
+        const hasSpoilerMedia = Boolean(threadsOpts?.isSpoilerMedia) && Boolean(activeThreadsMedia);
+        const hasAltText = Boolean(threadsOpts?.altText?.trim()) && Boolean(activeThreadsMedia);
 
-              {media && (
-                <div className={`mt-3 rounded-2xl overflow-hidden border border-gray-200 bg-neutral-950 ${getMediaAspectClass()} flex items-center justify-center`}>
-                  {media.type === 'video' ? (
-                    <video src={media.url} className={`w-full h-full ${fitClass}`} controls />
-                  ) : (
-                    <img src={media.thumbnailUrl || media.url} alt="Threads media" className={`w-full h-full ${fitClass}`} />
-                  )}
+        let linkHost = '';
+        if (hasLink && threadsOpts?.linkAttachment) {
+          try {
+            linkHost = new URL(threadsOpts.linkAttachment.trim()).hostname.replace(/^www\./, '');
+          } catch {
+            linkHost = threadsOpts.linkAttachment.trim();
+          }
+        }
+
+        const renderThreadsCaption = () => {
+          if (!caption) {
+            return <span className="text-gray-400">Start a thread...</span>;
+          }
+          if (!hasTextSpoilers || revealThreadsSpoiler) {
+            return (
+              <>
+                {caption}
+                {hasTextSpoilers && (
+                  <button
+                    type="button"
+                    onClick={() => setRevealThreadsSpoiler(false)}
+                    className="ml-2 inline-flex items-center gap-1 rounded-full bg-gray-100 px-1.5 py-0.5 text-[10px] font-semibold text-gray-600 hover:bg-gray-200 transition-colors"
+                  >
+                    <EyeOff className="w-2.5 h-2.5" />
+                    Hide spoiler
+                  </button>
+                )}
+              </>
+            );
+          }
+
+          const segments: React.ReactNode[] = [];
+          let cursor = 0;
+          spoilerEntities.forEach((entity, idx) => {
+            if (entity.offset > cursor) {
+              segments.push(<span key={`plain-${idx}`}>{caption.slice(cursor, entity.offset)}</span>);
+            }
+            const end = Math.min(caption.length, entity.offset + entity.length);
+            segments.push(
+              <button
+                key={`spoiler-${idx}`}
+                type="button"
+                onClick={() => setRevealThreadsSpoiler(true)}
+                title="Click to reveal spoiler"
+                className="inline-block align-baseline rounded bg-gray-200/90 px-1.5 py-0.5 text-gray-900 blur-[4px] hover:blur-[2px] transition-all cursor-pointer select-none"
+              >
+                {caption.slice(entity.offset, end)}
+              </button>
+            );
+            cursor = end;
+          });
+          if (cursor < caption.length) {
+            segments.push(<span key="plain-tail">{caption.slice(cursor)}</span>);
+          }
+          return segments;
+        };
+
+        return (
+          <div className="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm text-gray-900 space-y-3">
+            {isGhost && (
+              <div className="flex items-center justify-between rounded-xl bg-[#CAE6D1]/35 border border-[#9CC7A8]/50 px-2.5 py-1.5 text-[11px] font-medium text-[#182B1E]">
+                <span className="inline-flex items-center gap-1.5 font-semibold">
+                  <Ghost className="w-3.5 h-3.5 text-[#386646]" />
+                  Ghost Post
+                </span>
+                <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#386646]">
+                  <Clock className="w-3 h-3" />
+                  24h left · Replies to DMs
+                </span>
+              </div>
+            )}
+
+            <div className="flex items-start space-x-3">
+              <div className="relative">
+                <img
+                  src={avatar}
+                  referrerPolicy="no-referrer"
+                  alt={username}
+                  className="w-9 h-9 rounded-full object-cover"
+                  onError={(e) => {
+                    (e.target as HTMLImageElement).src = '/images/default-avatar.png';
+                  }}
+                />
+                <div className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-black text-white text-[10px] flex items-center justify-center font-bold">
+                  +
                 </div>
-              )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-xs text-gray-900">{username}</span>
+                  <span className="text-[11px] text-gray-400">{isGhost ? 'Ghost · 24h' : '3m'}</span>
+                </div>
 
-              <div className="flex items-center space-x-4 text-gray-700 text-xs mt-3 pt-1">
-                <Heart className="w-4 h-4 hover:text-rose-500 cursor-pointer" />
-                <MessageCircle className="w-4 h-4 cursor-pointer" />
-                <Repeat2 className="w-4 h-4 cursor-pointer" />
-                <Send className="w-4 h-4 cursor-pointer" />
+                {isGhost ? (
+                  <div className="mt-2 rounded-2xl rounded-tl-md border-2 border-dashed border-gray-300 bg-gray-50/80 px-3.5 py-2.5">
+                    <p className="text-xs text-gray-900 whitespace-pre-line leading-relaxed">
+                      {renderThreadsCaption()}
+                    </p>
+                  </div>
+                ) : (
+                  <p className="text-xs text-gray-900 mt-1.5 whitespace-pre-line leading-relaxed">
+                    {renderThreadsCaption()}
+                  </p>
+                )}
+
+                {hasTextSpoilers && !revealThreadsSpoiler && (
+                  <button
+                    type="button"
+                    onClick={() => setRevealThreadsSpoiler(true)}
+                    className="mt-1.5 inline-flex items-center gap-1 text-[10px] font-semibold text-[#386646] hover:underline"
+                  >
+                    <EyeOff className="w-3 h-3" />
+                    Tap blurred text to preview spoiler
+                  </button>
+                )}
+
+                {/* Interactive Threads Poll Preview */}
+                {hasPoll && (
+                  <div className="mt-3 space-y-1.5 rounded-2xl border border-gray-200 bg-gray-50/70 p-2.5">
+                    {validPoll.map((opt, idx) => (
+                      <div
+                        key={`poll-opt-${idx}`}
+                        className="flex items-center justify-between rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-medium text-gray-800 shadow-2xs"
+                      >
+                        <span className="truncate">{opt}</span>
+                        <span className="text-[10px] font-semibold text-gray-400">0%</span>
+                      </div>
+                    ))}
+                    <div className="flex items-center justify-between pt-1 px-1 text-[10px] font-medium text-gray-500">
+                      <span className="inline-flex items-center gap-1">
+                        <BarChart2 className="w-3 h-3 text-[#386646]" />
+                        24h poll
+                      </span>
+                      <span>0 votes</span>
+                    </div>
+                  </div>
+                )}
+
+                {/* Rich Link Attachment Preview */}
+                {hasLink && threadsOpts?.linkAttachment && (
+                  <div className="mt-3 rounded-xl border border-gray-200 bg-gray-50/80 px-3 py-2.5 flex items-center justify-between gap-2">
+                    <div className="min-w-0 flex items-center gap-2">
+                      <div className="w-7 h-7 rounded-lg bg-[#CAE6D1]/50 text-[#386646] flex items-center justify-center shrink-0">
+                        <Link2 className="w-3.5 h-3.5" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-[11px] font-bold text-gray-900 truncate">{linkHost}</p>
+                        <p className="text-[10px] text-gray-500 truncate">{threadsOpts.linkAttachment.trim()}</p>
+                      </div>
+                    </div>
+                    <ExternalLink className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                  </div>
+                )}
+
+                {/* Media Preview (Hidden on Ghost Posts or Polls) */}
+                {activeThreadsMedia && (
+                  <div className={`mt-3 relative rounded-2xl overflow-hidden border border-gray-200 bg-neutral-950 ${getMediaAspectClass()} flex items-center justify-center`}>
+                    {activeThreadsMedia.type === 'video' ? (
+                      <video src={activeThreadsMedia.url} className={`w-full h-full ${fitClass}`} controls />
+                    ) : (
+                      <img src={activeThreadsMedia.thumbnailUrl || activeThreadsMedia.url} alt={threadsOpts?.altText || 'Threads media'} className={`w-full h-full ${fitClass}`} />
+                    )}
+
+                    {hasSpoilerMedia && !revealThreadsSpoiler && (
+                      <button
+                        type="button"
+                        onClick={() => setRevealThreadsSpoiler(true)}
+                        className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-1.5 bg-black/65 backdrop-blur-md text-white px-4 text-center cursor-pointer"
+                      >
+                        <EyeOff className="w-5 h-5" />
+                        <span className="text-xs font-bold">Spoiler</span>
+                        <span className="text-[10px] text-white/80">Tap to reveal media</span>
+                      </button>
+                    )}
+
+                    {hasSpoilerMedia && revealThreadsSpoiler && (
+                      <button
+                        type="button"
+                        onClick={() => setRevealThreadsSpoiler(false)}
+                        className="absolute top-2 right-2 z-10 inline-flex items-center gap-1 rounded-full bg-black/75 px-2 py-0.5 text-[10px] font-semibold text-white hover:bg-black"
+                      >
+                        <EyeOff className="w-2.5 h-2.5" />
+                        Hide spoiler
+                      </button>
+                    )}
+
+                    {hasAltText && (
+                      <span
+                        title={threadsOpts?.altText}
+                        className="absolute bottom-2 left-2 z-10 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-white"
+                      >
+                        ALT
+                      </span>
+                    )}
+
+                    {mediaList.length > 1 && (
+                      <>
+                        <span className="absolute top-2 left-2 z-10 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-semibold text-white">
+                          {safeSlide + 1} / {mediaList.length}
+                        </span>
+                        {safeSlide > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setPreviewSlide((prev) => Math.max(0, prev - 1))}
+                            aria-label="Previous slide"
+                            className="absolute left-2 top-1/2 -translate-y-1/2 z-10 w-6 h-6 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-black/80"
+                          >
+                            <ChevronLeft className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                        {safeSlide < mediaList.length - 1 && (
+                          <button
+                            type="button"
+                            onClick={() => setPreviewSlide((prev) => Math.min(mediaList.length - 1, prev + 1))}
+                            aria-label="Next slide"
+                            className="absolute right-2 top-1/2 -translate-y-1/2 z-10 w-6 h-6 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-black/80"
+                          >
+                            <ChevronRight className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </>
+                    )}
+                  </div>
+                )}
+
+                {isGhost ? (
+                  <div className="flex items-center justify-between text-gray-500 text-xs mt-3 pt-1">
+                    <div className="flex items-center space-x-4">
+                      <Heart className="w-4 h-4 hover:text-rose-500 cursor-pointer" />
+                      <Mail className="w-4 h-4 text-[#386646] cursor-pointer" />
+                    </div>
+                    <span className="text-[10px] text-gray-400">Replies go to DM</span>
+                  </div>
+                ) : (
+                  <div className="flex items-center space-x-4 text-gray-700 text-xs mt-3 pt-1">
+                    <Heart className="w-4 h-4 hover:text-rose-500 cursor-pointer" />
+                    <MessageCircle className="w-4 h-4 cursor-pointer" />
+                    <Repeat2 className="w-4 h-4 cursor-pointer" />
+                    <Send className="w-4 h-4 cursor-pointer" />
+                  </div>
+                )}
               </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* 5. LINKEDIN PREVIEW */}
       {selectedPlatform === 'linkedin' && (

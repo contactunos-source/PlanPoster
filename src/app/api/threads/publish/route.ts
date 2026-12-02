@@ -1,21 +1,51 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSafeAccessToken } from '@/lib/encryption';
 import { authorizeAndReservePublishRequest } from '@/lib/publishGuard';
+import {
+  normalizeThreadsOptions,
+  getValidThreadsPollOptions,
+  buildThreadsTextEntities,
+  isValidHttpUrl,
+  validateThreadsPost,
+} from '@/lib/threadsConfig';
+import { ThreadsOptions } from '@/types/social';
 
 export const maxDuration = 60;
 
 /**
  * Publishes content to Meta Threads using the official Meta Threads API.
- * Supports:
- * 1. Text Threads (up to 500 characters)
- * 2. Single Photo Threads
- * 3. Video Threads
- * 4. Multi-Image / Video Carousel Threads (2-10 items)
+ * Supports Phase 1 capabilities (threads_basic + threads_content_publish):
+ * 1. Text Threads (up to 500 characters) & Ghost Posts (is_ghost_post=true)
+ * 2. Native Polls (poll_attachment on text posts, 2-4 options)
+ * 3. Link Attachments (link_attachment)
+ * 4. Alt Text (alt_text) & Spoilers (is_spoiler_media + text_entities)
+ * 5. Single Photo, Video, and Multi-Item Carousel Threads (2-10 items)
  */
-const recentThreadsPublishes = new Map<string, { timestamp: number; result: any }>();
+interface ThreadsPublishResult {
+  success: boolean;
+  postId: string;
+  threadId: string;
+  url: string;
+}
+
+interface ThreadsPublishRequestBody {
+  threadsUserId?: string;
+  accessToken?: string;
+  message?: string;
+  mediaUrl?: string;
+  mediaUrls?: string[];
+  postType?: string;
+  username?: string;
+  threadsOptions?: Partial<ThreadsOptions>;
+  threads?: Partial<ThreadsOptions>;
+  isGhostPost?: boolean;
+  [key: string]: unknown;
+}
+
+const recentThreadsPublishes = new Map<string, { timestamp: number; result: ThreadsPublishResult }>();
 
 export async function POST(req: NextRequest) {
-  const body = await req.json().catch(() => ({}));
+  const body = (await req.json().catch(() => ({}))) as ThreadsPublishRequestBody;
   const guard = await authorizeAndReservePublishRequest(req, body);
   if (!guard.ok) return guard.response;
 
@@ -26,7 +56,27 @@ export async function POST(req: NextRequest) {
   return response;
 }
 
-async function handleThreadsPublish(body: Record<string, any>) {
+async function createThreadsContainer(
+  cleanUserId: string,
+  params: URLSearchParams,
+  fallbackError: string
+): Promise<string> {
+  const res = await fetch(
+    `https://graph.threads.net/v1.0/${encodeURIComponent(cleanUserId)}/threads`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: params.toString(),
+    }
+  );
+  const data = (await res.json()) as { id?: string; error?: { message?: string } };
+  if (!res.ok || !data.id) {
+    throw new Error(data.error?.message || fallbackError);
+  }
+  return String(data.id);
+}
+
+async function handleThreadsPublish(body: ThreadsPublishRequestBody) {
   try {
     const {
       threadsUserId,
@@ -35,11 +85,14 @@ async function handleThreadsPublish(body: Record<string, any>) {
       mediaUrl,
       mediaUrls: rawMediaUrls,
       postType,
+      threadsOptions: rawThreadsOptions,
+      threads: rawThreadsAlias,
+      isGhostPost: legacyGhostFlag,
     } = body;
 
     const mediaUrls: string[] = Array.isArray(rawMediaUrls) && rawMediaUrls.length > 0
-      ? rawMediaUrls
-      : mediaUrl ? [mediaUrl] : [];
+      ? rawMediaUrls.filter((u): u is string => typeof u === 'string' && u.length > 0)
+      : typeof mediaUrl === 'string' && mediaUrl ? [mediaUrl] : [];
 
     if (!threadsUserId || !accessToken) {
       return NextResponse.json(
@@ -51,11 +104,23 @@ async function handleThreadsPublish(body: Record<string, any>) {
       );
     }
 
-    if (!message && mediaUrls.length === 0) {
+    const rawOpts: Partial<ThreadsOptions> | null =
+      rawThreadsOptions || rawThreadsAlias || (legacyGhostFlag ? { mode: 'ghost' } : null);
+    const opts = normalizeThreadsOptions(rawOpts);
+    const isGhostPost = opts.mode === 'ghost';
+    const validPollOptions = !isGhostPost ? getValidThreadsPollOptions(opts.pollOptions) : [];
+    const hasPoll = validPollOptions.length >= 2;
+
+    // Ghost Posts and Polls are strictly text-only on Meta Threads API
+    const effectiveMediaUrls = isGhostPost || hasPoll ? [] : mediaUrls;
+    const cleanMessage = typeof message === 'string' ? message.trim() : '';
+
+    const validationErrors = validateThreadsPost(cleanMessage, effectiveMediaUrls.length, opts);
+    if (validationErrors.length > 0) {
       return NextResponse.json(
         {
           success: false,
-          error: 'Post must contain either text or media.',
+          error: validationErrors[0],
         },
         { status: 400 }
       );
@@ -73,8 +138,23 @@ async function handleThreadsPublish(body: Record<string, any>) {
       );
     }
 
+    const altText = opts.altText?.trim().slice(0, 1000) || '';
+    const linkAttachment =
+      !isGhostPost && !hasPoll && isValidHttpUrl(opts.linkAttachment)
+        ? opts.linkAttachment!.trim()
+        : '';
+    const isSpoilerMedia = !isGhostPost && !hasPoll && effectiveMediaUrls.length > 0 && Boolean(opts.isSpoilerMedia);
+    const textEntities = buildThreadsTextEntities(cleanMessage, opts);
+
     // Idempotency: prevent accidental duplicate API dispatches within 30s
-    const idempotencyKey = `${cleanUserId}:${(message || '').trim()}:${mediaUrls.join(',')}`;
+    const idempotencyKey = `${cleanUserId}:${cleanMessage}:${effectiveMediaUrls.join(',')}:${JSON.stringify({
+      mode: opts.mode,
+      poll: validPollOptions,
+      link: linkAttachment,
+      alt: altText,
+      spoilerMedia: isSpoilerMedia,
+      textEntities,
+    })}`;
     const cached = recentThreadsPublishes.get(idempotencyKey);
     if (cached && Date.now() - cached.timestamp < 30000) {
       return NextResponse.json({
@@ -83,7 +163,19 @@ async function handleThreadsPublish(body: Record<string, any>) {
       });
     }
 
-    const isCarousel = mediaUrls.length > 1;
+    const appendTextAndSpoilers = (params: URLSearchParams, includeMediaSpoiler: boolean) => {
+      if (cleanMessage) {
+        params.append('text', cleanMessage);
+      }
+      if (textEntities.length > 0) {
+        params.append('text_entities', JSON.stringify(textEntities));
+      }
+      if (includeMediaSpoiler && isSpoilerMedia) {
+        params.append('is_spoiler_media', 'true');
+      }
+    };
+
+    const isCarousel = effectiveMediaUrls.length > 1;
     let creationId = '';
 
     // =========================================================================
@@ -91,7 +183,7 @@ async function handleThreadsPublish(body: Record<string, any>) {
     // =========================================================================
     if (isCarousel) {
       const childContainerIds: string[] = [];
-      const slides = mediaUrls.slice(0, 10);
+      const slides = effectiveMediaUrls.slice(0, 10);
 
       for (let i = 0; i < slides.length; i++) {
         const slideUrl = slides[i];
@@ -109,147 +201,113 @@ async function handleThreadsPublish(body: Record<string, any>) {
           childParams.append('image_url', slideUrl);
         }
 
-        const childRes = await fetch(
-          `https://graph.threads.net/v1.0/${encodeURIComponent(cleanUserId)}/threads`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: childParams.toString(),
-          }
-        );
-
-        const childData = await childRes.json();
-        if (!childRes.ok || !childData.id) {
-          throw new Error(
-            childData.error?.message ||
-              `Failed to create carousel item ${i + 1} on Threads.`
-          );
+        if (altText) {
+          childParams.append('alt_text', altText);
         }
 
-        childContainerIds.push(childData.id);
+        const childId = await createThreadsContainer(
+          cleanUserId,
+          childParams,
+          `Failed to create carousel item ${i + 1} on Threads.`
+        );
+
+        childContainerIds.push(childId);
 
         // Ensure child item is finished processing on Meta servers before attaching to carousel parent
-        await waitForContainerReady(childData.id, token);
+        await waitForContainerReady(childId, token);
       }
 
-      // Create Carousel Container
       const carouselParams = new URLSearchParams();
       carouselParams.append('access_token', token);
       carouselParams.append('media_type', 'CAROUSEL');
       carouselParams.append('children', childContainerIds.join(','));
-      if (message?.trim()) {
-        carouselParams.append('text', message.trim());
-      }
+      appendTextAndSpoilers(carouselParams, true);
 
-      const carouselRes = await fetch(
-        `https://graph.threads.net/v1.0/${encodeURIComponent(cleanUserId)}/threads`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: carouselParams.toString(),
-        }
+      creationId = await createThreadsContainer(
+        cleanUserId,
+        carouselParams,
+        'Failed to create carousel container on Threads.'
       );
-
-      const carouselData = await carouselRes.json();
-      if (!carouselRes.ok || !carouselData.id) {
-        throw new Error(
-          carouselData.error?.message || 'Failed to create carousel container on Threads.'
-        );
-      }
-
-      creationId = carouselData.id;
       await waitForContainerReady(creationId, token);
     }
     // =========================================================================
     // CASE 2: SINGLE PHOTO
     // =========================================================================
     else if (
-      mediaUrls.length === 1 &&
+      effectiveMediaUrls.length === 1 &&
       postType !== 'video' &&
       postType !== 'reel' &&
-      !/\.(mp4|mov|webm|avi|m4v)$/i.test(mediaUrls[0])
+      !/\.(mp4|mov|webm|avi|m4v)$/i.test(effectiveMediaUrls[0])
     ) {
       const photoParams = new URLSearchParams();
       photoParams.append('access_token', token);
       photoParams.append('media_type', 'IMAGE');
-      photoParams.append('image_url', mediaUrls[0]);
-      if (message?.trim()) {
-        photoParams.append('text', message.trim());
+      photoParams.append('image_url', effectiveMediaUrls[0]);
+      if (altText) {
+        photoParams.append('alt_text', altText);
       }
+      appendTextAndSpoilers(photoParams, true);
 
-      const photoRes = await fetch(
-        `https://graph.threads.net/v1.0/${encodeURIComponent(cleanUserId)}/threads`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: photoParams.toString(),
-        }
+      creationId = await createThreadsContainer(
+        cleanUserId,
+        photoParams,
+        'Failed to create photo container on Threads.'
       );
-
-      const photoData = await photoRes.json();
-      if (!photoRes.ok || !photoData.id) {
-        throw new Error(photoData.error?.message || 'Failed to create photo container on Threads.');
-      }
-
-      creationId = photoData.id;
       await waitForContainerReady(creationId, token);
     }
     // =========================================================================
     // CASE 3: SINGLE VIDEO
     // =========================================================================
     else if (
-      mediaUrls.length === 1 &&
-      (postType === 'video' || postType === 'reel' || /\.(mp4|mov|webm|avi|m4v)$/i.test(mediaUrls[0]))
+      effectiveMediaUrls.length === 1 &&
+      (postType === 'video' || postType === 'reel' || /\.(mp4|mov|webm|avi|m4v)$/i.test(effectiveMediaUrls[0]))
     ) {
       const videoParams = new URLSearchParams();
       videoParams.append('access_token', token);
       videoParams.append('media_type', 'VIDEO');
-      videoParams.append('video_url', mediaUrls[0]);
-      if (message?.trim()) {
-        videoParams.append('text', message.trim());
+      videoParams.append('video_url', effectiveMediaUrls[0]);
+      if (altText) {
+        videoParams.append('alt_text', altText);
       }
+      appendTextAndSpoilers(videoParams, true);
 
-      const videoRes = await fetch(
-        `https://graph.threads.net/v1.0/${encodeURIComponent(cleanUserId)}/threads`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: videoParams.toString(),
-        }
+      creationId = await createThreadsContainer(
+        cleanUserId,
+        videoParams,
+        'Failed to create video container on Threads.'
       );
-
-      const videoData = await videoRes.json();
-      if (!videoRes.ok || !videoData.id) {
-        throw new Error(videoData.error?.message || 'Failed to create video container on Threads.');
-      }
-
-      creationId = videoData.id;
       await waitForContainerReady(creationId, token);
     }
     // =========================================================================
-    // CASE 4: PURE TEXT THREAD
+    // CASE 4: TEXT THREAD / GHOST POST / NATIVE POLL / LINK POST
     // =========================================================================
     else {
       const textParams = new URLSearchParams();
       textParams.append('access_token', token);
       textParams.append('media_type', 'TEXT');
-      textParams.append('text', (message || '').trim());
+      appendTextAndSpoilers(textParams, false);
 
-      const textRes = await fetch(
-        `https://graph.threads.net/v1.0/${encodeURIComponent(cleanUserId)}/threads`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: textParams.toString(),
-        }
-      );
-
-      const textData = await textRes.json();
-      if (!textRes.ok || !textData.id) {
-        throw new Error(textData.error?.message || 'Failed to create text container on Threads.');
+      if (isGhostPost) {
+        textParams.append('is_ghost_post', 'true');
+      } else if (hasPoll) {
+        const pollPayload: Record<string, string> = {
+          option_a: validPollOptions[0],
+          option_b: validPollOptions[1],
+        };
+        if (validPollOptions[2]) pollPayload.option_c = validPollOptions[2];
+        if (validPollOptions[3]) pollPayload.option_d = validPollOptions[3];
+        textParams.append('poll_attachment', JSON.stringify(pollPayload));
+      } else if (linkAttachment) {
+        textParams.append('link_attachment', linkAttachment);
       }
 
-      creationId = textData.id;
+      creationId = await createThreadsContainer(
+        cleanUserId,
+        textParams,
+        isGhostPost
+          ? 'Failed to create Ghost Post container on Threads.'
+          : 'Failed to create text container on Threads.'
+      );
     }
 
     // =========================================================================
@@ -259,7 +317,10 @@ async function handleThreadsPublish(body: Record<string, any>) {
     publishParams.append('access_token', token);
     publishParams.append('creation_id', creationId);
 
-    let publishData: any = null;
+    let publishData: {
+      id?: string;
+      error?: { message?: string; code?: number; error_subcode?: number };
+    } | null = null;
     let publishError: string = '';
 
     for (let attempt = 0; attempt < 4; attempt++) {
@@ -276,7 +337,10 @@ async function handleThreadsPublish(body: Record<string, any>) {
         }
       );
 
-      publishData = await publishRes.json();
+      publishData = (await publishRes.json()) as {
+        id?: string;
+        error?: { message?: string; code?: number; error_subcode?: number };
+      };
       if (publishRes.ok && publishData?.id) {
         publishError = '';
         break;
@@ -320,12 +384,13 @@ async function handleThreadsPublish(body: Record<string, any>) {
     });
 
     return NextResponse.json(result);
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('[Threads Publish Error]:', error);
+    const errMsg = error instanceof Error ? error.message : 'Failed to publish to Threads.';
     return NextResponse.json(
       {
         success: false,
-        error: error.message || 'Failed to publish to Threads.',
+        error: errMsg,
       },
       { status: 500 }
     );
@@ -344,15 +409,15 @@ async function waitForContainerReady(containerId: string, accessToken: string, m
           containerId
         )}?fields=status,error_message&access_token=${encodeURIComponent(accessToken)}`
       );
-      const data = await res.json();
+      const data = (await res.json()) as { status?: string; error_message?: string };
       if (data.status === 'FINISHED') {
         return true;
       }
       if (data.status === 'ERROR') {
         throw new Error(data.error_message || 'Media processing failed on Threads.');
       }
-    } catch (e: any) {
-      if (e?.message?.includes('Media processing failed')) throw e;
+    } catch (e: unknown) {
+      if (e instanceof Error && e.message.includes('Media processing failed')) throw e;
     }
   }
   return true;

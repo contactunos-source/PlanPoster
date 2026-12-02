@@ -9,6 +9,7 @@ import {
   PostType,
   PostMedia,
   PlatformCaptionOverride,
+  ThreadsOptions,
 } from '@/types/social';
 import { PlatformLogo } from './SocialIcons';
 import { ScheduleDatePicker } from './ScheduleDatePicker';
@@ -67,6 +68,8 @@ import {
   Music2,
   Layers,
   Pencil,
+  Ghost,
+  BarChart2,
 } from 'lucide-react';
 import { EditMediaStudio } from './EditMediaStudio';
 import { format } from 'date-fns';
@@ -78,6 +81,14 @@ import { OFFICIAL_YOUTUBE_CATEGORIES } from '@/app/api/youtube/categories/route'
 import { SUPABASE_PUBLIC_URL, SUPABASE_PUBLIC_ANON_KEY, getAuthHeaders } from '@/lib/supabase';
 import { InstagramCollaboratorPicker } from '@/components/InstagramCollaboratorPicker';
 import { InstagramMusicEditor, InstagramMusicState } from '@/components/InstagramMusicEditor';
+import { ThreadsComposerControls } from '@/components/ThreadsComposerControls';
+import {
+  THREADS_MAX_CHARS,
+  normalizeThreadsOptions,
+  getValidThreadsPollOptions,
+  isValidHttpUrl,
+  validateThreadsPost,
+} from '@/lib/threadsConfig';
 import { BUILTIN_AUDIO_PRESETS, getBuiltInAudioBlobUrl } from '@/lib/audioPresets';
 import { renderStoryImageWithTextOverlay } from '@/lib/storyTextCanvas';
 import { composeInstagramMp4Media } from '@/lib/videoCompositor';
@@ -225,6 +236,20 @@ const getPlatformVisualConfig = (platform: SocialPlatform): PlatformVisualConfig
         ],
         limit: 3000,
         placeholder: 'Share insights, industry lessons, or professional updates with your network...',
+      };
+    case 'threads':
+      return {
+        name: 'Threads',
+        brandColor: '#182B1E',
+        headerBg: 'bg-gray-900',
+        cardBorder: 'border-gray-200 shadow-sm',
+        activeTabBg: 'bg-gray-900 text-white shadow-xs',
+        cloudIconClass: 'text-gray-800',
+        supportedFormats: [
+          { id: 'post', label: 'Thread' },
+        ],
+        limit: THREADS_MAX_CHARS,
+        placeholder: 'Start a thread... (500 characters max)',
       };
     default:
       return {
@@ -1276,6 +1301,21 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
     return initial;
   });
 
+  // Threads Phase 1 per-account configuration (Ghost Post, Poll, Link, Alt Text, Spoilers)
+  const [threadsSettings, setThreadsSettings] = useState<Record<string, ThreadsOptions>>(() => {
+    const initial: Record<string, ThreadsOptions> = {};
+    const overrides = initialPost?.accountOverrides || initialPost?.platformOverrides || {};
+    for (const [k, ov] of Object.entries(overrides)) {
+      if (ov?.threads) {
+        initial[k] = normalizeThreadsOptions(ov.threads);
+      }
+    }
+    return initial;
+  });
+
+  const getThreadsOptionsForAccount = (accId: string): ThreadsOptions =>
+    normalizeThreadsOptions(threadsSettings[accId] || threadsSettings['threads']);
+
   const studioMediaList = useMemo(() => {
     if (editingMediaTarget?.isPerPlatform && editingMediaTarget.accId) {
       return platformMediaMap[editingMediaTarget.accId] || mediaList;
@@ -1504,18 +1544,34 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
 
   const hasBlockingWarning = platformMediaWarnings.length > 0;
 
-  // Media presence validation: blocks Schedule Post and Publish Live Now if media is empty / missing
+  // Media presence validation: blocks Schedule Post and Publish Live Now if media is required and missing
   const isMediaMissing = useMemo(() => {
-    // Pure text post allowed only if explicitly in text mode, not editing an existing media post, and targeting channels that support text
-    const isPureTextPost =
-      currentPostType === 'text' &&
-      (!initialPost?.media || initialPost.media.length === 0) &&
-      !selectedAccountIds.some((id) => {
-        const acc = accounts.find((a) => a.id === id);
-        return acc?.platform === 'instagram' || acc?.platform === 'youtube';
-      });
+    const requiresMediaForAccount = (accId: string): boolean => {
+      const acc = accounts.find((a) => a.id === accId);
+      if (!acc) return true;
+      if (acc.platform === 'instagram' || acc.platform === 'youtube') return true;
+      if (currentPostType === 'text' && (!initialPost?.media || initialPost.media.length === 0)) {
+        return false;
+      }
+      if (acc.platform === 'threads') {
+        const tOpts = normalizeThreadsOptions(threadsSettings[accId] || threadsSettings['threads']);
+        const tPoll = getValidThreadsPollOptions(tOpts.pollOptions);
+        if (tOpts.mode === 'ghost' || tPoll.length >= 2 || isValidHttpUrl(tOpts.linkAttachment)) {
+          return false;
+        }
+      }
+      return true;
+    };
 
-    if (isPureTextPost) {
+    if (selectedAccountIds.length === 0) {
+      if (currentPostType === 'text' && (!initialPost?.media || initialPost.media.length === 0)) {
+        return false;
+      }
+      return !mediaList || mediaList.length === 0 || !mediaList.some((m) => !!(m.url || (m as any).file));
+    }
+
+    const accountsRequiringMedia = selectedAccountIds.filter(requiresMediaForAccount);
+    if (accountsRequiringMedia.length === 0) {
       return false;
     }
 
@@ -1524,12 +1580,8 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
       return !mediaList || mediaList.length === 0 || !mediaList.some((m) => !!(m.url || (m as any).file));
     }
 
-    // Per-platform customization mode: every targeted account must have at least one media item
-    if (selectedAccountIds.length === 0) {
-      return !mediaList || mediaList.length === 0 || !mediaList.some((m) => !!(m.url || (m as any).file));
-    }
-
-    return selectedAccountIds.some((accId) => {
+    // Per-platform customization mode: every targeted account requiring media must have at least one media item
+    return accountsRequiringMedia.some((accId) => {
       const accMedia = getEffectiveMediaForAccount(accId);
       return !accMedia || accMedia.length === 0 || !accMedia.some((m) => !!(m.url || (m as any).file));
     });
@@ -1541,6 +1593,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
     selectedAccountIds,
     platformMediaMap,
     accounts,
+    threadsSettings,
   ]);
 
   // Auto-switch Instagram and Facebook from 'reel' to 'post' if image media is attached
@@ -1650,16 +1703,25 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
           ? instagramTextOverlay[accId]
           : undefined;
       const music = acc?.platform === 'instagram' ? instagramMusic[accId] : undefined;
+      const threadsOpts =
+        acc?.platform === 'threads'
+          ? normalizeThreadsOptions(threadsSettings[accId] || threadsSettings['threads'])
+          : undefined;
+      const isThreadsTextOnlyOverride =
+        Boolean(threadsOpts) &&
+        (threadsOpts?.mode === 'ghost' || getValidThreadsPollOptions(threadsOpts?.pollOptions).length >= 2);
 
       const overrideObj: PlatformCaptionOverride = {
         ...(cap || {}),
         caption: cap?.caption || mainCaption,
         title: cap?.title,
-        postType: accFmt,
+        postType: isThreadsTextOnlyOverride ? 'text' : accFmt,
         isAiGenerated: isAi,
         collaborator: collab,
         textOverlay,
         music,
+        threads: threadsOpts,
+        ...(isThreadsTextOnlyOverride ? { media: [] } : {}),
       };
 
       overrides[accId] = overrideObj;
@@ -1710,6 +1772,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
     instagramCollaborators,
     facebookAiLabel,
     youtubeAiLabel,
+    threadsSettings,
   ]);
 
   // 1. Check for unfinished post draft on component mount
@@ -1761,6 +1824,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
         youtubePrivacies,
         instagramMusic,
         instagramTextOverlay,
+        threadsSettings,
         instagramAiLabel,
         facebookAiLabel,
         youtubeAiLabel,
@@ -1796,6 +1860,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
     youtubePrivacies,
     instagramMusic,
     instagramTextOverlay,
+    threadsSettings,
     instagramAiLabel,
     facebookAiLabel,
     youtubeAiLabel,
@@ -1826,6 +1891,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
       if (d.youtubePrivacies) setYoutubePrivacies(d.youtubePrivacies);
       if (d.instagramMusic) setInstagramMusic(d.instagramMusic);
       if (d.instagramTextOverlay) setInstagramTextOverlay(d.instagramTextOverlay);
+      if (d.threadsSettings) setThreadsSettings(d.threadsSettings);
       if (d.instagramAiLabel !== undefined) setInstagramAiLabel(d.instagramAiLabel);
       if (d.facebookAiLabel !== undefined) setFacebookAiLabel(d.facebookAiLabel);
       if (d.youtubeAiLabel !== undefined) setYoutubeAiLabel(d.youtubeAiLabel);
@@ -2214,6 +2280,28 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
       return;
     }
 
+    // Threads Phase 1 validation (500 chars, Ghost Post text-only requirement, Poll 2-4 options, HTTP Link, Alt Text)
+    if (action !== 'draft') {
+      for (const accId of selectedAccountIds) {
+        const acc = accounts.find((a) => a.id === accId);
+        if (!acc || acc.platform !== 'threads') continue;
+        const tOpts = getThreadsOptionsForAccount(accId);
+        const tPoll = tOpts.mode !== 'ghost' ? getValidThreadsPollOptions(tOpts.pollOptions) : [];
+        const rawAccMedia =
+          customizeMediaPerPlatform && platformMediaMap[accId] !== undefined
+            ? platformMediaMap[accId]
+            : mediaList;
+        const effectiveCount = tOpts.mode === 'ghost' || tPoll.length >= 2 ? 0 : rawAccMedia.length;
+        const accData = accountCaptions[accId];
+        const tCaption = accData?.caption?.trim() ? accData.caption : mainCaption;
+        const tErrors = validateThreadsPost(tCaption, effectiveCount, tOpts);
+        if (tErrors.length > 0) {
+          showToast(`Threads (${acc.displayName || acc.username}): ${tErrors[0]}`);
+          return;
+        }
+      }
+    }
+
     // If media is still streaming to server, seamlessly await completion instead of blocking alerts
     if (uploadState.isUploading) {
       showToast(`Uploading media (${uploadState.progress}%). Operation will proceed automatically once upload completes.`);
@@ -2361,10 +2449,21 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
           customizeMediaPerPlatform && platformMediaMap[accId] !== undefined
             ? platformMediaMap[accId]
             : finalMediaList;
-        let resolvedAccMedia: PostMedia[] = baseAccMedia.map((m, idx) => ({
-          ...m,
-          order: idx,
-        }));
+        const threadsOpts =
+          acc.platform === 'threads' ? getThreadsOptionsForAccount(accId) : undefined;
+        const threadsPollCount =
+          threadsOpts && threadsOpts.mode !== 'ghost'
+            ? getValidThreadsPollOptions(threadsOpts.pollOptions).length
+            : 0;
+        const stripMediaForThreads =
+          acc.platform === 'threads' &&
+          (threadsOpts?.mode === 'ghost' || threadsPollCount >= 2);
+        let resolvedAccMedia: PostMedia[] = stripMediaForThreads
+          ? []
+          : baseAccMedia.map((m, idx) => ({
+              ...m,
+              order: idx,
+            }));
 
         // Render Story/Reel overlays and custom audio directly onto media when publishing or scheduling
         if (
@@ -2472,8 +2571,13 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
           isAiGenerated: isAi,
           collaborator: collab,
           media: resolvedAccMedia,
-          postType: accFormat,
+          postType:
+            acc.platform === 'threads' &&
+            (threadsOpts?.mode === 'ghost' || threadsPollCount >= 2)
+              ? 'text'
+              : accFormat,
           aspectRatio: acc.platform === 'youtube' ? '9:16' : accountAspectRatios[accId],
+          threads: threadsOpts,
           textOverlay: igTextOverlay,
           music: igMusic
             ? {
@@ -2969,6 +3073,50 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
               className="w-full text-sm text-gray-800 placeholder:text-gray-400 border border-gray-200 rounded-2xl p-4 focus:outline-hidden focus:border-[#5A916B] resize-none min-h-[220px] leading-relaxed bg-white"
             />
 
+            {(() => {
+              const selectedThreadsAccounts = selectedAccountIds
+                .map((id) => accounts.find((a) => a.id === id))
+                .filter((a): a is SocialAccount => Boolean(a && a.platform === 'threads'));
+              if (selectedThreadsAccounts.length === 0) return null;
+              const primaryThreadsId = selectedThreadsAccounts[0].id;
+              const activeThreadsOpts = getThreadsOptionsForAccount(primaryThreadsId);
+              const updateSelectedThreads = (nextOpts: ThreadsOptions) => {
+                setThreadsSettings((prev) => {
+                  const next: Record<string, ThreadsOptions> = { ...prev, threads: nextOpts };
+                  selectedThreadsAccounts.forEach((tAcc) => {
+                    next[tAcc.id] = nextOpts;
+                  });
+                  return next;
+                });
+              };
+
+              return (
+                <div className="pt-3 border-t border-gray-100 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <PlatformLogo platform="threads" className="w-4 h-4" />
+                      <span className="text-xs font-bold text-gray-900">
+                        Threads Options
+                      </span>
+                      <span className="text-[11px] text-gray-500">
+                        {selectedThreadsAccounts.length === 1
+                          ? `@${selectedThreadsAccounts[0].username}`
+                          : `${selectedThreadsAccounts.length} Threads channels`}
+                      </span>
+                    </div>
+                  </div>
+                  <ThreadsComposerControls
+                    value={activeThreadsOpts}
+                    captionText={mainCaption}
+                    hasMedia={false}
+                    onChange={updateSelectedThreads}
+                    onAppendToCaption={(snippet) =>
+                      setMainCaption((prev) => `${prev}${snippet}`)
+                    }
+                  />
+                </div>
+              );
+            })()}
 
           </div>
         ) : (
@@ -3238,13 +3386,59 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                         const effectiveMedia = getEffectiveMediaForAccount(accId);
                         const isUploading = uploadState.isUploading && !customizeMediaPerPlatform;
                         const isYouTube = acc.platform === 'youtube';
+                        const isThreadsCard = acc.platform === 'threads';
+                        const cardThreadsOpts = isThreadsCard ? getThreadsOptionsForAccount(accId) : null;
+                        const cardThreadsPoll =
+                          cardThreadsOpts && cardThreadsOpts.mode !== 'ghost'
+                            ? getValidThreadsPollOptions(cardThreadsOpts.pollOptions)
+                            : [];
+                        const isThreadsGhostOrPoll =
+                          isThreadsCard &&
+                          (cardThreadsOpts?.mode === 'ghost' || cardThreadsPoll.length >= 2);
                         const isCarousel = effectiveMedia.length > 1;
                         const activeSlide = Math.min(activeSlideIndices[accId] ?? activeSlideIndices['global'] ?? 0, Math.max(0, effectiveMedia.length - 1));
                         const currentMedia = effectiveMedia[activeSlide] || effectiveMedia[0];
 
                         return (
                           <div className="space-y-3">
-                            {effectiveMedia.length === 0 ? (
+                            {isThreadsGhostOrPoll ? (
+                              <div className="rounded-2xl border border-dashed border-[#9CC7A8] bg-[#CAE6D1]/20 p-5 min-h-[160px] flex flex-col items-center justify-center text-center space-y-2">
+                                <div className="w-11 h-11 rounded-2xl bg-white border border-[#9CC7A8]/60 shadow-xs flex items-center justify-center text-[#386646]">
+                                  {cardThreadsOpts?.mode === 'ghost' ? (
+                                    <Ghost className="w-5 h-5" />
+                                  ) : (
+                                    <BarChart2 className="w-5 h-5" />
+                                  )}
+                                </div>
+                                <h4 className="text-xs font-bold text-[#182B1E]">
+                                  {cardThreadsOpts?.mode === 'ghost'
+                                    ? 'Ghost Post Active (Text-Only)'
+                                    : 'Threads Poll Active (Text-Only)'}
+                                </h4>
+                                <p className="text-[11px] text-gray-600 max-w-[280px] leading-relaxed">
+                                  {cardThreadsOpts?.mode === 'ghost'
+                                    ? 'Ghost posts expire after 24 hours and send replies to DMs. Media attachments are skipped on Threads.'
+                                    : 'Interactive polls on Threads are text-only. Media attachments are skipped on Threads.'}
+                                </p>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setThreadsSettings((prev) => ({
+                                      ...prev,
+                                      [accId]: {
+                                        ...(cardThreadsOpts || normalizeThreadsOptions()),
+                                        ...(cardThreadsOpts?.mode === 'ghost'
+                                          ? { mode: 'thread' }
+                                          : { pollOptions: [] }),
+                                      },
+                                    }))
+                                  }
+                                  className="mt-1 px-3 py-1 rounded-xl bg-white border border-gray-200 text-[11px] font-semibold text-gray-700 hover:bg-gray-50 cursor-pointer transition-colors"
+                                >
+                                  {cardThreadsOpts?.mode === 'ghost' ? 'Switch back to Thread' : 'Clear Poll'}
+                                </button>
+                              </div>
+                            ) : effectiveMedia.length === 0 ? (
                               /* Soft Grey Dropzone */
                               <div
                                 onClick={customizeMediaPerPlatform ? () => handlePlatformReplaceMedia(accId) : triggerUploadPicker}
@@ -3697,6 +3891,46 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                           </div>
                         )}
                       </div>
+
+                      {/* 4.5. THREADS POST CONTROLS (Ghost Post, Polls, Link, Spoilers, Alt Text) */}
+                      {acc.platform === 'threads' && (() => {
+                        const cardMediaCount = getEffectiveMediaForAccount(acc.id).length;
+                        const cardThreadsOpts = getThreadsOptionsForAccount(acc.id);
+                        return (
+                          <div className="p-3.5 bg-gray-50/75 rounded-2xl border border-gray-200/80 space-y-2.5">
+                            <div className="flex items-center justify-between">
+                              <span className="text-[11px] font-bold text-gray-800 uppercase tracking-wider">
+                                Threads Options
+                              </span>
+                            </div>
+                            <ThreadsComposerControls
+                              compact
+                              value={cardThreadsOpts}
+                              captionText={effectiveCaption}
+                              hasMedia={cardMediaCount > 0}
+                              onChange={(nextOpts) =>
+                                setThreadsSettings((prev) => ({
+                                  ...prev,
+                                  [acc.id]: nextOpts,
+                                }))
+                              }
+                              onAppendToCaption={(snippet) => {
+                                if (isCustomized || selectedAccountIds.length > 1) {
+                                  setAccountCaptions((prev) => ({
+                                    ...prev,
+                                    [acc.id]: {
+                                      ...prev[acc.id],
+                                      caption: `${effectiveCaption}${snippet}`,
+                                    },
+                                  }));
+                                } else {
+                                  setMainCaption((prev) => `${prev}${snippet}`);
+                                }
+                              }}
+                            />
+                          </div>
+                        );
+                      })()}
 
                       {/* 5. EXPANDABLE AI FEATURES ROW (Directly Below Captions) */}
                       <div className="space-y-2">

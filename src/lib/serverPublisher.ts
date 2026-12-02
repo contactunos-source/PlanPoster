@@ -6,7 +6,7 @@ import {
   enforceServerPublishQuota,
   releasePostQuotaOnFailure,
 } from '@/lib/publishGuard';
-import { PostStatus } from '@/types/social';
+import { PostStatus, ThreadsOptions } from '@/types/social';
 import { POST as publishFacebookPOST } from '@/app/api/facebook/publish/route';
 import { POST as publishInstagramPOST } from '@/app/api/instagram/publish/route';
 import { POST as publishThreadsPOST } from '@/app/api/threads/publish/route';
@@ -79,6 +79,7 @@ interface DbPlatformOverride {
   playlistId?: string;
   recordingDate?: string;
   videoLocation?: string;
+  threads?: ThreadsOptions;
 }
 
 interface DbPostRow {
@@ -91,6 +92,7 @@ interface DbPostRow {
   platform_overrides?: (Record<string, DbPlatformOverride | undefined> & {
     account_overrides?: Record<string, DbPlatformOverride | undefined>;
     youtube?: DbPlatformOverride;
+    threads?: DbPlatformOverride;
   }) | null;
   tags?: string[] | null;
   collaborators?: string | string[] | null;
@@ -393,10 +395,9 @@ async function executeLockedPost(
 
       const startTime = Date.now();
       const accountOverride = resolveAccountOverride(lockedPost, account);
-      const rawMedia =
-        accountOverride.media && accountOverride.media.length > 0
-          ? accountOverride.media
-          : lockedPost.media || [];
+      const rawMedia = Array.isArray(accountOverride.media)
+        ? accountOverride.media
+        : lockedPost.media || [];
       const effectiveMedia = [...rawMedia].sort((a, b) => {
         if (typeof a.order === 'number' && typeof b.order === 'number') return a.order - b.order;
         return 0;
@@ -589,6 +590,24 @@ async function executeLockedPost(
             logs.push(`Failed post #${lockedPost.id} on YouTube: ${errMsg}`);
           }
         } else if (account.platform === 'threads') {
+          const threadsOptions =
+            accountOverride.threads ||
+            lockedPost.platform_overrides?.threads?.threads ||
+            undefined;
+          const isThreadsGhost = threadsOptions?.mode === 'ghost';
+          const isThreadsPoll =
+            !isThreadsGhost &&
+            Array.isArray(threadsOptions?.pollOptions) &&
+            threadsOptions.pollOptions.filter((o: string) => typeof o === 'string' && o.trim().length > 0).length >= 2;
+          const isThreadsTextOnly = isThreadsGhost || isThreadsPoll;
+          const threadsMediaUrls = isThreadsTextOnly ? [] : mediaUrls;
+          const threadsMediaUrl = isThreadsTextOnly ? undefined : overrideMediaUrl;
+          const threadsPostType = isThreadsTextOnly
+            ? 'text'
+            : threadsMediaUrls.length > 1
+            ? 'carousel'
+            : effectivePostType;
+
           const data = await invokeJsonRoute(
             publishThreadsPOST,
             '/api/threads/publish',
@@ -596,10 +615,11 @@ async function executeLockedPost(
               threadsUserId: (account.page_id || account.id).replace(/^th_/, ''),
               accessToken,
               message: caption,
-              mediaUrl: overrideMediaUrl,
-              mediaUrls,
-              postType: isCarousel ? 'carousel' : effectivePostType,
+              mediaUrl: threadsMediaUrl,
+              mediaUrls: threadsMediaUrls,
+              postType: threadsPostType,
               username: account.username,
+              threadsOptions,
             },
             { postId: lockedPost.id, workspaceId: lockedPost.workspace_id }
           );
