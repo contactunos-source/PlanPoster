@@ -5,16 +5,12 @@ import {
   Check,
   Sparkles,
   Zap,
-  Lock,
   ChevronLeft,
   ChevronRight,
   Loader2,
   CheckCircle2,
   X,
-  CreditCard,
   Layers,
-  Calendar,
-  RefreshCw,
   ArrowUpRight,
   RotateCcw,
 } from 'lucide-react';
@@ -46,16 +42,6 @@ interface BillingUsageRecord {
   monthlyPosts?: {
     totalUsed?: number;
   };
-}
-
-interface BillingTransactionRecord {
-  id: string;
-  createdAt: string;
-  currency?: string;
-  amount: number;
-  provider?: string;
-  providerPaymentId?: string;
-  status?: string;
 }
 
 interface PlansAndBillingsViewProps {
@@ -104,7 +90,6 @@ export const PlansAndBillingsView: React.FC<PlansAndBillingsViewProps> = ({
   const [showYearlyToast, setShowYearlyToast] = useState(false);
   const [subscriptionData, setSubscriptionData] = useState<BillingSubscriptionRecord | null>(null);
   const [usageData, setUsageData] = useState<BillingUsageRecord | null>(null);
-  const [transactions, setTransactions] = useState<BillingTransactionRecord[]>([]);
   const [isLoadingBilling, setIsLoadingBilling] = useState(Boolean(authUserId));
   const [isCancelling, setIsCancelling] = useState(false);
   const [statusBanner, setStatusBanner] = useState<string | null>(null);
@@ -147,7 +132,6 @@ export const PlansAndBillingsView: React.FC<PlansAndBillingsViewProps> = ({
         if (data?.success) {
           setSubscriptionData(data.subscription || null);
           setUsageData(data.usage || null);
-          setTransactions(Array.isArray(data.transactions) ? data.transactions : []);
         }
       }
     } catch (err) {
@@ -175,7 +159,6 @@ export const PlansAndBillingsView: React.FC<PlansAndBillingsViewProps> = ({
         if (!active || !data?.success) return;
         setSubscriptionData(data.subscription || null);
         setUsageData(data.usage || null);
-        setTransactions(Array.isArray(data.transactions) ? data.transactions : []);
       })
       .catch((err) => console.warn('[PlansAndBillings] Notice loading billing:', err))
       .finally(() => {
@@ -834,84 +817,6 @@ export const PlansAndBillingsView: React.FC<PlansAndBillingsViewProps> = ({
                 </tbody>
               </table>
             </div>
-          </div>
-
-          {/* Payment & Billing History Card */}
-          <div className="bg-white/95 backdrop-blur-md rounded-3xl border border-gray-200/90 shadow-[0_14px_38px_-14px_rgba(15,23,42,0.08)] p-6 space-y-4">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center space-x-2.5">
-                <div className="w-8 h-8 rounded-xl bg-gray-100 text-gray-800 flex items-center justify-center">
-                  <CreditCard className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-black text-gray-950">Billing &amp; Razorpay Receipts</h3>
-                  <p className="text-[11px] text-gray-500">
-                    Your verified subscription invoices and Razorpay transaction records.
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={fetchBillingSummary}
-                className="p-2 rounded-xl hover:bg-gray-100 text-gray-500 transition-colors cursor-pointer"
-                title="Refresh billing records"
-              >
-                <RefreshCw className={`w-4 h-4 ${isLoadingBilling ? 'animate-spin' : ''}`} />
-              </button>
-            </div>
-
-            {transactions.length === 0 ? (
-              <div className="p-6 rounded-2xl bg-gray-50/80 border border-gray-200/70 text-center space-y-1">
-                <div className="text-xs font-bold text-gray-700 flex items-center justify-center space-x-1.5">
-                  <Lock className="w-3.5 h-3.5 text-[#386646]" />
-                  <span>
-                    {isPaidActive
-                      ? 'Your subscription is active. Official receipts will appear here cleanly.'
-                      : 'No billing charges yet — you are on the Free plan (10 posts/month, 3 channels).'}
-                  </span>
-                </div>
-                {subscriptionData?.currentPeriodEnd && (
-                  <p className="text-[11px] text-gray-500 flex items-center justify-center space-x-1">
-                    <Calendar className="w-3 h-3" />
-                    <span>Next cycle: {new Date(subscriptionData.currentPeriodEnd).toLocaleDateString()}</span>
-                  </p>
-                )}
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-xs text-left">
-                  <thead>
-                    <tr className="border-b border-gray-100 text-gray-400 font-bold uppercase text-[10px]">
-                      <th className="py-2.5 px-3">Date</th>
-                      <th className="py-2.5 px-3">Amount</th>
-                      <th className="py-2.5 px-3">Gateway</th>
-                      <th className="py-2.5 px-3">Payment ID</th>
-                      <th className="py-2.5 px-3 text-right">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-100 text-gray-800">
-                    {transactions.map((t) => (
-                      <tr key={t.id} className="hover:bg-gray-50">
-                        <td className="py-3 px-3">{new Date(t.createdAt).toLocaleDateString()}</td>
-                        <td className="py-3 px-3 font-bold">
-                          {t.currency === 'USD' ? '$' : '₹'}
-                          {t.amount}
-                        </td>
-                        <td className="py-3 px-3 capitalize">{t.provider || 'razorpay'}</td>
-                        <td className="py-3 px-3 font-mono text-[11px] text-gray-500">
-                          {t.providerPaymentId}
-                        </td>
-                        <td className="py-3 px-3 text-right">
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#CAE6D1] text-[#182B1E]">
-                            {String(t.status || 'succeeded').toUpperCase()}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
           </div>
         </div>
       </div>
