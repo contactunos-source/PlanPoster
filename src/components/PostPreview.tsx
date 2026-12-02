@@ -60,6 +60,7 @@ export const PostPreview: React.FC<PostPreviewProps> = ({
   const [isDescExpanded, setIsDescExpanded] = useState(false);
   const [previewSlide, setPreviewSlide] = useState(0);
   const [revealThreadsSpoiler, setRevealThreadsSpoiler] = useState(false);
+  const [showAltPreview, setShowAltPreview] = useState(false);
 
   const override =
     (activeAccount && post.accountOverrides?.[activeAccount.id]) ||
@@ -931,12 +932,34 @@ export const PostPreview: React.FC<PostPreviewProps> = ({
                     )}
 
                     {hasAltText && (
-                      <span
-                        title={threadsOpts?.altText}
-                        className="absolute bottom-2 left-2 z-10 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-white"
-                      >
-                        ALT
-                      </span>
+                      <>
+                        {showAltPreview && (
+                          <div className="absolute bottom-9 left-2 right-2 z-20 rounded-xl bg-black/85 backdrop-blur-sm text-white p-2.5 text-[11px] leading-snug shadow-lg border border-white/15">
+                            <div className="flex items-center justify-between gap-2 mb-1">
+                              <span className="font-bold text-[10px] uppercase tracking-wider text-[#CAE6D1]">
+                                Image description (ALT)
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setShowAltPreview(false)}
+                                className="text-white/70 hover:text-white cursor-pointer"
+                                aria-label="Close ALT preview"
+                              >
+                                <X className="w-3 h-3" />
+                              </button>
+                            </div>
+                            <p className="text-white/95 break-words">{threadsOpts?.altText}</p>
+                          </div>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setShowAltPreview((prev) => !prev)}
+                          title={threadsOpts?.altText}
+                          className="absolute bottom-2 left-2 z-10 rounded bg-black/80 hover:bg-black px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-white cursor-pointer transition-colors"
+                        >
+                          ALT
+                        </button>
+                      </>
                     )}
 
                     {mediaList.length > 1 && (

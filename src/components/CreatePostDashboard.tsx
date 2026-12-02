@@ -297,7 +297,7 @@ export interface PublishingModalState {
   }[];
 }
 
-const MAX_UPLOAD_SIZE = 100 * 1024 * 1024; // 100 MB limit (matches Instagram Reels limit)
+const MAX_UPLOAD_SIZE = 100 * 1024 * 1024; // 100 MB limit across Instagram, Facebook & Threads
 
 /**
  * Fallback server upload for small files (<= 4.2 MB) if direct storage upload encounters issues
@@ -466,7 +466,7 @@ const uploadFileWithProgress = async (
           try {
             const errData = JSON.parse(xhr.responseText);
             if (errData?.code === 'EntityTooLarge' || errData?.statusCode === '413' || xhr.status === 413) {
-              friendlyError = 'Sorry, cannot upload it. The file size exceeds the cloud storage limit (maximum 50MB on current cloud plan). Please choose a smaller video or image.';
+              friendlyError = 'Sorry, cannot upload it. The file size exceeds the 100MB cloud storage limit. Please choose a smaller video or image.';
             }
           } catch {
             if (xhr.status === 413) {
@@ -1243,6 +1243,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
   const [isPreviewPanelOpen, setIsPreviewPanelOpen] = useState<boolean>(true);
   const [isMasterCaptionOpen, setIsMasterCaptionOpen] = useState<boolean>(false);
   const [accountFormats, setAccountFormats] = useState<Record<string, string>>({});
+  const [disabledAccountIds, setDisabledAccountIds] = useState<Record<string, boolean>>({});
   const [expandedCaptions, setExpandedCaptions] = useState<Record<string, boolean>>({});
   // Platform-specific media customization
   const [customizeMediaPerPlatform, setCustomizeMediaPerPlatform] = useState<boolean>(false);
@@ -1453,6 +1454,13 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
     });
   }, [selectedAccountIds, accounts, currentPostType]);
 
+  // Accounts currently enabled for publishing/scheduling (excludes channels toggled Off inside their card)
+  const activeTargetAccountIds = useMemo(() => {
+    return visibleAccountIds.filter((accId) => !disabledAccountIds[accId]);
+  }, [visibleAccountIds, disabledAccountIds]);
+
+  const hasNoActiveChannels = activeTargetAccountIds.length === 0;
+
   // Compute selected platforms from selectedAccountIds
   const selectedPlatforms = useMemo(() => {
     const plats = new Set<SocialPlatform>();
@@ -1473,6 +1481,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
     }> = [];
 
     selectedAccountIds.forEach((accId) => {
+      if (disabledAccountIds[accId]) return;
       const acc = accounts.find((a) => a.id === accId);
       if (!acc) return;
 
@@ -1543,6 +1552,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
     mediaList,
     accountFormats,
     currentPostType,
+    disabledAccountIds,
   ]);
 
   const hasBlockingWarning = platformMediaWarnings.length > 0;
@@ -1566,14 +1576,15 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
       return true;
     };
 
-    if (selectedAccountIds.length === 0) {
+    const activeAccounts = selectedAccountIds.filter((accId) => !disabledAccountIds[accId]);
+    if (activeAccounts.length === 0) {
       if (currentPostType === 'text' && (!initialPost?.media || initialPost.media.length === 0)) {
         return false;
       }
       return !mediaList || mediaList.length === 0 || !mediaList.some((m) => !!(m.url || (m as any).file));
     }
 
-    const accountsRequiringMedia = selectedAccountIds.filter(requiresMediaForAccount);
+    const accountsRequiringMedia = activeAccounts.filter(requiresMediaForAccount);
     if (accountsRequiringMedia.length === 0) {
       return false;
     }
@@ -1597,6 +1608,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
     platformMediaMap,
     accounts,
     threadsSettings,
+    disabledAccountIds,
   ]);
 
   // Auto-switch Instagram and Facebook from 'reel' to 'post' if image media is attached
@@ -1812,6 +1824,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
         mainCaption,
         accountCaptions,
         accountFormats,
+        disabledAccountIds,
         accountAspectRatios,
         selectedAccountIds,
         currentPostType,
@@ -1848,6 +1861,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
     mainCaption,
     accountCaptions,
     accountFormats,
+    disabledAccountIds,
     accountAspectRatios,
     selectedAccountIds,
     currentPostType,
@@ -1879,6 +1893,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
       if (d.mainCaption !== undefined) setMainCaption(d.mainCaption);
       if (d.accountCaptions) setAccountCaptions(d.accountCaptions);
       if (d.accountFormats) setAccountFormats(d.accountFormats);
+      if (d.disabledAccountIds) setDisabledAccountIds(d.disabledAccountIds);
       if (d.accountAspectRatios) setAccountAspectRatios(d.accountAspectRatios);
       if (Array.isArray(d.selectedAccountIds) && d.selectedAccountIds.length > 0) setSelectedAccountIds(d.selectedAccountIds);
       if (d.currentPostType) setCurrentPostType(d.currentPostType);
@@ -1957,6 +1972,12 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
       next = selectedAccountIds.filter((accId) => accId !== id);
     } else {
       next = [...selectedAccountIds, id];
+      setDisabledAccountIds((prev) => {
+        if (!prev[id]) return prev;
+        const copy = { ...prev };
+        delete copy[id];
+        return copy;
+      });
     }
     setSelectedAccountIds(next);
     if (rememberAccounts && typeof window !== 'undefined') {
@@ -2264,8 +2285,8 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
     // Idempotency: prevent double-clicks or repeated submissions while in progress
     if (isSubmitting) return;
 
-    if (action !== 'draft' && selectedAccountIds.length === 0) {
-      showToast('Please select at least one social platform to publish to.');
+    if (action !== 'draft' && activeTargetAccountIds.length === 0) {
+      showToast('Please enable at least one social platform to publish to.');
       return;
     }
 
@@ -2285,7 +2306,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
 
     // Threads Phase 1 validation (500 chars, Ghost Post text-only requirement, Poll 2-4 options, HTTP Link, Alt Text)
     if (action !== 'draft') {
-      for (const accId of selectedAccountIds) {
+      for (const accId of activeTargetAccountIds) {
         const acc = accounts.find((a) => a.id === accId);
         if (!acc || acc.platform !== 'threads') continue;
         const tOpts = getThreadsOptionsForAccount(accId);
@@ -2414,7 +2435,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
 
       const resolvedPlatformMediaMap: Record<string, PostMedia[]> = { ...platformMediaMap };
       if (customizeMediaPerPlatform) {
-        for (const accId of selectedAccountIds) {
+        for (const accId of activeTargetAccountIds) {
           const perAccList = resolvedPlatformMediaMap[accId];
           if (perAccList && perAccList.some(needsMediaPrep)) {
             try {
@@ -2461,7 +2482,12 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
       const formatCounts: Record<string, number> = {};
       let hasNonStoryInstagramCollabTarget = false;
 
-      for (const accId of selectedAccountIds) {
+      const targetDispatchIds =
+        action === 'draft'
+          ? (activeTargetAccountIds.length > 0 ? activeTargetAccountIds : selectedAccountIds)
+          : activeTargetAccountIds;
+
+      for (const accId of targetDispatchIds) {
         const acc = accounts.find((a) => a.id === accId);
         if (!acc) continue;
 
@@ -2670,7 +2696,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
 
       const payload: Partial<Post> = {
         content: mainCaption,
-        targetAccountIds: action === 'draft' ? selectedAccountIds : visibleAccountIds,
+        targetAccountIds: targetDispatchIds,
         media: finalMediaList,
         postType: dominantFormat as PostType,
         platformOverrides: platformOverrides,
@@ -2686,7 +2712,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
 
       // Real-Time Centralized Publishing Progress Loader for Immediate Dispatch
       if (action === 'publish-now') {
-        const initialDestinations = selectedAccountIds.map((accId) => {
+        const initialDestinations = targetDispatchIds.map((accId) => {
           const acc = accounts.find((a) => a.id === accId);
           return {
             accountId: accId,
@@ -2916,6 +2942,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                 .filter((a) => isPlatformSupportedForPostType(a.platform, currentPostType))
                 .map((a) => a.id);
               setSelectedAccountIds(supportedAccIds);
+              setDisabledAccountIds({});
               if (rememberAccounts && typeof window !== 'undefined') {
                 localStorage.setItem('pb_remembered_accounts', JSON.stringify(supportedAccIds));
               }
@@ -3147,25 +3174,61 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
 
               return (
                 <div className="pt-3 border-t border-gray-100 space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <PlatformLogo platform="threads" className="w-4 h-4" />
                       <span className="text-xs font-bold text-gray-900">
                         Threads Options
                       </span>
-                      <span className="text-[11px] text-gray-500">
-                        {selectedThreadsAccounts.length === 1
-                          ? `@${selectedThreadsAccounts[0].username}`
-                          : `${selectedThreadsAccounts.length} Threads channels`}
-                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      {selectedThreadsAccounts.map((tAcc) => {
+                        const isEnabled = !disabledAccountIds[tAcc.id];
+                        return (
+                          <button
+                            key={tAcc.id}
+                            type="button"
+                            onClick={() =>
+                              setDisabledAccountIds((prev) => ({
+                                ...prev,
+                                [tAcc.id]: !prev[tAcc.id],
+                              }))
+                            }
+                            title={
+                              isEnabled
+                                ? 'Enabled — click to disable Threads for this post'
+                                : 'Disabled — click to enable Threads for this post'
+                            }
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer ${
+                              isEnabled
+                                ? 'bg-gray-900 text-white shadow-2xs'
+                                : 'bg-gray-100 text-gray-500 border border-dashed border-gray-300 hover:bg-gray-200/80'
+                            }`}
+                          >
+                            <span
+                              className={`w-1.5 h-1.5 rounded-full ${
+                                isEnabled ? 'bg-[#7EB38F]' : 'bg-gray-400'
+                              }`}
+                            />
+                            <span>@{tAcc.username}</span>
+                            {!isEnabled && <span className="text-[10px]">· Off</span>}
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
-                  <ThreadsComposerControls
-                    value={activeThreadsOpts}
-                    captionText={mainCaption}
-                    hasMedia={false}
-                    onChange={updateSelectedThreads}
-                  />
+                  {selectedThreadsAccounts.some((tAcc) => !disabledAccountIds[tAcc.id]) ? (
+                    <ThreadsComposerControls
+                      value={activeThreadsOpts}
+                      captionText={mainCaption}
+                      hasMedia={false}
+                      onChange={updateSelectedThreads}
+                    />
+                  ) : (
+                    <div className="rounded-xl bg-gray-50 border border-dashed border-gray-300 px-3 py-2.5 text-[11px] text-gray-500 text-center">
+                      Threads is disabled for this post. Click the channel button above to re-enable.
+                    </div>
+                  )}
                 </div>
               );
             })()}
@@ -3211,6 +3274,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                       ? 'reel'
                       : 'post');
                   const isCaptionOpen = expandedCaptions[accId] ?? false;
+                  const isDisabledInCard = Boolean(disabledAccountIds[acc.id]);
                   const accCaption = accountCaptions[accId]?.caption ?? '';
                   const isCustomized = accCaption.trim().length > 0;
                   const effectiveCaption = isCustomized ? accCaption : mainCaption;
@@ -3220,7 +3284,11 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                   return (
                     <div
                       key={acc.id}
-                      className="bg-white rounded-3xl border border-gray-200/90 shadow-xs p-5 space-y-4 w-[420px] min-w-[420px] max-w-[420px] shrink-0 flex flex-col transition-all"
+                      className={`rounded-3xl border p-5 space-y-4 w-[420px] min-w-[420px] max-w-[420px] shrink-0 flex flex-col transition-all ${
+                        isDisabledInCard
+                          ? 'bg-gray-50/70 border-gray-200/80 shadow-none'
+                          : 'bg-white border-gray-200/90 shadow-xs'
+                      }`}
                     >
                       {/* 1. PLATFORM HEADER (Actual Account Profile Picture/Logo Only - No Unnecessary Text) */}
                       <div className="flex items-center justify-between pb-3 border-b border-gray-100">
@@ -3302,6 +3370,25 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                               key={fmt.id}
                               type="button"
                               onClick={() => {
+                                if (isSingle) {
+                                  const nextDisabled = !isDisabledInCard;
+                                  setDisabledAccountIds((prev) => ({
+                                    ...prev,
+                                    [acc.id]: nextDisabled,
+                                  }));
+                                  showToast(
+                                    nextDisabled
+                                      ? `${config.name} disabled for this post. Click ${fmt.label} again to enable.`
+                                      : `${config.name} enabled for this post.`
+                                  );
+                                  return;
+                                }
+                                if (isDisabledInCard) {
+                                  setDisabledAccountIds((prev) => ({
+                                    ...prev,
+                                    [acc.id]: false,
+                                  }));
+                                }
                                 handleSelectFormat(acc.id, acc.platform, fmt.id);
                                 // Default aspect ratio based on selected format
                                 if (fmt.id === 'reel' || fmt.id === 'story' || fmt.id === 'short') {
@@ -3310,21 +3397,47 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                                   setAccountAspectRatios(prev => ({ ...prev, [acc.id]: '16:9' }));
                                 }
                               }}
+                              title={
+                                isSingle
+                                  ? isDisabledInCard
+                                    ? `Disabled — click to enable ${config.name} for this post`
+                                    : `Enabled — click to disable ${config.name} for this post`
+                                  : `Switch format to ${fmt.label}`
+                              }
                               className={`${
                                 isSingle
-                                  ? 'py-1 px-5 rounded-full text-xs font-bold w-auto min-w-[100px] max-w-[140px] mx-auto shadow-2xs'
+                                  ? 'py-1.5 px-4 rounded-full text-xs font-bold w-auto min-w-[120px] mx-auto inline-flex items-center justify-center gap-1.5 shadow-2xs'
                                   : 'flex-1 py-1.5 px-3 rounded-xl text-xs font-semibold'
                               } transition-all cursor-pointer text-center ${
-                                isActive
+                                isSingle
+                                  ? isDisabledInCard
+                                    ? 'bg-gray-100 text-gray-500 border border-dashed border-gray-300 hover:bg-gray-200/80'
+                                    : 'bg-gray-900 text-white shadow-xs hover:bg-gray-800'
+                                  : isActive
                                   ? 'bg-gray-900 text-white shadow-xs'
                                   : 'bg-gray-100/80 text-gray-700 hover:bg-gray-200/80'
                               }`}
                             >
-                              {fmt.label}
+                              {isSingle && (
+                                <span
+                                  className={`w-1.5 h-1.5 rounded-full transition-colors ${
+                                    isDisabledInCard ? 'bg-gray-400' : 'bg-[#7EB38F]'
+                                  }`}
+                                />
+                              )}
+                              <span>{isSingle && isDisabledInCard ? `${fmt.label} · Off` : fmt.label}</span>
                             </button>
                           );
                         })}
                       </div>
+
+                      {isDisabledInCard && (
+                        <div className="rounded-xl bg-gray-100/80 border border-dashed border-gray-300 px-3 py-2 text-center text-[11px] text-gray-500 font-medium">
+                          {config.name} is paused for this post. Click the button above to re-enable.
+                        </div>
+                      )}
+
+                      <div className={isDisabledInCard ? 'opacity-45 pointer-events-none select-none space-y-4 transition-opacity' : 'space-y-4'}>
 
                       {/* Professional Edit Media Button below format selector (ratios, freedom crop & customization) */}
                       {(() => {
@@ -4415,6 +4528,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                             )}
                         </div>
                       )}
+                      </div>
                     </div>
                   );
                 })
@@ -4443,6 +4557,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                       const acc = accounts.find((a) => a.id === accId);
                       if (!acc) return null;
                       const isActive = previewCarouselIndex === idx;
+                      const isAccDisabled = Boolean(disabledAccountIds[accId]);
                       const accFmt = accountFormats[accId] || (acc.platform === 'youtube' ? 'short' : (currentPostType === 'video' ? 'reel' : 'post'));
 
                       return (
@@ -4457,13 +4572,15 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                           className={`flex items-center space-x-2 px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
                             isActive
                               ? 'bg-gray-900 text-white shadow-xs'
+                              : isAccDisabled
+                              ? 'bg-gray-100/70 text-gray-400 border border-dashed border-gray-300'
                               : 'bg-white text-gray-600 border border-gray-200/80 hover:bg-gray-100 hover:text-gray-900'
                           }`}
                         >
                           <PlatformLogo platform={acc.platform} className="w-3.5 h-3.5" />
                           <span className="truncate max-w-[120px]">{acc.displayName || acc.username}</span>
                           <span className={`text-[10px] uppercase font-bold px-1.5 py-0.5 rounded-md ${isActive ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-500'}`}>
-                            {accFmt}
+                            {isAccDisabled ? 'Off' : accFmt}
                           </span>
                         </button>
                       );
@@ -4651,11 +4768,13 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                   {/* Schedule Post Action Button */}
                   <button
                     type="button"
-                    disabled={isSubmitting || !isScheduleValid || hasBlockingWarning || isMediaMissing}
+                    disabled={isSubmitting || !isScheduleValid || hasBlockingWarning || isMediaMissing || hasNoActiveChannels}
                     onClick={() => handleExecute('schedule')}
                     className="w-full py-3.5 px-4 rounded-xl font-bold bg-[#CAE6D1] hover:bg-[#B5D9BF] active:bg-[#A0CAA9] text-[#182B1E] border border-[#9CC7A8] flex items-center justify-center space-x-2 text-sm shadow-md transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                     title={
-                      hasBlockingWarning
+                      hasNoActiveChannels
+                        ? 'Please enable at least one social channel above to schedule this post.'
+                        : hasBlockingWarning
                         ? platformMediaWarnings[0]?.issue
                         : isMediaMissing
                         ? 'Please attach media (image, video, or carousel) to schedule this post.'
@@ -4686,11 +4805,13 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                 <div className="space-y-4">
                   <button
                     type="button"
-                    disabled={isSubmitting || hasBlockingWarning || isMediaMissing}
+                    disabled={isSubmitting || hasBlockingWarning || isMediaMissing || hasNoActiveChannels}
                     onClick={() => handleExecute('publish-now')}
                     className="w-full py-3.5 px-4 rounded-xl font-bold bg-[#CAE6D1] hover:bg-[#B5D9BF] active:bg-[#A0CAA9] text-[#182B1E] border border-[#9CC7A8] flex items-center justify-center space-x-2 text-sm shadow-md transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                     title={
-                      hasBlockingWarning
+                      hasNoActiveChannels
+                        ? 'Please enable at least one social channel above to publish live.'
+                        : hasBlockingWarning
                         ? platformMediaWarnings[0]?.issue
                         : isMediaMissing
                         ? 'Please attach media (image, video, or carousel) to publish live.'

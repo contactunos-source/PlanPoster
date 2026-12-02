@@ -38,9 +38,10 @@ export async function normalizeImageForSocialUpload(file: File): Promise<File> {
     const MAX_HEIGHT = 2560;
     const needsResize = srcW > MAX_WIDTH || srcH > MAX_HEIGHT;
     const isJpeg = mime === 'image/jpeg' || mime === 'image/jpg' || ext === 'jpg' || ext === 'jpeg';
+    const isSmallJpeg = isJpeg && !needsResize && file.size <= 7 * 1024 * 1024;
     const isSmallPng = (mime === 'image/png' || ext === 'png') && !needsResize && file.size <= 900 * 1024;
 
-    if (!needsResize && (isJpeg || isSmallPng)) {
+    if (!needsResize && (isSmallJpeg || isSmallPng)) {
       return file;
     }
 

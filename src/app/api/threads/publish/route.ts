@@ -451,8 +451,13 @@ async function handleThreadsPublish(body: ThreadsPublishRequestBody) {
     };
 
     let publishedId = '';
+    const isLargeOrVideoPost =
+      isCarousel ||
+      postType === 'video' ||
+      postType === 'reel' ||
+      effectiveMediaUrls.some((u) => /\.(mp4|mov|webm|avi|m4v)$/i.test(u));
     try {
-      publishedId = await runPublishPipeline(true, 18, 4);
+      publishedId = await runPublishPipeline(true, isLargeOrVideoPost ? 26 : 18, 4);
     } catch (primaryErr: unknown) {
       const msgLower =
         primaryErr instanceof Error ? primaryErr.message.toLowerCase() : '';
@@ -527,9 +532,9 @@ async function waitForContainerReady(containerId: string, accessToken: string, m
         data.error_message ||
           (data.status === 'EXPIRED'
             ? 'Media container expired on Threads before publishing.'
-            : 'Media processing failed on Threads. Ensure image is JPG/PNG (<= 1440px wide, < 8 MB).')
+            : 'Media processing failed on Threads. Ensure images are JPG/PNG (<= 1440px wide, < 8 MB) and videos are MP4/MOV (<= 100 MB, <= 5 min).')
       );
     }
   }
-  throw new Error('Threads media processing timed out. Please try a smaller JPG/PNG image and retry.');
+  throw new Error('Threads media processing timed out. Please try again.');
 }

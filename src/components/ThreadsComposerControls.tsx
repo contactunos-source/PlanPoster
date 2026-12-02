@@ -505,6 +505,9 @@ export const ThreadsComposerControls: React.FC<ThreadsComposerControlsProps> = (
             placeholder="Describe your photo or video for people using screen readers..."
             className="w-full px-3 py-2 text-xs rounded-xl border border-gray-200 bg-gray-50/70 focus:bg-white focus:outline-hidden focus:border-[#5A916B] resize-none h-20"
           />
+          <p className="text-[10px] text-gray-500 leading-snug">
+            Hidden from the caption—read aloud by screen readers and viewable by tapping the <strong>ALT</strong> badge on your Threads post.
+          </p>
         </div>
       )}
     </div>
