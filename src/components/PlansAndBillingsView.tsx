@@ -5,7 +5,6 @@ import {
   Check,
   Sparkles,
   Zap,
-  ShieldCheck,
   Lock,
   ChevronLeft,
   ChevronRight,
@@ -90,10 +89,6 @@ const COMPARISON_ROWS: Array<{
   {
     label: 'Analytics & Insights',
     renderValue: (p) => (p.analyticsTier === 'advanced' ? 'Advanced Insights' : 'Core Analytics'),
-  },
-  {
-    label: 'Official OAuth 2.0 Security',
-    renderValue: () => 'Meta & Google Verified',
   },
 ];
 
@@ -478,7 +473,7 @@ export const PlansAndBillingsView: React.FC<PlansAndBillingsViewProps> = ({
               >
                 <span>Yearly</span>
                 <span className="text-[10px] font-black px-1.5 py-0.5 rounded-full bg-white/80 text-[#386646]">
-                  Save up to 17%
+                  Save up to 20%
                 </span>
               </button>
             </div>
@@ -798,10 +793,6 @@ export const PlansAndBillingsView: React.FC<PlansAndBillingsViewProps> = ({
                     Failed posts never count toward your quota on any tier.
                   </p>
                 </div>
-              </div>
-              <div className="flex items-center space-x-1.5 text-[11px] font-semibold text-[#386646]">
-                <ShieldCheck className="w-4 h-4" />
-                <span>256-bit Encrypted Razorpay Billing</span>
               </div>
             </div>
 
