@@ -92,6 +92,7 @@ import {
 import { BUILTIN_AUDIO_PRESETS, getBuiltInAudioBlobUrl } from '@/lib/audioPresets';
 import { renderStoryImageWithTextOverlay } from '@/lib/storyTextCanvas';
 import { composeInstagramMp4Media } from '@/lib/videoCompositor';
+import { normalizeImageForSocialUpload } from '@/lib/mediaNormalizer';
 
 interface CreatePostDashboardProps {
   postType: 'text' | 'image' | 'video';
@@ -353,10 +354,13 @@ const fallbackToServerUpload = (
  * - Real-time byte progress (1% to 100%) during streaming.
  * - Friendly polite warnings instead of technical HTTP errors.
  */
-const uploadFileWithProgress = (
-  file: File,
+const uploadFileWithProgress = async (
+  rawFile: File,
   onProgress: (percent: number, loaded: number, total: number, stage: MediaUploadState['stage']) => void
 ): Promise<{ success: boolean; url?: string; thumbnailUrl?: string; error?: string }> => {
+  onProgress(1, 0, rawFile.size, 'preparing');
+  const file = await normalizeImageForSocialUpload(rawFile);
+
   return new Promise((resolve) => {
     // 1. Pre-flight file size check
     if (file.size > MAX_UPLOAD_SIZE) {
@@ -2346,31 +2350,50 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
 
     setSubmittingAction(action);
     try {
+      const needsMediaPrep = (m: PostMedia): boolean => {
+        if (!m.url) return false;
+        if (m.url.startsWith('blob:') || m.url.startsWith('data:')) return true;
+        if (
+          m.type === 'image' &&
+          (/\.(webp|avif|bmp)(\?|$)/i.test(m.url) ||
+            (/\.(png)(\?|$)/i.test(m.url) && (m.size || 0) > 900 * 1024))
+        ) {
+          return true;
+        }
+        return false;
+      };
+
       const resolveTemporaryMedia = async (items: PostMedia[]): Promise<PostMedia[]> => {
-        const hasTemp = items.some(
-          (m) => m.url && (m.url.startsWith('blob:') || m.url.startsWith('data:'))
-        );
-        if (!hasTemp) return [...items];
+        if (!items.some(needsMediaPrep)) return [...items];
 
         return Promise.all(
           items.map(async (item) => {
-            if (item.url && (item.url.startsWith('blob:') || item.url.startsWith('data:'))) {
+            if (needsMediaPrep(item)) {
               try {
                 const res = await fetch(item.url);
                 const blobData = await res.blob();
-                const fileObj = new File([blobData], item.name || 'upload.jpg', {
+                const origFile = new File([blobData], item.name || 'upload.jpg', {
                   type: blobData.type || (item.type === 'video' ? 'video/mp4' : 'image/jpeg'),
                 });
-                const uploadRes = await uploadFileWithProgress(fileObj, () => {});
+                const isTempScheme = item.url.startsWith('blob:') || item.url.startsWith('data:');
+                const normalized =
+                  item.type === 'image' ? await normalizeImageForSocialUpload(origFile) : origFile;
+                // Only re-upload existing remote HTTPS files if normalization actually converted/shrank them
+                if (!isTempScheme && normalized === origFile) {
+                  return item;
+                }
+                const uploadRes = await uploadFileWithProgress(normalized, () => {});
                 if (uploadRes.success && uploadRes.url) {
                   return {
                     ...item,
+                    name: normalized.name || item.name,
+                    size: normalized.size || item.size,
                     url: uploadRes.url,
                     thumbnailUrl: uploadRes.thumbnailUrl || uploadRes.url,
                   };
                 }
               } catch (uploadErr) {
-                console.error('Pre-submit temporary media upload error:', uploadErr);
+                console.error('Pre-submit media preparation error:', uploadErr);
               }
             }
             return item;
@@ -2378,17 +2401,14 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
         );
       };
 
-      // Resolve any temporary local blob:/data: URLs across both shared and per-platform media so APIs receive real HTTPS URLs
+      // Resolve temporary blob:/data: URLs and normalize oversized (>1440px) PNG/WebP images before API dispatch
       let finalMediaList: PostMedia[] = [...mediaList];
-      const hasTempGlobal = finalMediaList.some(
-        (m) => m.url && (m.url.startsWith('blob:') || m.url.startsWith('data:'))
-      );
-      if (hasTempGlobal) {
+      if (finalMediaList.some(needsMediaPrep)) {
         try {
           finalMediaList = await resolveTemporaryMedia(finalMediaList);
           setMediaList(finalMediaList);
         } catch (err) {
-          console.error('Error resolving global media URLs:', err);
+          console.error('Error preparing global media URLs:', err);
         }
       }
 
@@ -2396,14 +2416,11 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
       if (customizeMediaPerPlatform) {
         for (const accId of selectedAccountIds) {
           const perAccList = resolvedPlatformMediaMap[accId];
-          if (
-            perAccList &&
-            perAccList.some((m) => m.url && (m.url.startsWith('blob:') || m.url.startsWith('data:')))
-          ) {
+          if (perAccList && perAccList.some(needsMediaPrep)) {
             try {
               resolvedPlatformMediaMap[accId] = await resolveTemporaryMedia(perAccList);
             } catch (err) {
-              console.error(`Error resolving per-platform media URLs for ${accId}:`, err);
+              console.error(`Error preparing per-platform media URLs for ${accId}:`, err);
             }
           }
         }
