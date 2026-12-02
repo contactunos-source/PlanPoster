@@ -15,11 +15,13 @@ import {
   ExternalLink,
   Crown,
   MessageSquareHeart,
+  TrendingUp,
 } from 'lucide-react';
 import { PlanPosterLogo } from '@/components/PlanPosterLogo';
 
 export type AdminTab =
   | 'overview'
+  | 'growth'
   | 'users'
   | 'billing'
   | 'devices'
@@ -51,6 +53,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
     badge?: string;
   }> = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+    { id: 'growth', label: 'Growth & Retention', icon: TrendingUp, badge: 'Live' },
     { id: 'users', label: 'Users', icon: Users },
     { id: 'billing', label: 'Subscriptions & Billing', icon: CreditCard },
     { id: 'devices', label: 'Analytics & Devices', icon: Smartphone },

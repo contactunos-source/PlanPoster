@@ -144,6 +144,17 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             })}
           </div>
 
+          {/* Growth & Retention Quick Button */}
+          <button
+            type="button"
+            onClick={() => onNavigateTab?.('growth')}
+            className="px-3.5 py-2 rounded-xl border border-[#A2DC20] bg-[#C4F248] hover:bg-[#B4EB38] text-xs font-extrabold text-gray-950 flex items-center space-x-1.5 transition-colors cursor-pointer shadow-2xs"
+            title="Open dedicated Launch, DAU & Retention Cohort Telemetry Page"
+          >
+            <TrendingUp className="w-3.5 h-3.5 text-gray-950" />
+            <span>Launch &amp; Retention</span>
+          </button>
+
           {/* Refresh Button */}
           <button
             type="button"

@@ -162,12 +162,31 @@ export async function POST(req: NextRequest) {
             role: email === (process.env.OWNER_EMAIL || 'planposter.team@gmail.com') ? 'owner' : 'customer',
             status: 'active',
             plan: 'free',
+            country: clientTelemetry.country,
+            device_category: clientTelemetry.deviceCategory,
+            browser: clientTelemetry.browser,
+            os: clientTelemetry.os,
             created_at: createdAt || new Date().toISOString(),
             last_active_at: new Date().toISOString(),
             updated_at: new Date().toISOString(),
           },
           { onConflict: 'id' }
         );
+
+        if (id !== 'usr_guest_demo') {
+          await client.rpc('record_user_heartbeat', {
+            p_user_id: id,
+            p_session_id: `sync_${new Date().toISOString().slice(0, 10)}_${id.slice(0, 8)}`,
+            p_device_category: clientTelemetry.deviceCategory,
+            p_browser: clientTelemetry.browser,
+            p_os: clientTelemetry.os,
+            p_delta_seconds: 0,
+            p_path: '/dashboard',
+            p_event_type: 'user_sync',
+            p_tz: 'Asia/Kolkata',
+            p_metadata: { country: clientTelemetry.country },
+          });
+        }
       } catch (dbErr) {
         console.warn('[UserSyncAPI] Notice upserting to Supabase user_profiles:', dbErr);
       }

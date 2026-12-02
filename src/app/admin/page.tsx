@@ -11,6 +11,8 @@ import { ActivityLogsView } from '@/components/admin/ActivityLogsView';
 import { SystemHealthView } from '@/components/admin/SystemHealthView';
 import { SecuritySettingsView } from '@/components/admin/SecuritySettingsView';
 import { FeedbackAdminView } from '@/components/admin/FeedbackAdminView';
+import { GrowthTelemetryView, GrowthPreset } from '@/components/admin/GrowthTelemetryView';
+import type { GrowthTelemetryPayload } from '@/app/api/admin/growth/route';
 import { UserDetailModal } from '@/components/admin/UserDetailModal';
 import { AdminOverviewStats, AdminCustomerProfile } from '@/lib/admin/service';
 import { Loader2 } from 'lucide-react';
@@ -27,6 +29,7 @@ export default function AdminPage() {
       const tab = params.get('tab') as AdminTab;
       const valid: AdminTab[] = [
         'overview',
+        'growth',
         'users',
         'billing',
         'devices',
@@ -69,6 +72,7 @@ export default function AdminPage() {
       const tab = params.get('tab') as AdminTab;
       const valid: AdminTab[] = [
         'overview',
+        'growth',
         'users',
         'billing',
         'devices',
@@ -197,6 +201,14 @@ export default function AdminPage() {
   // System health state
   const [systemHealth, setSystemHealth] = useState<any | null>(null);
   const [isHealthLoading, setIsHealthLoading] = useState(false);
+
+  // Growth & cohort telemetry state
+  const [growthData, setGrowthData] = useState<GrowthTelemetryPayload | null>(null);
+  const [isGrowthLoading, setIsGrowthLoading] = useState(false);
+  const [growthPreset, setGrowthPreset] = useState<GrowthPreset>('all');
+  const [growthCustomStart, setGrowthCustomStart] = useState<string>('');
+  const [growthCustomEnd, setGrowthCustomEnd] = useState<string>('');
+  const [growthAutoRefresh, setGrowthAutoRefresh] = useState<boolean>(true);
 
   // 1. Check session upon initial mount
   useEffect(() => {
@@ -353,11 +365,46 @@ export default function AdminPage() {
     }
   }, []);
 
+  const fetchGrowth = useCallback(
+    async (
+      targetPreset: GrowthPreset = growthPreset,
+      start: string = growthCustomStart,
+      end: string = growthCustomEnd
+    ) => {
+      setIsGrowthLoading(true);
+      try {
+        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata';
+        const params = new URLSearchParams({ preset: targetPreset, tz });
+        if (targetPreset === 'custom' && start && end) {
+          params.set('startDate', start);
+          params.set('endDate', end);
+        }
+        const res = await fetch(`/api/admin/growth?${params.toString()}`);
+        const json = await res.json();
+        if (json.success && json.data) {
+          setGrowthData(json.data as GrowthTelemetryPayload);
+          if (!growthCustomStart && json.data.window?.startDate) {
+            setGrowthCustomStart(json.data.window.startDate);
+          }
+          if (!growthCustomEnd && json.data.window?.endDate) {
+            setGrowthCustomEnd(json.data.window.endDate);
+          }
+        }
+      } catch (e) {
+        console.warn('Growth telemetry fetch error:', e);
+      } finally {
+        setIsGrowthLoading(false);
+      }
+    },
+    [growthPreset, growthCustomStart, growthCustomEnd]
+  );
+
   // 3. Tab-based data trigger
   useEffect(() => {
     if (!isAuthenticated) return;
 
     if (activeTab === 'overview') fetchOverview(overviewTimeframe);
+    else if (activeTab === 'growth') fetchGrowth(growthPreset, growthCustomStart, growthCustomEnd);
     else if (activeTab === 'users') {
       fetchUsers();
       fetchAccounts();
@@ -371,6 +418,10 @@ export default function AdminPage() {
     isAuthenticated,
     activeTab,
     fetchOverview,
+    fetchGrowth,
+    growthPreset,
+    growthCustomStart,
+    growthCustomEnd,
     fetchUsers,
     fetchAccounts,
     fetchPosts,
@@ -379,6 +430,15 @@ export default function AdminPage() {
     fetchActivity,
     fetchSystemHealth,
   ]);
+
+  // 30s live auto-refresh while inspecting Growth & Retention tab
+  useEffect(() => {
+    if (!isAuthenticated || activeTab !== 'growth' || !growthAutoRefresh) return;
+    const id = setInterval(() => {
+      fetchGrowth(growthPreset, growthCustomStart, growthCustomEnd);
+    }, 30_000);
+    return () => clearInterval(id);
+  }, [isAuthenticated, activeTab, growthAutoRefresh, growthPreset, growthCustomStart, growthCustomEnd, fetchGrowth]);
 
   // Actions
   const handleLogout = async () => {
@@ -506,7 +566,32 @@ export default function AdminPage() {
                 fetchOverview(tf);
               }}
               onRefresh={() => fetchOverview(overviewTimeframe)}
-              onNavigateTab={setActiveTab}
+              onNavigateTab={handleAdminTabChange}
+            />
+          )}
+
+          {activeTab === 'growth' && (
+            <GrowthTelemetryView
+              data={growthData}
+              isLoading={isGrowthLoading}
+              preset={growthPreset}
+              customStart={growthCustomStart}
+              customEnd={growthCustomEnd}
+              autoRefresh={growthAutoRefresh}
+              onToggleAutoRefresh={() => setGrowthAutoRefresh((v) => !v)}
+              onPresetChange={(nextPreset) => {
+                setGrowthPreset(nextPreset);
+                if (nextPreset !== 'custom') {
+                  fetchGrowth(nextPreset, '', '');
+                }
+              }}
+              onCustomRangeApply={(s, e) => {
+                setGrowthCustomStart(s);
+                setGrowthCustomEnd(e);
+                setGrowthPreset('custom');
+                fetchGrowth('custom', s, e);
+              }}
+              onRefresh={() => fetchGrowth(growthPreset, growthCustomStart, growthCustomEnd)}
             />
           )}
 

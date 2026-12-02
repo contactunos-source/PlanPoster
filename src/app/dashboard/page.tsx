@@ -19,6 +19,7 @@ import { Post, SocialAccount, Workspace, PostMedia, PostType, SocialPlatform } f
 import { executePostPublish } from '@/lib/publisher';
 import { supabase, signInWithGoogle, signOutUser, getGuestUser, signInAsGuest, getAuthHeaders } from '@/lib/supabase';
 import { syncUserProfile } from '@/lib/userSync';
+import { TelemetryTracker } from '@/components/TelemetryTracker';
 import {
   Globe,
   ArrowLeft,
@@ -1207,6 +1208,7 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
 
   return (
     <div className="flex h-screen bg-[#F9FAFB] overflow-hidden font-sans text-gray-900">
+      <TelemetryTracker userId={authUser?.id} activeTab={activeTab} />
       {/* Plan Poster Sidebar (Responsive Drawer on Mobile, Fixed on Desktop) */}
       <Sidebar
         activeTab={activeTab}
