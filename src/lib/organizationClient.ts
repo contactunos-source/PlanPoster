@@ -20,17 +20,6 @@ export function formatOrganizationCreationDate(isoDate?: string | null): string 
   }).format(parsed);
 }
 
-export function formatShortCreationDate(isoDate?: string | null): string {
-  if (!isoDate) return '';
-  const parsed = new Date(isoDate);
-  if (Number.isNaN(parsed.getTime())) return '';
-  return new Intl.DateTimeFormat('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  }).format(parsed);
-}
-
 export interface AuthUserLike {
   id?: string;
   email?: string | null;
