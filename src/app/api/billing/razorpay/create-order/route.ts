@@ -26,55 +26,67 @@ export async function POST(req: NextRequest) {
     const totalAmountInr = isYearly ? planConfig.yearlyPriceInr : planConfig.priceInr;
     const amountInPaise = totalAmountInr * 100;
 
-    const keyId = process.env.RAZORPAY_KEY_ID || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || '';
-    const keySecret = process.env.RAZORPAY_KEY_SECRET || '';
+    const keyId = (process.env.RAZORPAY_KEY_ID || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || '').trim();
+    const keySecret = (process.env.RAZORPAY_KEY_SECRET || '').trim();
+    const hasConfiguredKeys =
+      Boolean(keyId && keySecret) &&
+      !keyId.includes('placeholder') &&
+      !keySecret.includes('placeholder');
 
-    let orderId = `order_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    if (!hasConfiguredKeys) {
+      return NextResponse.json(
+        {
+          success: false,
+          code: 'RAZORPAY_NOT_CONFIGURED',
+          error:
+            'Razorpay checkout is not active yet. Add live Razorpay credentials to enable instant plan upgrades.',
+        },
+        { status: 503 }
+      );
+    }
+
     const receipt = `rcpt_${planId}_${Date.now()}`.slice(0, 40);
+    const basicAuth = Buffer.from(`${keyId}:${keySecret}`).toString('base64');
+    const rzpRes = await fetch('https://api.razorpay.com/v1/orders', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Basic ${basicAuth}`,
+      },
+      body: JSON.stringify({
+        amount: amountInPaise,
+        currency: 'INR',
+        receipt,
+        notes: {
+          planId,
+          planName: planConfig.name,
+          channelsLimit: planConfig.channelsLimit,
+          billingInterval: isYearly ? 'yearly' : 'monthly',
+          userId: userId || 'customer',
+          userEmail: userEmail || '',
+        },
+      }),
+    });
 
-    // Call official Razorpay Orders API if configured
-    if (keyId && keySecret && !keyId.includes('placeholder')) {
-      try {
-        const basicAuth = Buffer.from(`${keyId}:${keySecret}`).toString('base64');
-        const res = await fetch('https://api.razorpay.com/v1/orders', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Basic ${basicAuth}`,
-          },
-          body: JSON.stringify({
-            amount: amountInPaise,
-            currency: 'INR',
-            receipt,
-            notes: {
-              planId,
-              planName: planConfig.name,
-              channelsLimit: planConfig.channelsLimit,
-              billingInterval: isYearly ? 'yearly' : 'monthly',
-              userId: userId || 'customer',
-              userEmail: userEmail || '',
-            },
-          }),
-        });
-
-        if (res.ok) {
-          const data = await res.json();
-          if (data.id) {
-            orderId = data.id;
-          }
-        } else {
-          const errData = await res.json().catch(() => ({}));
-          console.warn('[Razorpay API] Order creation notice:', res.status, errData);
-        }
-      } catch (rErr) {
-        console.warn('[Razorpay API] Order request notice:', rErr);
-      }
+    const rzpData = await rzpRes.json().catch(() => ({}));
+    if (!rzpRes.ok || !rzpData?.id) {
+      console.warn('[Razorpay API] Order creation failed:', rzpRes.status, rzpData);
+      return NextResponse.json(
+        {
+          success: false,
+          code: 'RAZORPAY_ORDER_FAILED',
+          error:
+            rzpData?.error?.description ||
+            'Unable to initialize Razorpay order right now. Please try again.',
+        },
+        { status: 502 }
+      );
     }
 
     return NextResponse.json({
       success: true,
       order: {
-        id: orderId,
+        id: rzpData.id,
         amount: amountInPaise,
         currency: 'INR',
         planId,

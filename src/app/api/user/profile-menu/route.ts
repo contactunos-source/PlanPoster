@@ -2,25 +2,48 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { SubscriptionService, OFFICIAL_PLANS } from '@/lib/subscription';
 import { getUserAccessibleWorkspaceIds } from '@/lib/db';
+import { SUPABASE_PUBLIC_URL, SUPABASE_PUBLIC_ANON_KEY } from '@/lib/supabase';
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = req.nextUrl;
-    const userId = searchParams.get('userId') || '';
-    const email = searchParams.get('email') || '';
+    const reqUserId = searchParams.get('userId') || '';
+    const reqEmail = searchParams.get('email') || '';
     const workspaceId = searchParams.get('workspaceId') || '';
 
-    const client = supabaseServiceKey
-      ? createClient(supabaseUrl, supabaseServiceKey, { auth: { persistSession: false } })
-      : (supabaseUrl && supabaseAnonKey
-          ? createClient(supabaseUrl, supabaseAnonKey, { auth: { persistSession: false } })
-          : null);
+    const authHeader = req.headers.get('authorization') || '';
+    const jwtMatch = authHeader.match(/^Bearer\s+(.+)$/i);
+    const jwt = jwtMatch?.[1]?.trim() || '';
+
+    const keyToUse = supabaseServiceKey || SUPABASE_PUBLIC_ANON_KEY;
+    const client = SUPABASE_PUBLIC_URL && keyToUse
+      ? createClient(SUPABASE_PUBLIC_URL, keyToUse, {
+          auth: { persistSession: false },
+          global: !supabaseServiceKey && jwt ? { headers: { Authorization: `Bearer ${jwt}` } } : undefined,
+        })
+      : null;
+
+    // Resolve verified user identity from JWT when available so query params cannot spoof another user
+    let userId = reqUserId;
+    let email = reqEmail;
+    let authCreatedAt: string | null = null;
+    if (client && jwt) {
+      try {
+        const { data: userData } = await client.auth.getUser(jwt);
+        if (userData?.user?.id) {
+          userId = userData.user.id;
+          email = userData.user.email || reqEmail;
+          authCreatedAt = userData.user.created_at || null;
+        }
+      } catch (e) {
+        console.warn('[ProfileMenuAPI] JWT lookup notice:', e);
+      }
+    }
 
     let profile: any = null;
+    let rpcProfile: any = null;
     let subscription: any = null;
     let workspace: any = null;
     let channelsCount = 0;
@@ -33,6 +56,22 @@ export async function GET(req: NextRequest) {
     }
 
     if (client) {
+      // 0. If user JWT is present, load canonical organization + creation date via scoped RPC
+      if (jwt) {
+        try {
+          const userClient = createClient(SUPABASE_PUBLIC_URL, SUPABASE_PUBLIC_ANON_KEY, {
+            auth: { persistSession: false },
+            global: { headers: { Authorization: `Bearer ${jwt}` } },
+          });
+          const { data: rpcData } = await userClient.rpc('get_my_organization_profile');
+          if (rpcData) {
+            rpcProfile = rpcData;
+          }
+        } catch (e) {
+          console.warn('[ProfileMenuAPI] Notice invoking get_my_organization_profile:', e);
+        }
+      }
+
       // 1. Fetch user profile
       try {
         if (userId || email) {
@@ -66,7 +105,9 @@ export async function GET(req: NextRequest) {
             .order('created_at', { ascending: false })
             .limit(1)
             .maybeSingle();
-          subscription = subData;
+          if (subData) {
+            subscription = subData;
+          }
         }
       } catch (e) {
         console.warn('[ProfileMenuAPI] Error fetching subscription:', e);
@@ -107,28 +148,39 @@ export async function GET(req: NextRequest) {
     }
 
     // Determine normalized plan name and actual status
-    const rawPlan = subscription?.planId || subscription?.plan_id || profile?.plan || 'free';
+    const rawPlan = subscription?.planId || subscription?.plan_id || rpcProfile?.plan || profile?.plan || 'free';
     const planId = SubscriptionService.normalizePlanId(rawPlan);
     const planConfig = OFFICIAL_PLANS[planId];
     const planDisplayName = `${planConfig.name} plan`;
-    const planTier = planId === 'free' ? 'Free' : 'Pro';
+    const planTier = planId === 'free' ? 'Free' : planConfig.name;
 
     const planStatus = subscription?.status || (rawPlan !== 'free' ? 'active' : 'free');
 
-    // Organization / Workspace name
+    // Organization / Workspace name (prioritize saved user_profiles.organization_name)
+    const profileOrg = typeof (rpcProfile?.organizationName || profile?.organization_name) === 'string'
+      ? String(rpcProfile?.organizationName || profile?.organization_name).trim()
+      : '';
+    const wsOrg = workspace?.name &&
+      !['PostingTube', 'Plan Poster', 'Personal Workspace', 'My Workspace'].includes(workspace.name)
+        ? String(workspace.name).trim()
+        : '';
     const orgName =
-      workspace?.name && workspace.name !== 'PostingTube' && workspace.name !== 'Plan Poster' && workspace.name !== 'Personal Workspace'
-        ? workspace.name
-        : 'My organization';
+      (profileOrg && profileOrg !== 'My organization' ? profileOrg : '') ||
+      wsOrg ||
+      profileOrg ||
+      'My organization';
+
+    const createdAt = rpcProfile?.createdAt || profile?.created_at || authCreatedAt || workspace?.created_at || null;
 
     return NextResponse.json({
       success: true,
       profile: {
-        userId: userId || profile?.id || '',
-        email: email || profile?.email || '',
-        fullName: profile?.full_name || email.split('@')[0] || 'Creator',
-        avatarUrl: profile?.avatar_url || '',
+        userId: userId || rpcProfile?.userId || profile?.id || '',
+        email: email || rpcProfile?.email || profile?.email || '',
+        fullName: rpcProfile?.fullName || profile?.full_name || email.split('@')[0] || 'Creator',
+        avatarUrl: rpcProfile?.avatarUrl || profile?.avatar_url || '',
         organizationName: orgName,
+        createdAt,
         planName: planDisplayName,
         planTier,
         planStatus,

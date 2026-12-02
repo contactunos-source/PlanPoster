@@ -70,6 +70,10 @@ const BackgroundWorkerSimulator = dynamic(
 const AnalyticsView = dynamic(() => import('@/components/AnalyticsView').then((m) => m.AnalyticsView), {
   loading: () => <ViewLoadingSkeleton />,
 });
+const PlansAndBillingsView = dynamic(
+  () => import('@/components/PlansAndBillingsView').then((m) => m.PlansAndBillingsView),
+  { loading: () => <ViewLoadingSkeleton /> }
+);
 
 // Canonical Buffer-style pathname mappings
 export const tabToPathMap: Record<ActiveTab, string> = {
@@ -83,6 +87,7 @@ export const tabToPathMap: Record<ActiveTab, string> = {
   'calendar': '/calendar',
   'analytics': '/analytics',
   'insights': '/analytics',
+  'plans-billings': '/plans-and-billings',
   'connections': '/connections',
   'settings': '/settings',
   'worker-console': '/dashboard',
@@ -100,6 +105,7 @@ export const tabToTitleMap: Record<ActiveTab, string> = {
   'calendar': 'Content Calendar | Plan Poster',
   'analytics': 'Analytics & Performance | Plan Poster',
   'insights': 'Analytics & Insights | Plan Poster',
+  'plans-billings': 'Plans and Billings | Plan Poster',
   'connections': 'Connected Channels | Plan Poster',
   'settings': 'Settings | Plan Poster',
   'worker-console': 'Worker Console | Plan Poster',
@@ -112,6 +118,8 @@ export const pathToTabMap: Record<string, ActiveTab> = {
   '/calendar': 'calendar',
   '/analytics': 'insights',
   '/insights': 'insights',
+  '/plans-and-billings': 'plans-billings',
+  '/billing': 'plans-billings',
   '/channels': 'connections',
   '/connections': 'connections',
   '/settings': 'settings',
@@ -308,6 +316,10 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
       'accounts': 'connections',
       'analytics': 'analytics',
       'insights': 'insights',
+      'plans-billings': 'plans-billings',
+      'plans-and-billings': 'plans-billings',
+      'billing': 'plans-billings',
+      'plans': 'plans-billings',
       'settings': 'settings',
       'worker-console': 'worker-console',
       'worker': 'worker-console',
@@ -1463,6 +1475,14 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
               queueMicrotask(() => mergeUpdatedPostsIntoState(updated));
             }}
             onSelectPost={handleEditExistingPost}
+          />
+        )}
+
+        {activeTab === 'plans-billings' && (
+          <PlansAndBillingsView
+            authUser={authUser}
+            accounts={accounts}
+            workspaceId={currentWorkspaceId}
           />
         )}
 

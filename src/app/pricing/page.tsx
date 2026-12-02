@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
   Check,
@@ -22,28 +22,21 @@ import {
   BillingInterval,
 } from '@/lib/pricing-config';
 import { supabase } from '@/lib/supabase';
-
-declare global {
-  interface Window {
-    Razorpay: any;
-  }
-}
+import { useRazorpayCheckout } from '@/lib/razorpayCheckout';
 
 export default function PricingPage() {
   const [billingInterval, setBillingInterval] = useState<BillingInterval>('monthly');
   const [showYearlyToast, setShowYearlyToast] = useState(false);
-  const [loadingPlanId, setLoadingPlanId] = useState<PlanId | null>(null);
-  const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [authUser, setAuthUser] = useState<any>(null);
   const [currentPlan, setCurrentPlan] = useState<PlanId>('free');
-  const safetyTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Clear timeout on unmount
-  useEffect(() => {
-    return () => {
-      if (safetyTimeoutRef.current) clearTimeout(safetyTimeoutRef.current);
-    };
-  }, []);
+  const {
+    loadingPlanId,
+    checkoutError,
+    setCheckoutError,
+    startCheckout,
+    resetCheckout,
+  } = useRazorpayCheckout();
 
   // Load current session & subscription status
   useEffect(() => {
@@ -69,7 +62,7 @@ export default function PricingPage() {
   // Handle switching to yearly
   const handleToggleInterval = (interval: BillingInterval) => {
     if (interval === billingInterval) return;
-    setLoadingPlanId(null);
+    resetCheckout(true);
     setBillingInterval(interval);
     if (interval === 'yearly') {
       setShowYearlyToast(true);
@@ -79,139 +72,21 @@ export default function PricingPage() {
     }
   };
 
-  // Dynamically load Razorpay SDK
-  const loadRazorpayScript = (): Promise<boolean> => {
-    return new Promise((resolve) => {
-      if (typeof window !== 'undefined' && window.Razorpay) {
-        return resolve(true);
-      }
-      const script = document.createElement('script');
-      script.src = 'https://checkout.razorpay.com/v1/checkout.js';
-      script.onload = () => resolve(true);
-      script.onerror = () => resolve(false);
-      document.body.appendChild(script);
-    });
-  };
-
   // Launch Checkout for the selected plan
   const handleSelectPlan = async (plan: SubscriptionPlan) => {
     if (plan.id === 'free') {
+      resetCheckout(true);
       window.location.href = authUser ? '/dashboard' : '/login';
       return;
     }
 
-    setLoadingPlanId(plan.id);
-    setCheckoutError(null);
-
-    // Safety timeout in case modal is dismissed without event
-    if (safetyTimeoutRef.current) clearTimeout(safetyTimeoutRef.current);
-    safetyTimeoutRef.current = setTimeout(() => {
-      setLoadingPlanId(null);
-    }, 15000);
-
-    const effectiveUserId = authUser?.id || 'usr_customer';
-    const effectiveEmail = authUser?.email || 'customer@planposter.com';
-    const effectiveName = authUser?.user_metadata?.full_name || 'Plan Poster Creator';
-
-    try {
-      const scriptLoaded = await loadRazorpayScript();
-      if (!scriptLoaded) {
-        throw new Error('Failed to load secure payment gateway. Please check your internet connection.');
-      }
-
-      // 1. Create order on backend for the selected plan and billing interval
-      const orderRes = await fetch('/api/billing/razorpay/create-order', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          planId: plan.id,
-          billingInterval,
-          currency: 'INR',
-          userId: effectiveUserId,
-          userEmail: effectiveEmail,
-        }),
-      });
-
-      const orderData = await orderRes.json();
-      if (!orderRes.ok || !orderData.success) {
-        throw new Error(orderData.error || 'Failed to initialize payment order');
-      }
-
-      const { order } = orderData;
-      const intervalLabel = billingInterval === 'yearly' ? 'Yearly' : 'Monthly';
-
-      // 2. Open Razorpay Checkout Modal
-      const options = {
-        key: order.keyId || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || 'rzp_live_postingtube_prod',
-        amount: order.amount,
-        currency: 'INR',
-        name: 'Plan Poster',
-        description: `${plan.name} Plan • ${plan.channelsLimit} Channels • ${intervalLabel}`,
-        order_id: order.id && order.id.startsWith('order_') ? order.id : undefined,
-        prefill: {
-          name: effectiveName,
-          email: effectiveEmail,
-        },
-        theme: {
-          color: plan.id === 'growth' ? '#2563eb' : '#386646',
-        },
-        handler: async function (response: any) {
-          if (safetyTimeoutRef.current) clearTimeout(safetyTimeoutRef.current);
-          try {
-            // 3. Verify signature server-side
-            const verifyRes = await fetch('/api/billing/razorpay/verify', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                razorpay_order_id: response.razorpay_order_id || order.id,
-                razorpay_payment_id: response.razorpay_payment_id,
-                razorpay_signature: response.razorpay_signature,
-                planId: plan.id,
-                billingInterval,
-                currency: 'INR',
-                userId: effectiveUserId,
-                userEmail: effectiveEmail,
-                amount: order.totalAmount,
-              }),
-            });
-
-            const verifyData = await verifyRes.json();
-            if (verifyRes.ok && verifyData.success) {
-              window.location.href = `/dashboard?payment=success&plan=${plan.id}`;
-            } else {
-              setCheckoutError(verifyData.error || 'Payment signature verification failed.');
-            }
-          } catch (vErr: any) {
-            setCheckoutError(vErr?.message || 'Verification network error.');
-          } finally {
-            setLoadingPlanId(null);
-          }
-        },
-        modal: {
-          ondismiss: function () {
-            if (safetyTimeoutRef.current) clearTimeout(safetyTimeoutRef.current);
-            setLoadingPlanId(null);
-          },
-          escape: true,
-          backdropclose: true,
-          handleback: true,
-        },
-      };
-
-      const razorpayInstance = new window.Razorpay(options);
-      razorpayInstance.on('payment.failed', function (resp: any) {
-        if (safetyTimeoutRef.current) clearTimeout(safetyTimeoutRef.current);
-        setCheckoutError(`Payment cancelled: ${resp.error?.description || 'Transaction declined'}`);
-        setLoadingPlanId(null);
-      });
-
-      razorpayInstance.open();
-    } catch (err: any) {
-      if (safetyTimeoutRef.current) clearTimeout(safetyTimeoutRef.current);
-      console.error('Checkout error:', err);
-      setCheckoutError(err?.message || 'Failed to initialize payment.');
-      setLoadingPlanId(null);
-    }
+    await startCheckout({
+      planId: plan.id,
+      billingInterval,
+      onSuccess: (upgradedPlanId) => {
+        window.location.href = `/dashboard?payment=success&plan=${upgradedPlanId}`;
+      },
+    });
   };
 
   const plansList = [
@@ -231,9 +106,10 @@ export default function PricingPage() {
         <div className="w-full max-w-[1920px] mx-auto px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 2xl:px-16 h-16 flex items-center justify-between">
           <div className="flex items-center space-x-3">
             <Link
-              href="/dashboard"
+              href={authUser ? '/dashboard' : '/'}
+              onClick={() => resetCheckout(true)}
               className="inline-flex items-center text-xs font-semibold text-gray-500 hover:text-gray-900 transition-colors p-2 rounded-lg hover:bg-gray-100 mr-2 cursor-pointer"
-              title="Return to Dashboard"
+              title={authUser ? 'Return to Dashboard' : 'Return to Home'}
             >
               <ArrowLeft className="w-4 h-4 mr-1" />
               <span>Back</span>
@@ -345,9 +221,6 @@ export default function PricingPage() {
             return (
               <div
                 key={plan.id}
-                onClick={() => {
-                  if (isLoading) setLoadingPlanId(null);
-                }}
                 className={`relative flex flex-col justify-between bg-white rounded-3xl transition-all duration-200 ${
                   isPro
                     ? 'border-2 border-[#7AAE8A] shadow-xl ring-4 ring-[#CAE6D1]/45 scale-[1.02] z-10'
@@ -498,8 +371,7 @@ export default function PricingPage() {
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
-                        if (safetyTimeoutRef.current) clearTimeout(safetyTimeoutRef.current);
-                        setLoadingPlanId(null);
+                        resetCheckout(true);
                       }}
                       className="py-2.5 px-3 rounded-xl border border-gray-300 bg-white hover:bg-gray-100 text-xs font-semibold text-gray-700 cursor-pointer shadow-2xs shrink-0"
                       title="Cancel checkout and reset"

@@ -371,3 +371,61 @@ html.dark .border-blue-200 {
   animation: shimmerWave 1.6s infinite ease-in-out;
   content: '';
 }
+
+/* Floating Plan Card Animations for Plans & Billings */
+@keyframes planFloatIdle {
+  0%, 100% {
+    transform: translate3d(0, 0px, 0);
+  }
+  50% {
+    transform: translate3d(0, -8px, 0);
+  }
+}
+
+@keyframes floorShadowPulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.65;
+  }
+  50% {
+    transform: scale(0.9);
+    opacity: 0.38;
+  }
+}
+
+.plan-floating-card {
+  animation: planFloatIdle 5.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+.plan-floating-card:hover,
+.plan-floating-card:focus-within {
+  animation-play-state: paused;
+}
+
+.plan-floor-shadow {
+  animation: floorShadowPulse 5.8s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.plan-floating-wrapper:hover .plan-floor-shadow {
+  animation-play-state: paused;
+  transform: scale(0.86);
+  opacity: 0.3;
+}
+
+/* Hide scrollbars cleanly while keeping full wheel/touch scrollability */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plan-floating-card,
+  .plan-floor-shadow {
+    animation: none !important;
+  }
+}

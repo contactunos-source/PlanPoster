@@ -16,14 +16,22 @@ import {
   Building2,
   ShieldCheck,
   Sparkles,
+  CreditCard,
+  Pencil,
+  Check,
+  Loader2,
 } from 'lucide-react';
 import { SocialAccount } from '@/types/social';
 import { UserAvatar } from './UserAvatar';
 import { PlatformLogo } from './SocialIcons';
 import { PlanPosterLogo } from './PlanPosterLogo';
 import { useClickOutside } from '@/hooks/useClickOutside';
-import { signOutUser } from '@/lib/supabase';
-import { UpgradePlanModal } from './UpgradePlanModal';
+import { signOutUser, getAuthHeaders } from '@/lib/supabase';
+import {
+  saveOrganizationName,
+  formatShortCreationDate,
+  ORGANIZATION_UPDATED_EVENT,
+} from '@/lib/organizationClient';
 
 export type ActiveTab =
   | 'new-post'
@@ -37,6 +45,7 @@ export type ActiveTab =
   | 'connections'
   | 'analytics'
   | 'insights'
+  | 'plans-billings'
   | 'settings'
   | 'worker-console';
 
@@ -86,9 +95,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const displaySub = authUser?.email || 'Creator Account';
   const avatarUrl = authUser?.user_metadata?.avatar_url || authUser?.user_metadata?.picture;
 
-  // Profile Popover & Upgrade Modal States
+  // Profile Popover State
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
-  const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState(false);
   const profileMenuRef = useRef<HTMLDivElement>(null);
   const profileTriggerRef = useRef<HTMLDivElement>(null);
 
@@ -103,31 +111,48 @@ export const Sidebar: React.FC<SidebarProps> = ({
     fullName: displayName,
     email: authUser?.email || '',
     avatarUrl: avatarUrl || '',
-    organizationName: 'My organization',
+    organizationName:
+      (typeof authUser?.user_metadata?.organization_name === 'string' &&
+        authUser.user_metadata.organization_name.trim()) ||
+      'My organization',
+    createdAt: authUser?.created_at || null as string | null,
     planName: 'Free plan',
     planTier: 'Free',
     planStatus: 'active',
     channelsCount: connectedAccounts.length,
   });
 
+  // Inline Organization Name editor state inside bottom-left popup
+  const [isEditingOrgInPopover, setIsEditingOrgInPopover] = useState(false);
+  const [orgDraftInPopover, setOrgDraftInPopover] = useState('');
+  const [isSavingOrgInPopover, setIsSavingOrgInPopover] = useState(false);
+  const [orgPopoverError, setOrgPopoverError] = useState<string | null>(null);
+
   // Fetch verified profile, organization & subscription details from Supabase
   useEffect(() => {
     if (!authUser?.id && !authUser?.email) return;
 
+    let active = true;
     const email = authUser.email || '';
     const userId = authUser.id || '';
 
-    fetch(
-      `/api/user/profile-menu?userId=${encodeURIComponent(userId)}&email=${encodeURIComponent(
-        email
-      )}&workspaceId=${encodeURIComponent(workspaceId || '')}`
-    )
+    getAuthHeaders()
+      .then((headers) =>
+        fetch(
+          `/api/user/profile-menu?userId=${encodeURIComponent(userId)}&email=${encodeURIComponent(
+            email
+          )}&workspaceId=${encodeURIComponent(workspaceId || '')}`,
+          { headers }
+        )
+      )
       .then((res) => res.json())
       .then((data) => {
+        if (!active) return;
         if (data?.success && data?.profile) {
           setProfileData((prev) => ({
             ...prev,
             ...data.profile,
+            createdAt: data.profile.createdAt || prev.createdAt || authUser?.created_at || null,
             channelsCount:
               connectedAccounts.length > 0
                 ? connectedAccounts.length
@@ -136,7 +161,53 @@ export const Sidebar: React.FC<SidebarProps> = ({
         }
       })
       .catch((e) => console.warn('[ProfileMenu] Notice fetching dynamic profile:', e));
-  }, [authUser?.id, authUser?.email, workspaceId, connectedAccounts.length]);
+
+    const handleOrgUpdated = (e: Event) => {
+      const detail = (e as CustomEvent<{ organizationName?: string; createdAt?: string | null }>).detail;
+      if (!detail?.organizationName) return;
+      setProfileData((prev) => ({
+        ...prev,
+        organizationName: detail.organizationName || prev.organizationName,
+        createdAt: detail.createdAt || prev.createdAt,
+      }));
+    };
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener(ORGANIZATION_UPDATED_EVENT, handleOrgUpdated);
+    }
+
+    return () => {
+      active = false;
+      if (typeof window !== 'undefined') {
+        window.removeEventListener(ORGANIZATION_UPDATED_EVENT, handleOrgUpdated);
+      }
+    };
+  }, [authUser?.id, authUser?.email, authUser?.created_at, workspaceId, connectedAccounts.length]);
+
+  const handleSaveOrgInPopover = async () => {
+    const trimmed = orgDraftInPopover.trim();
+    if (!trimmed) {
+      setOrgPopoverError('Organization name cannot be blank');
+      return;
+    }
+    setOrgPopoverError(null);
+    setIsSavingOrgInPopover(true);
+    try {
+      const res = await saveOrganizationName(trimmed, authUser);
+      if (!res.success) {
+        setOrgPopoverError(res.error || 'Failed to save');
+        return;
+      }
+      setProfileData((prev) => ({
+        ...prev,
+        organizationName: res.organizationName,
+        createdAt: res.createdAt || prev.createdAt,
+      }));
+      setIsEditingOrgInPopover(false);
+    } finally {
+      setIsSavingOrgInPopover(false);
+    }
+  };
 
   const effectiveChannelsCount =
     connectedAccounts.length > 0 ? connectedAccounts.length : profileData.channelsCount || 0;
@@ -152,7 +223,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     if (onUpgradeClick) {
       onUpgradeClick();
     } else {
-      setIsUpgradeModalOpen(true);
+      handleTabClick('plans-billings');
     }
   };
 
@@ -341,6 +412,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <span>Analytics</span>
               </button>
               <button
+                onClick={() => handleTabClick('plans-billings')}
+                className={`w-full flex items-center space-x-2.5 px-3 py-2 rounded-full text-xs font-medium transition-all cursor-pointer ${
+                  activeTab === 'plans-billings'
+                    ? activeNavPillClass
+                    : inactiveNavPillClass
+                }`}
+              >
+                <CreditCard className="w-4 h-4 shrink-0" />
+                <span>Plans and Billings</span>
+              </button>
+              <button
                 onClick={() => handleTabClick('settings')}
                 className={`w-full flex items-center space-x-2.5 px-3 py-2 rounded-full text-xs font-medium transition-all cursor-pointer ${
                   activeTab === 'settings'
@@ -381,12 +463,91 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </div>
               </div>
 
-              {/* Organization & Subscription Status */}
+              {/* Organization & Subscription Status (with Inline Org Editor & Creation Date) */}
               <div className="pt-3 pb-1">
-                <div className="text-[11px] text-gray-400 font-medium">Organization</div>
-                <div className="text-sm font-bold text-gray-900 tracking-tight truncate mt-0.5">
-                  {profileData.organizationName || 'My organization'}
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-[11px] text-gray-400 font-medium">Organization</div>
+                  {profileData.createdAt && formatShortCreationDate(profileData.createdAt) && (
+                    <span className="text-[10px] text-gray-400 font-medium">
+                      Created {formatShortCreationDate(profileData.createdAt)}
+                    </span>
+                  )}
                 </div>
+
+                {isEditingOrgInPopover ? (
+                  <div className="mt-1.5 space-y-1.5">
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="text"
+                        maxLength={80}
+                        autoFocus
+                        value={orgDraftInPopover}
+                        onChange={(e) => {
+                          setOrgDraftInPopover(e.target.value);
+                          if (orgPopoverError) setOrgPopoverError(null);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            handleSaveOrgInPopover();
+                          } else if (e.key === 'Escape') {
+                            e.stopPropagation();
+                            setIsEditingOrgInPopover(false);
+                            setOrgPopoverError(null);
+                          }
+                        }}
+                        placeholder="My organization"
+                        className="flex-1 min-w-0 px-2.5 py-1.5 text-xs font-semibold text-gray-900 bg-gray-50 border border-gray-200 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-[#CAE6D1]/70 focus:border-[#5A916B]"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleSaveOrgInPopover}
+                        disabled={isSavingOrgInPopover || !orgDraftInPopover.trim()}
+                        title="Save organization name"
+                        className="p-1.5 rounded-lg bg-[#CAE6D1] hover:bg-[#B5D9BF] text-[#182B1E] border border-[#9CC7A8] disabled:opacity-50 cursor-pointer shrink-0"
+                      >
+                        {isSavingOrgInPopover ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <Check className="w-3.5 h-3.5" />
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsEditingOrgInPopover(false);
+                          setOrgPopoverError(null);
+                        }}
+                        title="Cancel"
+                        className="p-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-500 cursor-pointer shrink-0"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                    {orgPopoverError && (
+                      <p className="text-[10px] text-rose-600 font-medium">{orgPopoverError}</p>
+                    )}
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-between gap-2 mt-0.5 group">
+                    <div className="text-sm font-bold text-gray-900 tracking-tight truncate">
+                      {profileData.organizationName || 'My organization'}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOrgDraftInPopover(profileData.organizationName || 'My organization');
+                        setOrgPopoverError(null);
+                        setIsEditingOrgInPopover(true);
+                      }}
+                      title="Rename organization"
+                      className="p-1 rounded-lg text-gray-400 hover:text-[#1F3A28] hover:bg-[#CAE6D1]/45 transition-colors cursor-pointer shrink-0"
+                    >
+                      <Pencil className="w-3 h-3" />
+                    </button>
+                  </div>
+                )}
+
                 <div className="text-xs text-gray-500 mt-1.5 flex items-center space-x-1.5 font-medium">
                   <span className="text-[#1F3A28] font-semibold bg-[#CAE6D1]/65 px-2 py-0.5 rounded-full border border-[#9CC7A8]/70 text-[11px]">
                     {profileData.planName}
@@ -398,7 +559,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </div>
               </div>
 
-              {/* Upgrade Plan Button (Clean White Theme Design) */}
+              {/* Upgrade Plan / Plans and Billings CTA */}
               <button
                 type="button"
                 onClick={handleOpenUpgrade}
@@ -474,14 +635,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
         </div>
       </aside>
-
-      {/* Upgrade Plan In-App Modal */}
-      <UpgradePlanModal
-        isOpen={isUpgradeModalOpen}
-        onClose={() => setIsUpgradeModalOpen(false)}
-        currentPlan={profileData.planTier}
-        channelsCount={effectiveChannelsCount}
-      />
     </>
   );
 };

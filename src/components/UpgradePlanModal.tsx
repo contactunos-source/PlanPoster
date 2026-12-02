@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState } from 'react';
 import {
   X,
   Check,
@@ -16,7 +16,7 @@ import {
   SubscriptionPlan,
   BillingInterval,
 } from '@/lib/pricing-config';
-import { supabase } from '@/lib/supabase';
+import { useRazorpayCheckout } from '@/lib/razorpayCheckout';
 
 interface UpgradePlanModalProps {
   isOpen: boolean;
@@ -35,16 +35,15 @@ export const UpgradePlanModal: React.FC<UpgradePlanModalProps> = ({
   const [selectedPlanId, setSelectedPlanId] = useState<PlanId>('pro');
   const [billingInterval, setBillingInterval] = useState<BillingInterval>('monthly');
   const [showYearlyToast, setShowYearlyToast] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const safetyTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Clear timeout on unmount
-  useEffect(() => {
-    return () => {
-      if (safetyTimeoutRef.current) clearTimeout(safetyTimeoutRef.current);
-    };
-  }, []);
+  const {
+    loadingPlanId,
+    checkoutError: errorMsg,
+    setCheckoutError: setErrorMsg,
+    startCheckout,
+    resetCheckout,
+  } = useRazorpayCheckout();
+  const isLoading = Boolean(loadingPlanId);
 
   if (!isOpen) return null;
 
@@ -56,9 +55,14 @@ export const UpgradePlanModal: React.FC<UpgradePlanModalProps> = ({
     OFFICIAL_PLANS.agency,
   ];
 
+  const handleCloseModal = () => {
+    resetCheckout(true);
+    onClose();
+  };
+
   const handleToggleInterval = (interval: BillingInterval) => {
     if (interval === billingInterval) return;
-    setIsLoading(false);
+    resetCheckout(true);
     setBillingInterval(interval);
     if (interval === 'yearly') {
       setShowYearlyToast(true);
@@ -71,146 +75,19 @@ export const UpgradePlanModal: React.FC<UpgradePlanModalProps> = ({
   const handleSelectPlan = (planId: PlanId) => {
     if (currentNormalized === planId) return;
     setSelectedPlanId(planId);
-    setIsLoading(false); // ALWAYS reset loading on plan switch
-    setErrorMsg(null);
-    if (safetyTimeoutRef.current) clearTimeout(safetyTimeoutRef.current);
+    resetCheckout(true);
   };
 
   const handleCheckout = async () => {
-    setIsLoading(true);
-    setErrorMsg(null);
-
-    // Set a safety timeout to automatically release spinner if checkout is cancelled or times out
-    if (safetyTimeoutRef.current) clearTimeout(safetyTimeoutRef.current);
-    safetyTimeoutRef.current = setTimeout(() => {
-      setIsLoading(false);
-    }, 15000);
-
-    let userId = 'usr_customer';
-    let userEmail = 'customer@planposter.com';
-    let userName = 'Plan Poster Creator';
-
-    if (supabase) {
-      try {
-        const { data: { session } } = await supabase.auth.getSession();
-        if (session?.user) {
-          userId = session.user.id;
-          userEmail = session.user.email || 'customer@planposter.com';
-          userName = session.user.user_metadata?.full_name || userEmail.split('@')[0] || 'Creator';
-        }
-      } catch {}
-    }
-
-    // INR Checkout with Razorpay
-    try {
-      // 1. Ensure Razorpay script is loaded
-      if (typeof window !== 'undefined' && !window.Razorpay) {
-        const script = document.createElement('script');
-        script.src = 'https://checkout.razorpay.com/v1/checkout.js';
-        await new Promise((resolve, reject) => {
-          script.onload = resolve;
-          script.onerror = reject;
-          document.body.appendChild(script);
-        });
-      }
-
-      const planConfig = OFFICIAL_PLANS[selectedPlanId];
-
-      // 2. Initialize Order on Backend with billingInterval
-      const res = await fetch('/api/billing/razorpay/create-order', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          planId: selectedPlanId,
-          billingInterval,
-          currency: 'INR',
-          userId,
-          userEmail,
-        }),
-      });
-
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        throw new Error(data.error || 'Failed to initialize payment gateway.');
-      }
-
-      const { order } = data;
-      const intervalLabel = billingInterval === 'yearly' ? 'Yearly' : 'Monthly';
-
-      // 3. Open Razorpay Checkout Modal
-      const options = {
-        key: order.keyId || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || 'rzp_live_postingtube_prod',
-        amount: order.amount,
-        currency: 'INR',
-        name: 'Plan Poster',
-        description: `${planConfig.name} Plan • ${planConfig.channelsLimit} Channels • ${intervalLabel}`,
-        order_id: order.id && order.id.startsWith('order_') ? order.id : undefined,
-        prefill: {
-          name: userName,
-          email: userEmail,
-        },
-        theme: {
-          color: selectedPlanId === 'growth' ? '#2563eb' : '#386646',
-        },
-        handler: async function (response: any) {
-          if (safetyTimeoutRef.current) clearTimeout(safetyTimeoutRef.current);
-          try {
-            // 4. Verify signature server-side
-            const verifyRes = await fetch('/api/billing/razorpay/verify', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                razorpay_order_id: response.razorpay_order_id || order.id,
-                razorpay_payment_id: response.razorpay_payment_id,
-                razorpay_signature: response.razorpay_signature,
-                planId: selectedPlanId,
-                billingInterval,
-                currency: 'INR',
-                userId,
-                userEmail,
-                amount: order.totalAmount,
-              }),
-            });
-
-            const verifyData = await verifyRes.json();
-            if (verifyRes.ok && verifyData.success) {
-              if (onPlanUpdated) onPlanUpdated();
-              onClose();
-              window.location.reload();
-            } else {
-              setErrorMsg(verifyData.error || 'Payment signature verification failed.');
-            }
-          } catch (vErr: any) {
-            setErrorMsg(vErr?.message || 'Verification network error.');
-          } finally {
-            setIsLoading(false);
-          }
-        },
-        modal: {
-          ondismiss: function () {
-            if (safetyTimeoutRef.current) clearTimeout(safetyTimeoutRef.current);
-            setIsLoading(false);
-          },
-          escape: true,
-          backdropclose: true,
-          handleback: true,
-        },
-      };
-
-      const rzp = new window.Razorpay(options);
-      rzp.on('payment.failed', function (resp: any) {
-        if (safetyTimeoutRef.current) clearTimeout(safetyTimeoutRef.current);
-        setErrorMsg(`Payment cancelled: ${resp.error?.description || 'Transaction was not completed'}`);
-        setIsLoading(false);
-      });
-
-      rzp.open();
-    } catch (err: any) {
-      if (safetyTimeoutRef.current) clearTimeout(safetyTimeoutRef.current);
-      console.error('Modal checkout error:', err);
-      setErrorMsg(err?.message || 'Payment initiation failed.');
-      setIsLoading(false);
-    }
+    await startCheckout({
+      planId: selectedPlanId,
+      billingInterval,
+      onSuccess: () => {
+        if (onPlanUpdated) onPlanUpdated();
+        onClose();
+        window.location.reload();
+      },
+    });
   };
 
   const activePlanConfig = OFFICIAL_PLANS[selectedPlanId];
@@ -235,7 +112,7 @@ export const UpgradePlanModal: React.FC<UpgradePlanModalProps> = ({
 
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleCloseModal}
             className="p-1.5 rounded-xl hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
@@ -434,10 +311,7 @@ export const UpgradePlanModal: React.FC<UpgradePlanModalProps> = ({
               {isLoading && (
                 <button
                   type="button"
-                  onClick={() => {
-                    if (safetyTimeoutRef.current) clearTimeout(safetyTimeoutRef.current);
-                    setIsLoading(false);
-                  }}
+                  onClick={() => resetCheckout(true)}
                   className="py-2.5 px-3 rounded-xl border border-gray-300 bg-white hover:bg-gray-100 text-xs font-semibold text-gray-700 cursor-pointer shadow-2xs"
                   title="Cancel checkout and reset selection"
                 >
@@ -456,7 +330,7 @@ export const UpgradePlanModal: React.FC<UpgradePlanModalProps> = ({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleCloseModal}
             className="font-semibold text-gray-600 hover:text-gray-900 cursor-pointer"
           >
             Cancel

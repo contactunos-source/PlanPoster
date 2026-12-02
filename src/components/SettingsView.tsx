@@ -30,6 +30,12 @@ import {
   ChevronDown,
 } from 'lucide-react';
 import { supabase, signOutUser, getAuthHeaders } from '@/lib/supabase';
+import {
+  fetchOrganizationProfile,
+  saveOrganizationName,
+  formatOrganizationCreationDate,
+  ORGANIZATION_UPDATED_EVENT,
+} from '@/lib/organizationClient';
 import { DeleteChannelModal } from '@/components/DeleteChannelModal';
 import { DeleteAccountModal } from '@/components/DeleteAccountModal';
 import { UpgradePlanModal } from '@/components/UpgradePlanModal';
@@ -60,6 +66,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [email, setEmail] = useState<string>('');
   const [backupEmail, setBackupEmail] = useState<string>('');
   const [emailPendingVerification, setEmailPendingVerification] = useState(false);
+
+  // Organization & General Block States (backed by Supabase)
+  const [organizationName, setOrganizationName] = useState<string>('My organization');
+  const [savedOrganizationName, setSavedOrganizationName] = useState<string>('My organization');
+  const [organizationCreatedAt, setOrganizationCreatedAt] = useState<string | null>(
+    authUser?.created_at || null
+  );
 
   // Password States
   const [password, setPassword] = useState<string>('');
@@ -130,6 +143,74 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   useEffect(() => {
     loadBillingDetails();
   }, [authUser?.id, authUser?.email, currentWorkspace?.id]);
+
+  // Load persisted Organization Name & authentic Creation Date from Supabase
+  useEffect(() => {
+    let active = true;
+    fetchOrganizationProfile(authUser).then((org) => {
+      if (!active) return;
+      setOrganizationName(org.organizationName);
+      setSavedOrganizationName(org.organizationName);
+      if (org.createdAt) {
+        setOrganizationCreatedAt(org.createdAt);
+      }
+    });
+
+    const handleOrgSync = (e: Event) => {
+      const detail = (e as CustomEvent<{ organizationName?: string; createdAt?: string | null }>).detail;
+      if (!detail?.organizationName) return;
+      setOrganizationName(detail.organizationName);
+      setSavedOrganizationName(detail.organizationName);
+      if (detail.createdAt) {
+        setOrganizationCreatedAt(detail.createdAt);
+      }
+    };
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener(ORGANIZATION_UPDATED_EVENT, handleOrgSync);
+    }
+    return () => {
+      active = false;
+      if (typeof window !== 'undefined') {
+        window.removeEventListener(ORGANIZATION_UPDATED_EVENT, handleOrgSync);
+      }
+    };
+  }, [authUser?.id, authUser?.email]);
+
+  const handleSaveOrganization = async () => {
+    const trimmed = organizationName.trim();
+    if (!trimmed) {
+      setFieldErrors((prev) => ({ ...prev, organizationName: 'Organization name cannot be blank' }));
+      return;
+    }
+    if (trimmed.length > 80) {
+      setFieldErrors((prev) => ({ ...prev, organizationName: 'Keep organization name under 80 characters' }));
+      return;
+    }
+    setFieldErrors((prev) => ({ ...prev, organizationName: '' }));
+    setSavingField('organization');
+
+    try {
+      const res = await saveOrganizationName(trimmed, authUser);
+      if (!res.success) {
+        setFieldErrors((prev) => ({ ...prev, organizationName: res.error || 'Failed to save organization name' }));
+        showToast(res.error || 'Failed to save organization name');
+        return;
+      }
+      setOrganizationName(res.organizationName);
+      setSavedOrganizationName(res.organizationName);
+      if (res.createdAt) {
+        setOrganizationCreatedAt(res.createdAt);
+      }
+      onUpdateWorkspace({
+        ...currentWorkspace,
+        name: res.organizationName,
+      });
+      showToast('Organization name updated and saved');
+    } finally {
+      setSavingField(null);
+    }
+  };
 
   // Initialize and load saved profile
   useEffect(() => {
@@ -1122,6 +1203,89 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               })}
             </div>
           )}
+        </div>
+
+        {/* Divider */}
+        <div className="border-t border-gray-200/80 pt-2" />
+
+        {/* General Organization Section (Directly below Connected Channels) */}
+        <div id="general-organization-settings" className="space-y-5 max-w-2xl">
+          <div>
+            <h3 className="text-base font-bold text-gray-900">General</h3>
+            <p className="text-xs text-gray-500 mt-0.5">
+              Customize how your organization appears across your workspace and account menu.
+            </p>
+          </div>
+
+          {/* Creation Date */}
+          <div className="space-y-1">
+            <div className="text-xs font-bold text-gray-800">Creation Date</div>
+            <div className="text-xs sm:text-sm text-gray-500 font-medium">
+              {formatOrganizationCreationDate(organizationCreatedAt || authUser?.created_at)}
+            </div>
+          </div>
+
+          {/* Organization Name + Save Changes */}
+          <div className="space-y-1.5">
+            <label htmlFor="settings-organization-name" className="text-xs font-bold text-gray-800 block">
+              Organization Name
+            </label>
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
+              <input
+                id="settings-organization-name"
+                type="text"
+                maxLength={80}
+                value={organizationName}
+                onChange={(e) => {
+                  setOrganizationName(e.target.value);
+                  if (fieldErrors.organizationName) {
+                    setFieldErrors((prev) => ({ ...prev, organizationName: '' }));
+                  }
+                }}
+                onKeyDown={(e) => {
+                  if (
+                    e.key === 'Enter' &&
+                    organizationName.trim().length > 0 &&
+                    organizationName.trim() !== savedOrganizationName.trim() &&
+                    savingField !== 'organization'
+                  ) {
+                    e.preventDefault();
+                    handleSaveOrganization();
+                  }
+                }}
+                placeholder="My organization"
+                className="flex-1 px-3.5 py-2.5 text-xs sm:text-sm rounded-xl border border-gray-200 focus:outline-hidden focus:ring-2 focus:ring-[#CAE6D1]/70 focus:border-[#5A916B] text-gray-900 bg-white shadow-2xs font-medium transition-all"
+              />
+              <button
+                type="button"
+                onClick={handleSaveOrganization}
+                disabled={
+                  savingField === 'organization' ||
+                  !organizationName.trim() ||
+                  organizationName.trim() === savedOrganizationName.trim()
+                }
+                className={`px-4 py-2.5 rounded-xl text-xs font-semibold transition-all shrink-0 flex items-center justify-center space-x-1.5 w-full sm:w-auto ${
+                  savingField === 'organization' ||
+                  !organizationName.trim() ||
+                  organizationName.trim() === savedOrganizationName.trim()
+                    ? 'bg-gray-100 text-gray-400 border border-gray-200/80 cursor-not-allowed'
+                    : 'bg-[#CAE6D1] hover:bg-[#B5D9BF] text-[#182B1E] border border-[#9CC7A8] shadow-2xs cursor-pointer'
+                }`}
+              >
+                {savingField === 'organization' ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <span>Saving...</span>
+                  </>
+                ) : (
+                  <span>Save Changes</span>
+                )}
+              </button>
+            </div>
+            {fieldErrors.organizationName && (
+              <p className="text-[11px] text-red-500 font-medium">{fieldErrors.organizationName}</p>
+            )}
+          </div>
         </div>
 
         {/* Divider */}
