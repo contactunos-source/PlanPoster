@@ -2,8 +2,6 @@
 
 import React, { useState } from 'react';
 import {
-  Smile,
-  Hash,
   Link2,
   BarChart2,
   EyeOff,
@@ -22,28 +20,25 @@ import {
   THREADS_MAX_POLL_OPTION_CHARS,
   normalizeThreadsOptions,
   getValidThreadsPollOptions,
+  buildThreadsTextEntities,
   isValidHttpUrl,
 } from '@/lib/threadsConfig';
 
-type ActiveToolTray = 'none' | 'emoji' | 'link' | 'poll' | 'spoiler' | 'alt';
+type ActiveToolTray = 'none' | 'link' | 'poll' | 'spoiler' | 'alt';
 
 interface ThreadsComposerControlsProps {
   value?: Partial<ThreadsOptions> | null;
   captionText: string;
   hasMedia: boolean;
   onChange: (next: ThreadsOptions) => void;
-  onAppendToCaption: (snippet: string) => void;
   compact?: boolean;
 }
-
-const QUICK_EMOJIS = ['✨', '🔥', '🚀', '💡', '👀', '👇', '💬', '✅', '❤️', '🎯'];
 
 export const ThreadsComposerControls: React.FC<ThreadsComposerControlsProps> = ({
   value,
   captionText,
   hasMedia,
   onChange,
-  onAppendToCaption,
   compact = false,
 }) => {
   const opts = normalizeThreadsOptions(value);
@@ -180,33 +175,9 @@ export const ThreadsComposerControls: React.FC<ThreadsComposerControlsProps> = (
         </div>
       )}
 
-      {/* 2. BUFFER-STYLE COMPOSER TOOLBAR (Emoji, #, Link, Poll, Spoilers, Alt Text + 500 Counter) */}
+      {/* 2. COMPOSER TOOLBAR (Link, Poll, Spoilers, Alt Text + 500 Counter) */}
       <div className="flex items-center justify-between gap-2 bg-white border border-gray-200/90 rounded-2xl px-2.5 py-2 shadow-2xs">
         <div className="flex items-center gap-1 flex-wrap">
-          {/* Emoji */}
-          <button
-            type="button"
-            onClick={() => toggleTray('emoji')}
-            title="Insert Emoji"
-            className={`p-1.5 rounded-lg text-xs transition-colors cursor-pointer ${
-              openTray === 'emoji'
-                ? 'bg-gray-900 text-white'
-                : 'text-gray-600 hover:text-gray-950 hover:bg-gray-100'
-            }`}
-          >
-            <Smile className="w-3.5 h-3.5" />
-          </button>
-
-          {/* Hashtag # */}
-          <button
-            type="button"
-            onClick={() => onAppendToCaption(captionText && !captionText.endsWith(' ') && !captionText.endsWith('\n') ? ' #' : '#')}
-            title="Insert #hashtag"
-            className="p-1.5 rounded-lg text-xs text-gray-600 hover:text-gray-950 hover:bg-gray-100 transition-colors cursor-pointer"
-          >
-            <Hash className="w-3.5 h-3.5" />
-          </button>
-
           {/* Link Attachment (Disabled in Ghost Post or active Poll) */}
           {!isGhost && (
             <button
@@ -305,31 +276,6 @@ export const ThreadsComposerControls: React.FC<ThreadsComposerControlsProps> = (
       )}
 
       {/* 3. EXPANDABLE TOOL TRAYS */}
-
-      {/* Emoji Quick Picker */}
-      {openTray === 'emoji' && (
-        <div className="bg-gray-50/90 border border-gray-200/90 rounded-2xl p-2.5 flex items-center justify-between gap-2 animate-in fade-in duration-150">
-          <div className="flex items-center gap-1 flex-wrap">
-            {QUICK_EMOJIS.map((em) => (
-              <button
-                key={em}
-                type="button"
-                onClick={() => onAppendToCaption(em)}
-                className="w-7 h-7 rounded-lg hover:bg-white hover:shadow-2xs flex items-center justify-center text-sm transition-all cursor-pointer"
-              >
-                {em}
-              </button>
-            ))}
-          </div>
-          <button
-            type="button"
-            onClick={() => setOpenTray('none')}
-            className="p-1 rounded-lg text-gray-400 hover:text-gray-700 cursor-pointer"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      )}
 
       {/* Link Attachment Tray */}
       {openTray === 'link' && !isGhost && !hasPollActive && !hasMedia && (
@@ -517,13 +463,27 @@ export const ThreadsComposerControls: React.FC<ThreadsComposerControlsProps> = (
             </div>
 
             {!opts.spoilerAllText && (
-              <input
-                type="text"
-                value={opts.spoilerText || ''}
-                onChange={(e) => onChange({ ...opts, spoilerText: e.target.value })}
-                placeholder="Exact word or phrase in caption to mask (optional)"
-                className="w-full px-3 py-2 text-xs rounded-xl border border-gray-200 bg-gray-50/70 focus:bg-white focus:outline-hidden focus:border-[#5A916B]"
-              />
+              <div className="space-y-1.5">
+                <input
+                  type="text"
+                  value={opts.spoilerText || ''}
+                  onChange={(e) => onChange({ ...opts, spoilerText: e.target.value })}
+                  placeholder="Exact word or phrase in caption to mask (optional)"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-gray-200 bg-gray-50/70 focus:bg-white focus:outline-hidden focus:border-[#5A916B]"
+                />
+                {opts.spoilerText?.trim() && (() => {
+                  const matchedCount = buildThreadsTextEntities(captionText, opts).length;
+                  return matchedCount > 0 ? (
+                    <p className="text-[10px] font-medium text-[#386646]">
+                      Matching text in caption ({matchedCount} {matchedCount === 1 ? 'span' : 'spans'}) will be blurred on Threads.
+                    </p>
+                  ) : (
+                    <p className="text-[10px] font-medium text-amber-700">
+                      Phrase not found in your caption above yet — type an exact word from your caption, or click &ldquo;Mask entire caption&rdquo;.
+                    </p>
+                  );
+                })()}
+              </div>
             )}
           </div>
         </div>

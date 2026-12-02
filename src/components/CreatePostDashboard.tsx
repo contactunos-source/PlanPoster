@@ -1240,7 +1240,6 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
   const [isMasterCaptionOpen, setIsMasterCaptionOpen] = useState<boolean>(false);
   const [accountFormats, setAccountFormats] = useState<Record<string, string>>({});
   const [expandedCaptions, setExpandedCaptions] = useState<Record<string, boolean>>({});
-  const [expandedFeatures, setExpandedFeatures] = useState<Record<string, boolean>>({});
   // Platform-specific media customization
   const [customizeMediaPerPlatform, setCustomizeMediaPerPlatform] = useState<boolean>(false);
   const [platformMediaMap, setPlatformMediaMap] = useState<Record<string, PostMedia[]>>({});
@@ -3110,9 +3109,6 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                     captionText={mainCaption}
                     hasMedia={false}
                     onChange={updateSelectedThreads}
-                    onAppendToCaption={(snippet) =>
-                      setMainCaption((prev) => `${prev}${snippet}`)
-                    }
                   />
                 </div>
               );
@@ -3159,7 +3155,6 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                       ? 'reel'
                       : 'post');
                   const isCaptionOpen = expandedCaptions[accId] ?? false;
-                  const isFeaturesOpen = expandedFeatures[accId] ?? false;
                   const accCaption = accountCaptions[accId]?.caption ?? '';
                   const isCustomized = accCaption.trim().length > 0;
                   const effectiveCaption = isCustomized ? accCaption : mainCaption;
@@ -3914,52 +3909,16 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                                   [acc.id]: nextOpts,
                                 }))
                               }
-                              onAppendToCaption={(snippet) => {
-                                if (isCustomized || selectedAccountIds.length > 1) {
-                                  setAccountCaptions((prev) => ({
-                                    ...prev,
-                                    [acc.id]: {
-                                      ...prev[acc.id],
-                                      caption: `${effectiveCaption}${snippet}`,
-                                    },
-                                  }));
-                                } else {
-                                  setMainCaption((prev) => `${prev}${snippet}`);
-                                }
-                              }}
                             />
                           </div>
                         );
                       })()}
 
-                      {/* 5. EXPANDABLE AI FEATURES ROW (Directly Below Captions) */}
-                      <div className="space-y-2">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setExpandedFeatures((prev) => ({
-                              ...prev,
-                              [acc.id]: !isFeaturesOpen,
-                            }))
-                          }
-                          className="w-full border border-gray-200/90 rounded-2xl p-3 px-4 flex items-center justify-between cursor-pointer hover:bg-gray-50/70 transition-all bg-white shadow-2xs"
-                        >
-                          <div className="flex items-center space-x-2.5">
-                            <div className="w-7 h-7 rounded-lg bg-gray-100 flex items-center justify-center text-gray-600">
-                              <Sparkles className="w-3.5 h-3.5" />
-                            </div>
-                            <span className="text-xs font-bold text-gray-800">AI Features</span>
-                          </div>
-                          <ChevronRight
-                            className={`w-4 h-4 text-gray-400 transition-transform duration-200 ${
-                              isFeaturesOpen ? 'rotate-90' : ''
-                            }`}
-                          />
-                        </button>
-
-                        {/* Expanded Features Panel */}
-                        {isFeaturesOpen && (
-                          <div className="p-3.5 bg-gray-50/50 rounded-2xl border border-gray-200/80 space-y-3 animate-in fade-in duration-150">
+                      {/* 5. PLATFORM FEATURES PANEL (Directly Shown for Supported Channels) */}
+                      {(acc.platform === 'instagram' ||
+                        acc.platform === 'facebook' ||
+                        acc.platform === 'youtube') && (
+                        <div className="p-3.5 bg-gray-50/50 rounded-2xl border border-gray-200/80 space-y-3">
                             {acc.platform === 'instagram' && (
                               <div className="space-y-3">
                                 {/* AI-Generated Content Toggle */}
@@ -4378,15 +4337,8 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                                 </div>
                               </div>
                             )}
-
-                            {acc.platform !== 'instagram' && acc.platform !== 'facebook' && acc.platform !== 'youtube' && (
-                              <div className="text-xs text-gray-500 py-1">
-                                Standard publishing settings active.
-                              </div>
-                            )}
-                          </div>
-                        )}
-                      </div>
+                        </div>
+                      )}
                     </div>
                   );
                 })
