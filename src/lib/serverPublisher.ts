@@ -403,7 +403,9 @@ async function executeLockedPost(
         return 0;
       });
       const mediaUrls = effectiveMedia.map((m) => m.url).filter((u): u is string => Boolean(u));
-      const overrideMediaUrl = mediaUrls[0] || fallbackMediaUrl;
+      const hasExplicitEmptyMedia =
+        Array.isArray(accountOverride.media) && accountOverride.media.length === 0;
+      const overrideMediaUrl = hasExplicitEmptyMedia ? undefined : (mediaUrls[0] || fallbackMediaUrl);
       const effectivePostType = accountOverride.postType || lockedPost.post_type || 'post';
       const isCarousel =
         effectivePostType !== 'story' && (effectivePostType === 'carousel' || mediaUrls.length > 1);

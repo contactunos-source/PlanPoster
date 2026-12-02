@@ -108,8 +108,8 @@ export function validateThreadsPost(
       errors.push('Threads Ghost Posts require text content (max 500 characters).');
     }
   } else {
-    if (!cleanText && mediaCount === 0) {
-      errors.push('Threads posts require either text or media.');
+    if (!cleanText && mediaCount === 0 && !isValidHttpUrl(opts.linkAttachment)) {
+      errors.push('Threads posts require text, media, or a valid link attachment.');
     }
     if ((opts.pollOptions?.length || 0) > 0 && validPollOptions.length < 2) {
       errors.push('Threads polls require at least 2 filled options (1-25 characters each).');

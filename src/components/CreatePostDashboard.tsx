@@ -2346,45 +2346,84 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
 
     setSubmittingAction(action);
     try {
-      // Safety check: resolve any temporary local blob: URLs so Facebook/Instagram APIs receive real server URLs
-      let finalMediaList = [...mediaList];
-      const hasBlobUrls = finalMediaList.some((m) => m.url && m.url.startsWith('blob:'));
-      if (hasBlobUrls) {
-        try {
-          finalMediaList = await Promise.all(
-            finalMediaList.map(async (item) => {
-              if (item.url && item.url.startsWith('blob:')) {
-                try {
-                  const blobRes = await fetch(item.url);
-                  const blobData = await blobRes.blob();
-                  const fileObj = new File([blobData], item.name || 'upload.jpg', {
-                    type: blobData.type || (item.type === 'video' ? 'video/mp4' : 'image/jpeg'),
-                  });
-                  const uploadRes = await uploadFileWithProgress(fileObj, () => {});
-                  if (uploadRes.success && uploadRes.url) {
-                    return {
-                      ...item,
-                      url: uploadRes.url,
-                      thumbnailUrl: uploadRes.thumbnailUrl || uploadRes.url,
-                    };
-                  }
-                } catch (uploadErr) {
-                  console.error('Pre-submit blob upload error:', uploadErr);
+      const resolveTemporaryMedia = async (items: PostMedia[]): Promise<PostMedia[]> => {
+        const hasTemp = items.some(
+          (m) => m.url && (m.url.startsWith('blob:') || m.url.startsWith('data:'))
+        );
+        if (!hasTemp) return [...items];
+
+        return Promise.all(
+          items.map(async (item) => {
+            if (item.url && (item.url.startsWith('blob:') || item.url.startsWith('data:'))) {
+              try {
+                const res = await fetch(item.url);
+                const blobData = await res.blob();
+                const fileObj = new File([blobData], item.name || 'upload.jpg', {
+                  type: blobData.type || (item.type === 'video' ? 'video/mp4' : 'image/jpeg'),
+                });
+                const uploadRes = await uploadFileWithProgress(fileObj, () => {});
+                if (uploadRes.success && uploadRes.url) {
+                  return {
+                    ...item,
+                    url: uploadRes.url,
+                    thumbnailUrl: uploadRes.thumbnailUrl || uploadRes.url,
+                  };
                 }
+              } catch (uploadErr) {
+                console.error('Pre-submit temporary media upload error:', uploadErr);
               }
-              return item;
-            })
-          );
+            }
+            return item;
+          })
+        );
+      };
+
+      // Resolve any temporary local blob:/data: URLs across both shared and per-platform media so APIs receive real HTTPS URLs
+      let finalMediaList: PostMedia[] = [...mediaList];
+      const hasTempGlobal = finalMediaList.some(
+        (m) => m.url && (m.url.startsWith('blob:') || m.url.startsWith('data:'))
+      );
+      if (hasTempGlobal) {
+        try {
+          finalMediaList = await resolveTemporaryMedia(finalMediaList);
           setMediaList(finalMediaList);
         } catch (err) {
-          console.error('Error resolving blob URLs:', err);
+          console.error('Error resolving global media URLs:', err);
         }
       }
 
-      const stillHasBlob = finalMediaList.some((m) => m.url && m.url.startsWith('blob:'));
-      if (stillHasBlob && action !== 'draft') {
+      const resolvedPlatformMediaMap: Record<string, PostMedia[]> = { ...platformMediaMap };
+      if (customizeMediaPerPlatform) {
+        for (const accId of selectedAccountIds) {
+          const perAccList = resolvedPlatformMediaMap[accId];
+          if (
+            perAccList &&
+            perAccList.some((m) => m.url && (m.url.startsWith('blob:') || m.url.startsWith('data:')))
+          ) {
+            try {
+              resolvedPlatformMediaMap[accId] = await resolveTemporaryMedia(perAccList);
+            } catch (err) {
+              console.error(`Error resolving per-platform media URLs for ${accId}:`, err);
+            }
+          }
+        }
+        setPlatformMediaMap(resolvedPlatformMediaMap);
+      }
+
+      const stillHasTempGlobal =
+        (!customizeMediaPerPlatform ||
+          selectedAccountIds.some((id) => resolvedPlatformMediaMap[id] === undefined)) &&
+        finalMediaList.some((m) => m.url && (m.url.startsWith('blob:') || m.url.startsWith('data:')));
+      const stillHasTempPerPlatform =
+        customizeMediaPerPlatform &&
+        selectedAccountIds.some((id) =>
+          resolvedPlatformMediaMap[id]?.some(
+            (m) => m.url && (m.url.startsWith('blob:') || m.url.startsWith('data:'))
+          )
+        );
+      if ((stillHasTempGlobal || stillHasTempPerPlatform) && action !== 'draft') {
         setSubmittingAction(null);
-        showToast('Media upload could not be completed. Please wait a moment or replace the image.');
+        showToast('Media upload could not be completed. Please wait a moment or replace the media.');
         return;
       }
 
@@ -2445,8 +2484,8 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
         const igMusic = acc.platform === 'instagram' ? instagramMusic[accId] : undefined;
 
         const baseAccMedia =
-          customizeMediaPerPlatform && platformMediaMap[accId] !== undefined
-            ? platformMediaMap[accId]
+          customizeMediaPerPlatform && resolvedPlatformMediaMap[accId] !== undefined
+            ? resolvedPlatformMediaMap[accId]
             : finalMediaList;
         const threadsOpts =
           acc.platform === 'threads' ? getThreadsOptionsForAccount(accId) : undefined;
@@ -3273,6 +3312,14 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                       {/* Professional Edit Media Button below format selector (ratios, freedom crop & customization) */}
                       {(() => {
                         const effectiveMedia = getEffectiveMediaForAccount(acc.id);
+                        const tOpts =
+                          acc.platform === 'threads' ? getThreadsOptionsForAccount(acc.id) : null;
+                        const isThreadsTextOnlyMode =
+                          acc.platform === 'threads' &&
+                          (tOpts?.mode === 'ghost' ||
+                            getValidThreadsPollOptions(tOpts?.pollOptions).length >= 2);
+                        if (isThreadsTextOnlyMode) return null;
+
                         const hasImages =
                           effectiveMedia.length > 0 &&
                           effectiveMedia.some(
@@ -3289,7 +3336,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                         if (!hasImages || hasVideos) return null;
 
                         return (
-                          <div className="flex items-center justify-between px-1 py-1">
+                          <div className="flex items-center justify-between gap-2 px-1 py-1">
                             <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
                               Media Formatting
                             </span>
@@ -3299,7 +3346,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                                 setEditingMediaTarget({ accId: acc.id, isPerPlatform: customizeMediaPerPlatform });
                                 setIsEditMediaStudioOpen(true);
                               }}
-                              className="px-3 py-1.5 rounded-xl bg-[#CAE6D1]/65 hover:bg-[#CAE6D1] active:bg-[#B5D9BF] text-[#182B1E] border border-[#9CC7A8]/90 text-xs font-bold transition-all flex items-center space-x-1.5 shadow-2xs cursor-pointer group"
+                              className="px-3 py-1.5 rounded-xl bg-[#CAE6D1]/65 hover:bg-[#CAE6D1] active:bg-[#B5D9BF] text-[#182B1E] border border-[#9CC7A8]/90 text-xs font-bold transition-all flex items-center space-x-1.5 shadow-2xs cursor-pointer group shrink-0"
                               title="Open Edit Media studio with ratios, freedom crop, and customization"
                             >
                               <Sliders className="w-3.5 h-3.5 text-[#386646] group-hover:scale-110 transition-transform" />
@@ -3681,10 +3728,10 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                                       <button
                                         type="button"
                                         onClick={() => triggerReplaceSlide(accId, activeSlide)}
-                                        className="flex-1 py-2 px-3 rounded-xl bg-gray-50 hover:bg-gray-100/90 active:bg-gray-200/80 text-gray-700 hover:text-gray-900 text-xs font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5 border border-gray-200/80 shadow-2xs"
+                                        className="flex-1 min-w-0 py-2 px-2.5 rounded-xl bg-gray-50 hover:bg-gray-100/90 active:bg-gray-200/80 text-gray-700 hover:text-gray-900 text-[11px] font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5 border border-gray-200/80 shadow-2xs whitespace-nowrap"
                                         title="Replace this slide"
                                       >
-                                        <RotateCcw className="w-3.5 h-3.5 text-gray-500" />
+                                        <RotateCcw className="w-3.5 h-3.5 text-gray-500 shrink-0" />
                                         <span>Replace</span>
                                       </button>
 
@@ -3692,10 +3739,10 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                                       <button
                                         type="button"
                                         onClick={() => handleCarouselRemoveSlide(accId, activeSlide)}
-                                        className="flex-1 py-2 px-3 rounded-xl bg-rose-50/80 hover:bg-rose-100/90 active:bg-rose-200/80 text-rose-600 hover:text-rose-700 text-xs font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5 border border-rose-200/80 shadow-2xs"
+                                        className="flex-1 min-w-0 py-2 px-2.5 rounded-xl bg-rose-50/80 hover:bg-rose-100/90 active:bg-rose-200/80 text-rose-600 hover:text-rose-700 text-[11px] font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5 border border-rose-200/80 shadow-2xs whitespace-nowrap"
                                         title="Remove this slide"
                                       >
-                                        <Trash2 className="w-3.5 h-3.5 text-rose-500" />
+                                        <Trash2 className="w-3.5 h-3.5 text-rose-500 shrink-0" />
                                         <span>Remove</span>
                                       </button>
 
@@ -3704,58 +3751,70 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                                         <button
                                           type="button"
                                           onClick={() => triggerCreateCarousel(accId)}
-                                          className="flex-1 py-2 px-3 rounded-xl bg-[#CAE6D1]/65 hover:bg-[#CAE6D1]/90 active:bg-[#B5D9BF]/80 text-[#1F3A28] hover:text-[#182B1E] text-xs font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5 border border-[#9CC7A8]/80 shadow-2xs"
+                                          className="flex-1 min-w-0 py-2 px-2.5 rounded-xl bg-[#CAE6D1]/65 hover:bg-[#CAE6D1]/90 active:bg-[#B5D9BF]/80 text-[#1F3A28] hover:text-[#182B1E] text-[11px] font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5 border border-[#9CC7A8]/80 shadow-2xs whitespace-nowrap"
                                           title="Add another slide (up to 10 max)"
                                         >
-                                          <Plus className="w-3.5 h-3.5 text-[#386646]" />
+                                          <Plus className="w-3.5 h-3.5 text-[#386646] shrink-0" />
                                           <span>Add Slide</span>
                                         </button>
                                       )}
                                     </div>
                                   </div>
                                 ) : (
-                                  /* Single Media row */
-                                  <div className="bg-white rounded-xl border border-gray-200 px-3 py-2 flex items-center justify-between shadow-2xs">
-                                    <div className="flex items-center space-x-2 min-w-0">
-                                      <div className="w-7 h-7 rounded-lg bg-gray-100 flex items-center justify-center text-[9px] font-bold text-gray-600 shrink-0 uppercase">
-                                        {effectiveMedia[0]?.type === 'video' ? 'VID' : 'IMG'}
+                                  /* Single Media Card (Spacious Two-Row Layout - Zero Clipping) */
+                                  <div className="bg-white rounded-2xl border border-gray-200/90 p-3 shadow-2xs space-y-2.5">
+                                    {/* Top Row: Format Badge, File Size & Name */}
+                                    <div className="flex items-center justify-between gap-2.5">
+                                      <div className="flex items-center gap-2.5 min-w-0">
+                                        <div className="w-7 h-7 rounded-lg bg-gray-100 flex items-center justify-center text-[10px] font-bold text-gray-700 shrink-0 uppercase">
+                                          {effectiveMedia[0]?.type === 'video' ? 'VID' : 'IMG'}
+                                        </div>
+                                        <span className="text-xs text-gray-700 font-semibold whitespace-nowrap shrink-0">
+                                          {effectiveMedia[0]?.size ? `${(effectiveMedia[0].size / (1024 * 1024)).toFixed(1)} MB` : 'Uploaded'}
+                                        </span>
+                                        {effectiveMedia[0]?.name && (
+                                          <span className="text-[11px] text-gray-400 truncate">
+                                            {effectiveMedia[0].name}
+                                          </span>
+                                        )}
                                       </div>
-                                      <span className="text-[11px] text-gray-500 font-medium truncate">
-                                        {effectiveMedia[0]?.size ? `${(effectiveMedia[0].size / (1024 * 1024)).toFixed(1)} MB` : 'Uploaded'}
-                                      </span>
                                       {customizeMediaPerPlatform && (
-                                        <span className="text-[10px] text-[#386646] font-semibold bg-[#CAE6D1]/65 px-1.5 py-0.5 rounded-full shrink-0">Custom</span>
+                                        <span className="text-[10px] text-[#386646] font-semibold bg-[#CAE6D1]/65 px-2 py-0.5 rounded-full shrink-0">
+                                          Custom
+                                        </span>
                                       )}
                                     </div>
-                                    <div className="flex items-center space-x-2 shrink-0">
+
+                                    {/* Bottom Row: Well-Spaced Action Buttons */}
+                                    <div className="flex items-center gap-2 pt-2.5 border-t border-gray-100">
                                       {/* Create Carousel button (Only for images on non-YouTube accounts) */}
                                       {currentMedia?.type !== 'video' && !isYouTube && (
                                         <button
                                           type="button"
                                           onClick={() => triggerCreateCarousel(accId)}
-                                          className="px-2.5 py-1.5 rounded-lg bg-[#CAE6D1]/65 hover:bg-[#CAE6D1] text-[#1F3A28] text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1 border border-[#9CC7A8]/80 shadow-2xs"
+                                          className="flex-[1.35] min-w-0 py-2 px-2.5 rounded-xl bg-[#CAE6D1]/65 hover:bg-[#CAE6D1] active:bg-[#B5D9BF]/80 text-[#1F3A28] hover:text-[#182B1E] text-[11px] font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5 border border-[#9CC7A8]/80 shadow-2xs whitespace-nowrap"
                                           title="Add images to create a multi-image carousel"
                                         >
-                                          <Layers className="w-3.5 h-3.5 text-[#386646]" />
+                                          <Layers className="w-3.5 h-3.5 text-[#386646] shrink-0" />
                                           <span>Create Carousel</span>
                                         </button>
                                       )}
                                       <button
                                         type="button"
                                         onClick={customizeMediaPerPlatform ? () => handlePlatformReplaceMedia(accId) : triggerReplaceMedia}
-                                        className="px-2.5 py-1.5 rounded-lg bg-gray-50 hover:bg-gray-100 text-gray-700 hover:text-gray-900 text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1 border border-gray-200/80 shadow-2xs"
+                                        className="flex-1 min-w-0 py-2 px-2.5 rounded-xl bg-gray-50 hover:bg-gray-100/90 active:bg-gray-200/80 text-gray-700 hover:text-gray-900 text-[11px] font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5 border border-gray-200/80 shadow-2xs whitespace-nowrap"
                                         title="Replace media with a different file"
                                       >
-                                        <RotateCcw className="w-3.5 h-3.5 text-gray-500" />
+                                        <RotateCcw className="w-3.5 h-3.5 text-gray-500 shrink-0" />
                                         <span>Replace</span>
                                       </button>
                                       <button
                                         type="button"
                                         onClick={() => handlePlatformRemoveMedia(accId)}
-                                        className="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1 border border-rose-200/80 shadow-2xs"
+                                        className="flex-1 min-w-0 py-2 px-2.5 rounded-xl bg-rose-50/80 hover:bg-rose-100/90 active:bg-rose-200/80 text-rose-600 hover:text-rose-700 text-[11px] font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5 border border-rose-200/80 shadow-2xs whitespace-nowrap"
                                         title="Remove media from post"
                                       >
-                                        <Trash2 className="w-3.5 h-3.5 text-rose-500" />
+                                        <Trash2 className="w-3.5 h-3.5 text-rose-500 shrink-0" />
                                         <span>Remove</span>
                                       </button>
                                     </div>

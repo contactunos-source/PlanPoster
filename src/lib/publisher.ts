@@ -151,7 +151,7 @@ export async function executePostPublish(
         // Build effective post for platform/account with its specific media & format overrides
         const effectivePost: Post = {
           ...post,
-          media: override?.media && override.media.length > 0 ? override.media : post.media,
+          media: Array.isArray(override?.media) ? override.media : post.media,
           postType: (override?.postType as any) || post.postType,
         };
 
