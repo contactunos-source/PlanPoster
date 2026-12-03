@@ -15,12 +15,6 @@ export interface EmeraldGraphTab {
   label: string;
 }
 
-export interface EmeraldGraphSummaryRow {
-  icon?: React.ReactNode;
-  label: string;
-  value: string;
-}
-
 interface EmeraldAreaGraphProps {
   title?: string;
   subtitle?: string;
@@ -33,9 +27,6 @@ interface EmeraldAreaGraphProps {
   data: EmeraldGraphPoint[];
   valuePrefix?: string;
   valueSuffix?: string;
-  summaryRows?: EmeraldGraphSummaryRow[];
-  actionLabel?: string;
-  onActionClick?: () => void;
   heightClass?: string;
   embedded?: boolean;
 }
@@ -56,9 +47,6 @@ export const EmeraldAreaGraph: React.FC<EmeraldAreaGraphProps> = ({
   data,
   valuePrefix = '',
   valueSuffix = '',
-  summaryRows,
-  actionLabel,
-  onActionClick,
   heightClass = 'h-56 sm:h-64',
   embedded = false,
 }) => {
@@ -374,32 +362,6 @@ export const EmeraldAreaGraph: React.FC<EmeraldAreaGraphProps> = ({
             ))}
           </div>
         </div>
-      )}
-
-      {/* Optional Clean Summary Rows + Action Button (Matching Image 1 Bottom Section) */}
-      {summaryRows && summaryRows.length > 0 && (
-        <div className="pt-3 border-t border-gray-100 space-y-3">
-          {summaryRows.map((row) => (
-            <div key={row.label} className="flex items-center justify-between text-xs sm:text-sm">
-              <div className="flex items-center gap-2.5 text-gray-600 font-medium">
-                {row.icon && <span className="text-gray-400 shrink-0">{row.icon}</span>}
-                <span>{row.label}</span>
-              </div>
-              <span className="font-bold text-gray-900 tabular-nums">{row.value}</span>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {actionLabel && onActionClick && (
-        <button
-          type="button"
-          onClick={onActionClick}
-          className="w-full py-2.5 px-4 rounded-2xl bg-white hover:bg-gray-50 active:bg-gray-100/80 border border-gray-200/90 text-xs sm:text-sm font-semibold text-gray-800 shadow-2xs transition-colors flex items-center justify-center gap-2 cursor-pointer"
-        >
-          <span>{actionLabel}</span>
-          <span aria-hidden="true">→</span>
-        </button>
       )}
     </div>
   );
