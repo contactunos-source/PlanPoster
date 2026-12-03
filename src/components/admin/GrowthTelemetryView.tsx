@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useId, useRef } from 'react';
 import Link from 'next/link';
 import type { GrowthTelemetryPayload, GrowthDailyPoint } from '@/app/api/admin/growth/route';
 import {
@@ -96,6 +96,8 @@ export const GrowthTelemetryView: React.FC<GrowthTelemetryViewProps> = ({
   const [draftStart, setDraftStart] = useState(customStart || '');
   const [draftEnd, setDraftEnd] = useState(customEnd || '');
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+  const growthPlotRef = useRef<HTMLDivElement>(null);
+  const growthGradId = useId().replace(/:/g, '');
 
   const presets: Array<{ id: GrowthPreset; label: string }> = [
     { id: 'all', label: 'All Time' },
@@ -146,6 +148,15 @@ export const GrowthTelemetryView: React.FC<GrowthTelemetryViewProps> = ({
     });
 
     const polyPoints = points.map((p) => `${p.cx},${p.lineY}`).join(' ');
+    const lineD = points.reduce(
+      (acc, p, idx) => (idx === 0 ? `M ${p.cx} ${p.lineY}` : `${acc} L ${p.cx} ${p.lineY}`),
+      ''
+    );
+    const baselineY = padTop + plotHeight;
+    const areaD =
+      points.length > 1
+        ? `${lineD} L ${points[points.length - 1].cx} ${baselineY} L ${points[0].cx} ${baselineY} Z`
+        : '';
 
     return {
       svgWidth,
@@ -154,14 +165,47 @@ export const GrowthTelemetryView: React.FC<GrowthTelemetryViewProps> = ({
       padRight,
       padTop,
       padBottom,
+      plotWidth,
       plotHeight,
+      baselineY,
       maxVal,
       slotW,
       points,
       polyPoints,
+      lineD,
+      areaD,
       peakDauIdx,
     };
   }, [series]);
+
+  const activeGrowthIdx =
+    hoveredIdx !== null && series[hoveredIdx]
+      ? hoveredIdx
+      : series.length > 0
+      ? series.length - 1
+      : -1;
+  const activeChartPoint =
+    activeGrowthIdx >= 0 && chartLayout.points[activeGrowthIdx]
+      ? chartLayout.points[activeGrowthIdx]
+      : null;
+
+  const handleGrowthPointerMove = (clientX: number) => {
+    if (!growthPlotRef.current || chartLayout.points.length === 0) return;
+    if (chartLayout.points.length === 1) {
+      if (hoveredIdx !== 0) setHoveredIdx(0);
+      return;
+    }
+    const rect = growthPlotRef.current.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    const padLeftPct = (chartLayout.padLeft / chartLayout.svgWidth) * 100;
+    const padRightPct = (chartLayout.padRight / chartLayout.svgWidth) * 100;
+    const relPct = ((clientX - rect.left) / rect.width) * 100;
+    const norm = Math.max(0, Math.min(1, (relPct - padLeftPct) / (100 - padLeftPct - padRightPct)));
+    const nextIdx = Math.round(norm * (chartLayout.points.length - 1));
+    if (nextIdx !== hoveredIdx) {
+      setHoveredIdx(nextIdx);
+    }
+  };
 
   const hoveredPoint: GrowthDailyPoint | null =
     hoveredIdx !== null && series[hoveredIdx] ? series[hoveredIdx] : null;
@@ -446,19 +490,24 @@ export const GrowthTelemetryView: React.FC<GrowthTelemetryViewProps> = ({
 
         {/* Bottom 2-Column Analytical Panels */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          {/* Left Panel: Signups & Daily Active Users Combo Chart */}
-          <div className="lg:col-span-6 bg-white border border-gray-200/85 rounded-2xl p-5 shadow-2xs flex flex-col justify-between relative">
+          {/* Left Panel: Signups & Daily Active Users Combo Chart (Image 1 Emerald Style) */}
+          <div className="lg:col-span-6 bg-white border border-gray-200/85 rounded-3xl p-6 shadow-[0_8px_30px_rgba(15,23,42,0.04)] flex flex-col justify-between relative">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-              <h2 className="text-sm font-black text-gray-950 tracking-tight">
-                Signups and daily active users
-              </h2>
+              <div>
+                <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-gray-400 block">
+                  Growth Telemetry
+                </span>
+                <h2 className="text-sm font-bold text-gray-900 tracking-tight mt-0.5">
+                  Signups and daily active users
+                </h2>
+              </div>
               <div className="flex items-center gap-4 text-[11px] font-semibold text-gray-600">
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#9DE01C]" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-200 border border-emerald-400" />
                   New accounts
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-gray-950" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#10B981]" />
                   Daily active users
                 </span>
               </div>
@@ -469,70 +518,51 @@ export const GrowthTelemetryView: React.FC<GrowthTelemetryViewProps> = ({
                 No daily points in selected window.
               </div>
             ) : (
-              <div className="relative w-full">
-                {/* Hover Tooltip */}
-                {hoveredPoint && (
-                  <div className="absolute top-1 right-2 z-20 bg-gray-950/95 text-white rounded-xl px-3 py-2 text-[11px] shadow-lg pointer-events-none space-y-0.5 min-w-[165px]">
-                    <div className="font-black text-[#C4F248]">{hoveredPoint.label}</div>
-                    <div className="flex justify-between gap-4">
-                      <span className="text-gray-300">New signups:</span>
-                      <span className="font-bold tabular-nums">{hoveredPoint.newAccounts}</span>
-                    </div>
-                    <div className="flex justify-between gap-4">
-                      <span className="text-gray-300">Daily active users:</span>
-                      <span className="font-bold tabular-nums">{hoveredPoint.dau}</span>
-                    </div>
-                    <div className="flex justify-between gap-4">
-                      <span className="text-gray-300">Returning users:</span>
-                      <span className="font-bold tabular-nums">{hoveredPoint.returningUsers}</span>
-                    </div>
-                    <div className="flex justify-between gap-4">
-                      <span className="text-gray-300">Posts created:</span>
-                      <span className="font-bold tabular-nums">{hoveredPoint.postsCreated}</span>
-                    </div>
-                  </div>
-                )}
-
+              <div
+                ref={growthPlotRef}
+                onMouseMove={(e) => handleGrowthPointerMove(e.clientX)}
+                onMouseLeave={() => setHoveredIdx(null)}
+                onTouchMove={(e) => {
+                  if (e.touches[0]) handleGrowthPointerMove(e.touches[0].clientX);
+                }}
+                onTouchEnd={() => setHoveredIdx(null)}
+                className="relative w-full h-[230px] select-none cursor-crosshair"
+              >
                 <svg
                   viewBox={`0 0 ${chartLayout.svgWidth} ${chartLayout.svgHeight}`}
-                  className="w-full h-[230px] overflow-visible select-none"
-                  onMouseLeave={() => setHoveredIdx(null)}
+                  preserveAspectRatio="none"
+                  className="absolute inset-0 w-full h-full overflow-visible pointer-events-none"
                 >
+                  <defs>
+                    <linearGradient id={growthGradId} x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#10B981" stopOpacity="0.30" />
+                      <stop offset="65%" stopColor="#34D399" stopOpacity="0.10" />
+                      <stop offset="100%" stopColor="#10B981" stopOpacity="0" />
+                    </linearGradient>
+                  </defs>
+
+                  {/* Top subtle horizontal dashed reference line */}
+                  <line
+                    x1={chartLayout.padLeft}
+                    x2={chartLayout.svgWidth - chartLayout.padRight}
+                    y1={chartLayout.padTop}
+                    y2={chartLayout.padTop}
+                    stroke="#E5E7EB"
+                    strokeDasharray="4 4"
+                    strokeWidth="1"
+                  />
+
                   {/* Baseline */}
                   <line
                     x1={chartLayout.padLeft}
                     x2={chartLayout.svgWidth - chartLayout.padRight}
-                    y1={chartLayout.padTop + chartLayout.plotHeight}
-                    y2={chartLayout.padTop + chartLayout.plotHeight}
-                    stroke="#E5E7EB"
-                    strokeWidth="1"
-                  />
-
-                  {/* Subtle horizontal mid-grid */}
-                  <line
-                    x1={chartLayout.padLeft}
-                    x2={chartLayout.svgWidth - chartLayout.padRight}
-                    y1={chartLayout.padTop + chartLayout.plotHeight / 2}
-                    y2={chartLayout.padTop + chartLayout.plotHeight / 2}
+                    y1={chartLayout.baselineY}
+                    y2={chartLayout.baselineY}
                     stroke="#F3F4F6"
-                    strokeDasharray="3 3"
                     strokeWidth="1"
                   />
 
-                  {/* Hover guide line */}
-                  {hoveredIdx !== null && chartLayout.points[hoveredIdx] && (
-                    <line
-                      x1={chartLayout.points[hoveredIdx].cx}
-                      x2={chartLayout.points[hoveredIdx].cx}
-                      y1={chartLayout.padTop}
-                      y2={chartLayout.padTop + chartLayout.plotHeight}
-                      stroke="#D1D5DB"
-                      strokeDasharray="3 3"
-                      strokeWidth="1"
-                    />
-                  )}
-
-                  {/* Bars for New Accounts */}
+                  {/* Soft Emerald Bars for New Accounts */}
                   {chartLayout.points.map((pt) => (
                     <g key={`bar-${pt.date}`}>
                       {pt.barH > 0 && (
@@ -542,103 +572,126 @@ export const GrowthTelemetryView: React.FC<GrowthTelemetryViewProps> = ({
                           width={pt.barW}
                           height={Math.max(2, pt.barH)}
                           rx={Math.min(5, pt.barW / 2)}
-                          fill={hoveredIdx === pt.idx ? '#8CD40E' : '#AEE835'}
+                          fill={hoveredIdx === pt.idx ? '#6EE7B7' : '#A7F3D0'}
                         />
-                      )}
-                      {pt.newAccounts > 0 && (chartLayout.points.length <= 16 || pt.newAccounts >= 1) && (
-                        <text
-                          x={pt.cx}
-                          y={Math.min(pt.barY - 5, chartLayout.padTop + chartLayout.plotHeight - 10)}
-                          textAnchor="middle"
-                          fontSize="10"
-                          fontWeight="700"
-                          fill="#3F6212"
-                        >
-                          {pt.newAccounts}
-                        </text>
                       )}
                     </g>
                   ))}
 
-                  {/* DAU Polyline */}
+                  {/* DAU Emerald Area + Stroke */}
                   {chartLayout.points.length > 1 && (
-                    <polyline
-                      fill="none"
-                      stroke="#18181B"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      points={chartLayout.polyPoints}
-                    />
+                    <>
+                      <path d={chartLayout.areaD} fill={`url(#${growthGradId})`} />
+                      <path
+                        d={chartLayout.lineD}
+                        fill="none"
+                        stroke="#10B981"
+                        strokeWidth="2.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </>
                   )}
-
-                  {/* DAU Dots & Peak Callout */}
-                  {chartLayout.points.map((pt) => {
-                    const isPeak = pt.idx === chartLayout.peakDauIdx && pt.dau > 0;
-                    const isHovered = hoveredIdx === pt.idx;
-                    return (
-                      <g key={`dot-${pt.date}`}>
-                        {(pt.dau > 0 || chartLayout.points.length <= 14 || isHovered) && (
-                          <circle
-                            cx={pt.cx}
-                            cy={pt.lineY}
-                            r={isHovered ? 4.5 : isPeak ? 4 : 2.8}
-                            fill="#18181B"
-                            stroke="#FFFFFF"
-                            strokeWidth="1.5"
-                          />
-                        )}
-                        {isPeak && (
-                          <text
-                            x={pt.cx}
-                            y={pt.lineY - 9}
-                            textAnchor="middle"
-                            fontSize="11"
-                            fontWeight="900"
-                            fill="#111827"
-                          >
-                            {pt.dau.toLocaleString()}
-                          </text>
-                        )}
-                      </g>
-                    );
-                  })}
-
-                  {/* X-Axis Labels (smart thinning for wider windows) */}
-                  {chartLayout.points.map((pt, i) => {
-                    const total = chartLayout.points.length;
-                    const step = total <= 8 ? 1 : total <= 15 ? 2 : Math.ceil(total / 7);
-                    const showTick = i === 0 || i === total - 1 || i % step === 0;
-                    if (!showTick) return null;
-                    return (
-                      <text
-                        key={`xtick-${pt.date}`}
-                        x={pt.cx}
-                        y={chartLayout.padTop + chartLayout.plotHeight + 18}
-                        textAnchor="middle"
-                        fontSize="10"
-                        fontWeight="600"
-                        fill="#6B7280"
-                      >
-                        {pt.label}
-                      </text>
-                    );
-                  })}
-
-                  {/* Invisible Hit Columns for Clean Mouse Hover */}
-                  {chartLayout.points.map((pt) => (
-                    <rect
-                      key={`hit-${pt.date}`}
-                      x={pt.cx - chartLayout.slotW / 2}
-                      y={0}
-                      width={chartLayout.slotW}
-                      height={chartLayout.svgHeight}
-                      fill="transparent"
-                      className="cursor-crosshair"
-                      onMouseEnter={() => setHoveredIdx(pt.idx)}
-                    />
-                  ))}
                 </svg>
+
+                {/* Crisp HTML Overlay: Single Glowing Dot, Dashed Guide & Floating White Callout */}
+                {activeChartPoint && (() => {
+                  const xPct = (activeChartPoint.cx / chartLayout.svgWidth) * 100;
+                  const yPct = (activeChartPoint.lineY / chartLayout.svgHeight) * 100;
+                  const isHovering = hoveredIdx !== null;
+                  const flipBelow = isHovering && yPct < 52;
+                  const pillLeft = Math.max(16, Math.min(84, xPct));
+
+                  return (
+                    <div className="absolute inset-0 pointer-events-none">
+                      {/* Vertical dashed hairline */}
+                      <div
+                        className="absolute border-l border-dashed border-gray-300/90"
+                        style={
+                          flipBelow
+                            ? { left: `${xPct}%`, top: `${yPct}%`, height: '14px' }
+                            : { left: `${xPct}%`, bottom: `calc(${100 - yPct}% + 6px)`, height: '14px' }
+                        }
+                      />
+
+                      {/* Glowing Emerald Dot */}
+                      <div
+                        className="absolute -translate-x-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-[#10B981] ring-4 ring-[#10B981]/25 shadow-[0_0_14px_rgba(16,185,129,0.65)]"
+                        style={{ left: `${xPct}%`, top: `${yPct}%` }}
+                      />
+
+                      {/* Floating White Pill Tooltip */}
+                      <div
+                        className="absolute z-20 -translate-x-1/2 bg-white/95 backdrop-blur-xs border border-gray-200/90 rounded-xl shadow-[0_6px_22px_rgba(15,23,42,0.08)] px-3 py-1.5 text-[11px] whitespace-nowrap"
+                        style={{
+                          left: `${pillLeft}%`,
+                          ...(flipBelow
+                            ? { top: `calc(${yPct}% + 16px)` }
+                            : { bottom: `calc(${100 - yPct}% + 16px)` }),
+                        }}
+                      >
+                        {isHovering && hoveredPoint ? (
+                          <div className="space-y-0.5 min-w-[155px]">
+                            <div className="font-semibold text-gray-800 border-b border-gray-100 pb-0.5">
+                              {hoveredPoint.label}
+                            </div>
+                            <div className="flex justify-between gap-4">
+                              <span className="text-gray-400">New signups:</span>
+                              <span className="font-semibold text-gray-900 tabular-nums">{hoveredPoint.newAccounts}</span>
+                            </div>
+                            <div className="flex justify-between gap-4">
+                              <span className="text-gray-400">Daily active users:</span>
+                              <span className="font-semibold text-[#10B981] tabular-nums">{hoveredPoint.dau}</span>
+                            </div>
+                            <div className="flex justify-between gap-4">
+                              <span className="text-gray-400">Returning users:</span>
+                              <span className="font-semibold text-gray-900 tabular-nums">{hoveredPoint.returningUsers}</span>
+                            </div>
+                            <div className="flex justify-between gap-4">
+                              <span className="text-gray-400">Posts created:</span>
+                              <span className="font-semibold text-gray-900 tabular-nums">{hoveredPoint.postsCreated}</span>
+                            </div>
+                          </div>
+                        ) : (
+                          <span className="font-semibold text-gray-600">
+                            {activeChartPoint.label} · {activeChartPoint.dau} DAU
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                {/* Crisp HTML Monospace Uppercase X-Axis Labels */}
+                <div className="absolute inset-x-0 bottom-0 flex items-center justify-between px-[3%] pointer-events-none">
+                  {(() => {
+                    const pts = chartLayout.points;
+                    if (pts.length === 0) return null;
+                    if (pts.length === 1) {
+                      return (
+                        <span className="font-mono text-[10px] font-medium uppercase tracking-wider text-gray-400 mx-auto">
+                          {pts[0].label}
+                        </span>
+                      );
+                    }
+                    const target = Math.min(4, pts.length);
+                    const idxs = Array.from(
+                      new Set(
+                        Array.from({ length: target }, (_, k) =>
+                          Math.round((k / Math.max(1, target - 1)) * (pts.length - 1))
+                        )
+                      )
+                    ).sort((a, b) => a - b);
+                    return idxs.map((idx) => (
+                      <span
+                        key={`xtick-${pts[idx].date}`}
+                        className="font-mono text-[10px] font-medium uppercase tracking-wider text-gray-400"
+                      >
+                        {pts[idx].label}
+                      </span>
+                    ));
+                  })()}
+                </div>
               </div>
             )}
           </div>

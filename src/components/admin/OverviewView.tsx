@@ -298,9 +298,10 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 pb-4">
             <div>
               <div className="flex items-center space-x-2">
-                <BarChart3 className="w-4 h-4 text-blue-600" />
-                <h3 className="text-sm font-bold text-gray-900">User Registration Growth Over Time</h3>
+                <BarChart3 className="w-4 h-4 text-[#10B981]" />
+                <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-gray-400">Users Growth</span>
               </div>
+              <h3 className="text-sm font-bold text-gray-900 mt-0.5">User Registration Growth Over Time</h3>
               <p className="text-xs text-gray-400 mt-0.5">
                 Detailed telemetry plotting signups across {currentTimeframe.toUpperCase()}
               </p>
@@ -308,14 +309,14 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
 
             {/* Toggle: Signups Per Period vs Cumulative Growth */}
             <div className="flex items-center gap-2">
-              <div className="bg-gray-100 p-0.5 rounded-xl flex items-center text-xs font-semibold">
+              <div className="bg-[#F3F4F6] border border-gray-200/75 p-1 rounded-full flex items-center text-xs font-semibold">
                 <button
                   type="button"
                   onClick={() => setSignupChartMetric('signups')}
-                  className={`px-2.5 py-1 rounded-lg transition-colors cursor-pointer ${
+                  className={`px-3.5 py-1.5 rounded-full transition-colors cursor-pointer ${
                     signupChartMetric === 'signups'
-                      ? 'bg-white text-gray-900 shadow-2xs font-bold'
-                      : 'text-gray-500 hover:text-gray-900'
+                      ? 'bg-white text-gray-900 shadow-[0_1px_3px_rgba(0,0,0,0.08)] font-semibold'
+                      : 'text-gray-500 hover:text-gray-900 font-medium'
                   }`}
                 >
                   New Signups
@@ -323,10 +324,10 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setSignupChartMetric('cumulative')}
-                  className={`px-2.5 py-1 rounded-lg transition-colors cursor-pointer ${
+                  className={`px-3.5 py-1.5 rounded-full transition-colors cursor-pointer ${
                     signupChartMetric === 'cumulative'
-                      ? 'bg-white text-gray-900 shadow-2xs font-bold'
-                      : 'text-gray-500 hover:text-gray-900'
+                      ? 'bg-white text-gray-900 shadow-[0_1px_3px_rgba(0,0,0,0.08)] font-semibold'
+                      : 'text-gray-500 hover:text-gray-900 font-medium'
                   }`}
                 >
                   Cumulative Total
@@ -338,7 +339,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           {signupChartData.length > 0 ? (
             <InteractiveAreaChart
               data={signupChartData}
-              color="#2563eb"
+              color="#10B981"
               valueSuffix={signupChartMetric === 'signups' ? ' signups' : ' total users'}
               height={200}
             />

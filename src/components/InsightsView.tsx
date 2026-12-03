@@ -48,6 +48,7 @@ import {
 } from '@/lib/analyticsDateRange';
 import { AnalyticsDateRangePicker } from './AnalyticsDateRangePicker';
 import { PostPlatformCaptionsView } from './PostPlatformCaptionsView';
+import { EmeraldAreaGraph } from './EmeraldAreaGraph';
 
 interface InsightsViewProps {
   posts: Post[];
@@ -183,7 +184,6 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
 
   // Chart Metric state
   const [chartMetric, setChartMetric] = useState<ChartMetricType>('views');
-  const [hoveredChartPoint, setHoveredChartPoint] = useState<any | null>(null);
 
   // Table states — default to Most Recent so latest published posts always appear first
   const [tableSearch, setTableSearch] = useState<string>('');
@@ -737,246 +737,73 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
         </div>
       </div>
 
-      {/* PERFORMANCE CHART OVER TIME (Interactive SVG Chart) */}
-      <div className="bg-white border border-gray-200/90 rounded-2xl p-6 shadow-xs space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 pb-4">
-          <div>
-            <h3 className="text-base font-bold text-gray-900">Performance Over Time</h3>
-            <p className="text-xs text-gray-500 mt-0.5">
-              Daily trajectory of verified performance metrics
-            </p>
-          </div>
-
-          {/* Metric Selector for Chart */}
-          <div className="flex flex-wrap items-center gap-1 bg-gray-100 p-1 rounded-xl text-xs font-semibold">
-            <button
-              onClick={() => setChartMetric('views')}
-              className={`px-3 py-1 rounded-lg transition-all cursor-pointer ${
-                chartMetric === 'views'
-                  ? 'bg-white text-gray-900 shadow-2xs font-bold'
-                  : 'text-gray-500 hover:text-gray-900'
-              }`}
-            >
-              Views / Reach
-            </button>
-            <button
-              onClick={() => setChartMetric('engagement')}
-              className={`px-3 py-1 rounded-lg transition-all cursor-pointer ${
-                chartMetric === 'engagement'
-                  ? 'bg-white text-gray-900 shadow-2xs font-bold'
-                  : 'text-gray-500 hover:text-gray-900'
-              }`}
-            >
-              Engagements
-            </button>
-            <button
-              onClick={() => setChartMetric('posts')}
-              className={`px-3 py-1 rounded-lg transition-all cursor-pointer ${
-                chartMetric === 'posts'
-                  ? 'bg-white text-gray-900 shadow-2xs font-bold'
-                  : 'text-gray-500 hover:text-gray-900'
-              }`}
-            >
-              Posts
-            </button>
-          </div>
-        </div>
-
-        {/* SVG Chart Area */}
-        <div className="relative h-64 w-full" onMouseLeave={() => setHoveredChartPoint(null)}>
-          {dailyChartData.length === 0 ? (
-            <div className="h-full flex items-center justify-center text-xs text-gray-400">
-              No data available for this range.
-            </div>
-          ) : (() => {
-            const values = dailyChartData.map((d) =>
-              chartMetric === 'views' ? d.views : chartMetric === 'engagement' ? d.engagement : d.posts
-            );
-            const maxVal = Math.max(1, ...values);
-            const width = 800;
-            const height = 228;
-            const paddingX = 44;
-            const paddingTop = 18;
-            const paddingBottom = 28;
-            const plotHeight = height - paddingTop - paddingBottom;
-            const baselineY = height - paddingBottom;
-            const isSingleDay = dailyChartData.length === 1;
-
-            const points = dailyChartData.map((d, idx) => {
-              const val = chartMetric === 'views' ? d.views : chartMetric === 'engagement' ? d.engagement : d.posts;
-              const x = isSingleDay
-                ? width / 2
-                : paddingX + (idx / (dailyChartData.length - 1)) * (width - 2 * paddingX);
-              const y = baselineY - (val / maxVal) * plotHeight;
-              return { x, y, data: d, value: val };
-            });
-
-            const pathD = points.reduce((acc, p, idx) => {
-              return idx === 0 ? `M ${p.x} ${p.y}` : `${acc} L ${p.x} ${p.y}`;
-            }, '');
-
-            const areaD = !isSingleDay
-              ? `${pathD} L ${points[points.length - 1].x} ${baselineY} L ${points[0].x} ${baselineY} Z`
-              : '';
-
-            // Pick up to 6 evenly spaced X-axis date ticks
-            const maxTicks = Math.min(6, points.length);
-            const tickIndices = new Set<number>();
-            if (isSingleDay) {
-              tickIndices.add(0);
-            } else {
-              for (let i = 0; i < maxTicks; i++) {
-                tickIndices.add(Math.round((i / Math.max(1, maxTicks - 1)) * (points.length - 1)));
-              }
-            }
-
-            const stepW = isSingleDay
-              ? width - 2 * paddingX
-              : (width - 2 * paddingX) / Math.max(1, points.length - 1);
-
-            return (
-              <div className="w-full h-full relative">
-                <svg
-                  viewBox={`0 0 ${width} ${height}`}
-                  className="w-full h-full overflow-visible"
-                  preserveAspectRatio="none"
-                >
-                  <defs>
-                    <linearGradient id="chartGradient" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#CAE6D1" stopOpacity="0.4" />
-                      <stop offset="100%" stopColor="#CAE6D1" stopOpacity="0.02" />
-                    </linearGradient>
-                  </defs>
-
-                  {/* Horizontal Grid lines */}
-                  {[0, 0.25, 0.5, 0.75, 1].map((pct) => {
-                    const y = baselineY - pct * plotHeight;
-                    const labelVal = Math.round(pct * maxVal);
-                    return (
-                      <g key={pct}>
-                        <line
-                          x1={paddingX}
-                          y1={y}
-                          x2={width - paddingX}
-                          y2={y}
-                          stroke="#f3f4f6"
-                          strokeWidth="1"
-                        />
-                        <text
-                          x={paddingX - 10}
-                          y={y + 3}
-                          textAnchor="end"
-                          fontSize="9"
-                          fill="#9ca3af"
-                        >
-                          {labelVal.toLocaleString()}
-                        </text>
-                      </g>
-                    );
-                  })}
-
-                  {/* Multi-day area & line vs centered single-day pillar (e.g. Month to Date on the 1st) */}
-                  {isSingleDay ? (
-                    <g>
-                      <line
-                        x1={points[0].x}
-                        y1={paddingTop}
-                        x2={points[0].x}
-                        y2={baselineY}
-                        stroke="#E5E7EB"
-                        strokeDasharray="3 3"
-                        strokeWidth="1"
-                      />
-                      <rect
-                        x={points[0].x - 22}
-                        y={points[0].y}
-                        width={44}
-                        height={Math.max(4, baselineY - points[0].y)}
-                        rx={8}
-                        fill="url(#chartGradient)"
-                        stroke="#7AAE8A"
-                        strokeWidth="1.5"
-                      />
-                    </g>
-                  ) : (
-                    <>
-                      <path d={areaD} fill="url(#chartGradient)" />
-                      <path d={pathD} fill="none" stroke="#386646" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-                    </>
-                  )}
-
-                  {/* X-axis date labels */}
-                  {points.map((p, idx) =>
-                    tickIndices.has(idx) ? (
-                      <text
-                        key={`tick-${idx}`}
-                        x={p.x}
-                        y={height - 6}
-                        textAnchor="middle"
-                        fontSize="10"
-                        fill="#9ca3af"
-                      >
-                        {p.data.dateStr}
-                      </text>
-                    ) : null
-                  )}
-
-                  {/* Data points + wide hover columns */}
-                  {points.map((p, idx) => (
-                    <g key={idx}>
-                      <circle
-                        cx={p.x}
-                        cy={p.y}
-                        r={hoveredChartPoint?.fullDateStr === p.data.fullDateStr ? 5.5 : isSingleDay ? 5 : 3}
-                        className="pointer-events-none transition-all fill-[#386646] stroke-[#CAE6D1] stroke-2"
-                      />
-                      <rect
-                        x={Math.max(paddingX - 8, p.x - stepW / 2)}
-                        y={paddingTop}
-                        width={Math.max(16, stepW)}
-                        height={plotHeight}
-                        fill="transparent"
-                        className="cursor-pointer"
-                        onMouseEnter={() => setHoveredChartPoint(p.data)}
-                      />
-                    </g>
-                  ))}
-                </svg>
-
-                {/* Hover Tooltip Card */}
-                {hoveredChartPoint && (
-                  <div className="absolute top-2 right-4 bg-gray-900 text-white rounded-xl p-3 shadow-xl text-xs space-y-1.5 z-20 pointer-events-none">
-                    <div className="font-bold text-gray-200 border-b border-gray-800 pb-1">
-                      {hoveredChartPoint.fullDateStr}
-                    </div>
-                    <div className="space-y-0.5 text-[11px]">
-                      <div className="flex items-center justify-between space-x-3">
-                        <span className="text-gray-400">Views:</span>
-                        <span className="font-bold">{hoveredChartPoint.views.toLocaleString()}</span>
-                      </div>
-                      <div className="flex items-center justify-between space-x-3">
-                        <span className="text-gray-400">Likes:</span>
-                        <span className="font-bold">{hoveredChartPoint.likes.toLocaleString()}</span>
-                      </div>
-                      <div className="flex items-center justify-between space-x-3">
-                        <span className="text-gray-400">Comments:</span>
-                        <span className="font-bold">{hoveredChartPoint.comments.toLocaleString()}</span>
-                      </div>
-                      <div className="flex items-center justify-between space-x-3">
-                        <span className="text-gray-400">Posts Dispatched:</span>
-                        <span className="font-bold text-[#CAE6D1]">{hoveredChartPoint.posts}</span>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            );
-          })()}
-        </div>
-      </div>
+      {/* PERFORMANCE CHART OVER TIME (Image 1 Emerald Area Graph UI) */}
+      <EmeraldAreaGraph
+        title="Performance Over Time"
+        subtitle="Daily trajectory of verified performance metrics"
+        tabs={[
+          { id: 'views', label: 'Views / Reach' },
+          { id: 'engagement', label: 'Engagements' },
+          { id: 'posts', label: 'Posts' },
+        ]}
+        activeTabId={chartMetric}
+        onTabChange={(id) => setChartMetric(id as ChartMetricType)}
+        headlineValue={
+          chartMetric === 'views'
+            ? (currentMetrics.views ?? 0).toLocaleString()
+            : chartMetric === 'engagement'
+            ? currentMetrics.totalInteractions.toLocaleString()
+            : currentMetrics.postCount.toLocaleString()
+        }
+        deltaPercent={
+          chartMetric === 'views'
+            ? viewsChange
+            : chartMetric === 'engagement'
+            ? interactionsChange
+            : postsChange
+        }
+        data={dailyChartData.map((d) => ({
+          label: d.dateStr,
+          fullLabel: d.fullDateStr,
+          value:
+            chartMetric === 'views'
+              ? d.views
+              : chartMetric === 'engagement'
+              ? d.engagement
+              : d.posts,
+          details: [
+            { label: 'Views', value: d.views.toLocaleString() },
+            { label: 'Likes', value: d.likes.toLocaleString() },
+            { label: 'Comments', value: d.comments.toLocaleString() },
+            { label: 'Posts Dispatched', value: d.posts.toLocaleString(), highlight: true },
+          ],
+        }))}
+        summaryRows={[
+          {
+            icon: <Users className="w-4 h-4" />,
+            label: 'Total interactions',
+            value: currentMetrics.totalInteractions.toLocaleString(),
+          },
+          {
+            icon: <ArrowDownRight className="w-4 h-4" />,
+            label: 'Engagement rate',
+            value:
+              currentMetrics.engagementRate !== null
+                ? `${currentMetrics.engagementRate.toFixed(1)}%`
+                : '0.0%',
+          },
+        ]}
+        actionLabel="View details"
+        onActionClick={() => {
+          document.getElementById('post-performance-table')?.scrollIntoView({ behavior: 'smooth' });
+        }}
+      />
 
       {/* POST PERFORMANCE TABLE */}
-      <div className="bg-white border border-gray-200/90 rounded-2xl p-4 sm:p-6 shadow-xs space-y-4">
+      <div
+        id="post-performance-table"
+        className="bg-white border border-gray-200/90 rounded-2xl p-4 sm:p-6 shadow-xs space-y-4"
+      >
         {/* Table Controls */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
