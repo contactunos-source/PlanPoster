@@ -41,8 +41,8 @@ interface EmeraldAreaGraphProps {
 }
 
 const PAD_X_PCT = 3;
-const TOP_PCT = 24;
-const BOTTOM_PCT = 84;
+const TOP_PCT = 22;
+const BOTTOM_PCT = 90;
 
 export const EmeraldAreaGraph: React.FC<EmeraldAreaGraphProps> = ({
   title,
@@ -141,7 +141,7 @@ export const EmeraldAreaGraph: React.FC<EmeraldAreaGraphProps> = ({
       : '0';
 
   const cardInner = (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {/* Header Row: Micro-Label + Segmented Pill Tabs */}
       {(title || (tabs && tabs.length > 0)) && (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -218,7 +218,7 @@ export const EmeraldAreaGraph: React.FC<EmeraldAreaGraphProps> = ({
           No data available for this range.
         </div>
       ) : (
-        <div className="space-y-2.5">
+        <div className="space-y-2">
           <div
             ref={plotRef}
             onMouseMove={(e) => handlePointerMove(e.clientX)}
@@ -363,7 +363,7 @@ export const EmeraldAreaGraph: React.FC<EmeraldAreaGraphProps> = ({
           </div>
 
           {/* X-Axis Mono Uppercase Labels (Zero Overlapping) */}
-          <div className="flex items-center justify-between px-[3%] pt-1">
+          <div className="flex items-center justify-between px-[3%]">
             {tickPoints.map((tp, idx) => (
               <span
                 key={`${tp.label}-${idx}`}
@@ -409,7 +409,7 @@ export const EmeraldAreaGraph: React.FC<EmeraldAreaGraphProps> = ({
   }
 
   return (
-    <div className="bg-white border border-gray-200/85 rounded-3xl p-6 sm:p-7 shadow-[0_8px_30px_rgba(15,23,42,0.04)]">
+    <div className="bg-white border border-gray-200/90 rounded-2xl p-5 sm:p-6 shadow-xs">
       {cardInner}
     </div>
   );

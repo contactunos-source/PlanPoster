@@ -6,7 +6,6 @@ import { PlatformLogo } from './SocialIcons';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import {
   TrendingUp,
-  Users,
   Eye,
   CheckCircle2,
   Calendar,
@@ -778,25 +777,6 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
             { label: 'Posts Dispatched', value: d.posts.toLocaleString(), highlight: true },
           ],
         }))}
-        summaryRows={[
-          {
-            icon: <Users className="w-4 h-4" />,
-            label: 'Total interactions',
-            value: currentMetrics.totalInteractions.toLocaleString(),
-          },
-          {
-            icon: <ArrowDownRight className="w-4 h-4" />,
-            label: 'Engagement rate',
-            value:
-              currentMetrics.engagementRate !== null
-                ? `${currentMetrics.engagementRate.toFixed(1)}%`
-                : '0.0%',
-          },
-        ]}
-        actionLabel="View details"
-        onActionClick={() => {
-          document.getElementById('post-performance-table')?.scrollIntoView({ behavior: 'smooth' });
-        }}
       />
 
       {/* POST PERFORMANCE TABLE */}
