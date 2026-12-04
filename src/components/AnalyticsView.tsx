@@ -150,7 +150,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
     {
       label: 'Live Posts Dispatched',
       value: `${publishedCount}`,
-      subtext: 'Via official APIs',
+      subtext: 'Across connected channels',
       icon: CheckCircle2,
     },
     {
@@ -205,7 +205,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
               Analytics &amp; Publishing Intelligence
             </h1>
             <p className="text-xs sm:text-sm text-gray-500 mt-0.5">
-              Real metrics calculated from your connected social accounts and published posts via official platform APIs.
+              Performance metrics across your connected social accounts and published posts.
             </p>
           </div>
         </div>
@@ -225,7 +225,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
             onClick={handleRefresh}
             disabled={isRefreshing}
             className="px-4 py-2.5 rounded-xl text-xs font-semibold bg-gray-900 hover:bg-black text-white transition-all shadow-xs flex items-center space-x-2 cursor-pointer disabled:opacity-50 shrink-0"
-            title="Fetch real-time verified metrics from official social APIs and Supabase"
+            title="Refresh analytics across connected accounts"
           >
             <RefreshCw
               className={`w-3.5 h-3.5 ${
@@ -272,7 +272,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
             <span>Published Posts Engagement Metrics</span>
           </h2>
           <span className="text-xs text-gray-500 font-medium">
-            Aggregated from official platform endpoints
+            Across published posts
           </span>
         </div>
 

@@ -436,7 +436,7 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
           onPostsUpdated(data.refreshedPosts);
         }
       } else {
-        setRefreshError(data.error || 'Failed to refresh analytics from platform APIs');
+        setRefreshError(data.error || 'Failed to refresh analytics');
       }
     } catch (err: any) {
       setRefreshError(err?.message || 'Network error refreshing analytics');
@@ -534,7 +534,7 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
                 Insights &amp; Performance
               </h1>
               <p className="text-xs text-gray-500 mt-0.5">
-                Official API metrics verified across connected channels. Zero mock data.
+                Performance overview across your connected channels.
               </p>
             </div>
           </div>
@@ -607,18 +607,13 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
             <div className="w-10 h-10 rounded-xl bg-gray-50 border border-gray-200 flex items-center justify-center shrink-0">
               <PlatformLogo platform={activeAccount.platform} className="w-5 h-5" />
             </div>
-            <div className="min-w-0">
-              <div className="flex items-center space-x-2">
-                <span className="font-bold text-gray-900 text-sm truncate">
-                  {activeAccount.displayName || activeAccount.username}
-                </span>
-                <span className="text-[10px] bg-[#CAE6D1] text-[#182B1E] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider shrink-0">
-                  Live &amp; Connected
-                </span>
-              </div>
-              <p className="text-gray-500 text-xs mt-0.5">
-                Official {activeAccount.platform.toUpperCase()} Integration • Direct API Metrics Active
-              </p>
+            <div className="min-w-0 flex items-center space-x-2">
+              <span className="font-bold text-gray-900 text-sm truncate">
+                {activeAccount.displayName || activeAccount.username}
+              </span>
+              <span className="text-[10px] bg-[#CAE6D1] text-[#182B1E] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider shrink-0">
+                Live &amp; Connected
+              </span>
             </div>
           </div>
           <div className="flex items-center space-x-2 text-xs text-gray-500 font-medium ml-auto sm:ml-0">
@@ -1106,7 +1101,7 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
 
                         {metrics?.fetchStatus === 'permission_error' && (
                           <div className="p-2.5 bg-amber-50 border border-amber-200 rounded-lg text-[11px] text-amber-800 font-medium">
-                            ⚠️ {metrics.errorMessage || 'Account requires re-authentication or official API read permissions.'}
+                            ⚠️ {metrics.errorMessage || 'Account requires re-authentication or updated permissions.'}
                           </div>
                         )}
                         {metrics?.fetchStatus === 'failed' && (
