@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -168,6 +168,42 @@ export default function LandingPage() {
       setActiveIntegrationIndex((prev) => (prev + 1) % INTEGRATION_PLATFORMS.length);
     }, 4500);
     return () => clearInterval(timer);
+  }, []);
+
+  // Scale footer brand wordmark edge-to-edge across every viewport width cleanly
+  const footerWordmarkBoxRef = useRef<HTMLDivElement>(null);
+  const footerWordmarkTextRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const box = footerWordmarkBoxRef.current;
+    const textEl = footerWordmarkTextRef.current;
+    if (!box || !textEl) return;
+
+    let rafId = 0;
+    const fitWordmark = () => {
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => {
+        const availableWidth = box.clientWidth;
+        if (availableWidth <= 0) return;
+        const probeSize = 100;
+        textEl.style.fontSize = `${probeSize}px`;
+        const measuredWidth = textEl.getBoundingClientRect().width;
+        if (measuredWidth > 0) {
+          const fitted = Math.floor(probeSize * (availableWidth / measuredWidth) * 0.985 * 10) / 10;
+          textEl.style.fontSize = `${fitted}px`;
+        }
+      });
+    };
+
+    fitWordmark();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fitWordmark) : null;
+    ro?.observe(box);
+    document.fonts?.ready?.then(fitWordmark).catch(() => {});
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      ro?.disconnect();
+    };
   }, []);
 
   const activeIntegration = INTEGRATION_PLATFORMS[activeIntegrationIndex];
@@ -962,11 +998,11 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ================= 9. GIANT WATERMARK BRAND FOOTER (Video Frame 00:15 - 00:17) ================= */}
-      <footer className="px-6 pb-12 pt-8 max-w-6xl mx-auto">
-        <div className="rounded-3xl bg-white border border-gray-200/80 p-8 sm:p-12 shadow-sm relative overflow-hidden">
+      {/* ================= 9. GIANT BRAND FOOTER ================= */}
+      <footer className="px-4 sm:px-6 pb-8 sm:pb-12 pt-8 max-w-6xl mx-auto">
+        <div className="rounded-3xl bg-white border border-gray-200/80 pt-8 px-6 pb-4 sm:pt-12 sm:px-10 sm:pb-6 shadow-sm relative overflow-hidden">
           {/* Top Row: Brand Info + Nav Columns + Follow Us */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-8 pb-6 relative z-10">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-8 pb-8 relative z-10">
             {/* Column 1: Brand Statement */}
             <div className="md:col-span-1 space-y-3">
               <PlanPosterLogo size="sm" />
@@ -1035,23 +1071,8 @@ export default function LandingPage() {
             </div>
           </div>
 
-          {/* Watermark Brand Wordmark (Cleanly fitted on one line, scaled & responsive) */}
-          <div className="w-full py-4 overflow-hidden pointer-events-none select-none flex items-center justify-center">
-            <svg viewBox="0 0 900 110" className="w-full max-w-2xl h-auto opacity-15" aria-hidden="true">
-              <text
-                x="50%"
-                y="50%"
-                dominantBaseline="central"
-                textAnchor="middle"
-                className="font-black text-[84px] fill-red-600 tracking-tight select-none"
-              >
-                Plan Poster
-              </text>
-            </svg>
-          </div>
-
-          {/* Copyright Bottom Bar */}
-          <div className="relative z-10 pt-4 border-t border-gray-100 flex flex-col sm:flex-row items-center justify-between text-[11px] text-gray-400 gap-2">
+          {/* Copyright & Legal Bar */}
+          <div className="relative z-10 py-4 border-t border-gray-100 flex flex-col sm:flex-row items-center justify-between text-[11px] text-gray-400 gap-2">
             <span>&copy; 2026 Plan Poster Technologies Inc. All rights reserved.</span>
             <div className="flex items-center space-x-3 text-gray-500">
               <Link href="/privacy" className="hover:text-black transition-colors">Privacy</Link>
@@ -1063,6 +1084,23 @@ export default function LandingPage() {
               <Link href="/legal" className="hover:text-black transition-colors">Legal Hub</Link>
               <span>•</span>
               <Link href="/sitemap" className="hover:text-black transition-colors">Sitemap</Link>
+            </div>
+          </div>
+
+          {/* Monumental Full-Width Theme Brand Wordmark Anchoring Footer */}
+          <div
+            ref={footerWordmarkBoxRef}
+            aria-hidden="true"
+            className="w-full pt-5 sm:pt-7 pb-2 overflow-hidden pointer-events-none select-none flex items-center justify-center"
+            style={{ containerType: 'inline-size' }}
+          >
+            <div
+              ref={footerWordmarkTextRef}
+              className="inline-block whitespace-nowrap font-black tracking-[-0.035em] leading-[0.92]"
+              style={{ fontSize: 'clamp(42px, 16.2cqw, 195px)' }}
+            >
+              <span className="text-[#182B1E]">Plan </span>
+              <span className="text-[#54A673]">Poster</span>
             </div>
           </div>
         </div>
