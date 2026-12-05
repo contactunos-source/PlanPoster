@@ -114,13 +114,28 @@ export const Sidebar: React.FC<SidebarProps> = ({
     channelsCount: connectedAccounts.length,
   });
 
-  // Fetch verified profile, organization & subscription details from Supabase
+  // Fetch verified profile, organization & subscription details cleanly (cached in sessionStorage per user)
   useEffect(() => {
     if (!authUser?.id && !authUser?.email) return;
 
     let active = true;
     const email = authUser.email || '';
     const userId = authUser.id || '';
+    const cacheKey = `pb_profile_menu_v1_${userId || email}_${workspaceId || 'default'}`;
+
+    try {
+      const cachedRaw = sessionStorage.getItem(cacheKey);
+      if (cachedRaw) {
+        const parsed = JSON.parse(cachedRaw);
+        if (parsed?.profile && Date.now() - (parsed.ts || 0) < 2 * 60 * 1000) {
+          queueMicrotask(() => {
+            if (active) {
+              setProfileData((prev) => ({ ...prev, ...parsed.profile }));
+            }
+          });
+        }
+      }
+    } catch {}
 
     getAuthHeaders()
       .then((headers) =>
@@ -135,13 +150,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
       .then((data) => {
         if (!active) return;
         if (data?.success && data?.profile) {
+          try {
+            sessionStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), profile: data.profile }));
+          } catch {}
           setProfileData((prev) => ({
             ...prev,
             ...data.profile,
-            channelsCount:
-              connectedAccounts.length > 0
-                ? connectedAccounts.length
-                : data.profile.channelsCount || 0,
           }));
         }
       })
@@ -166,7 +180,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         window.removeEventListener(ORGANIZATION_UPDATED_EVENT, handleOrgUpdated);
       }
     };
-  }, [authUser?.id, authUser?.email, workspaceId, connectedAccounts.length]);
+  }, [authUser?.id, authUser?.email, workspaceId]);
 
   const effectiveChannelsCount =
     connectedAccounts.length > 0 ? connectedAccounts.length : profileData.channelsCount || 0;
@@ -197,13 +211,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {isMobileOpen && (
         <div
           onClick={onCloseMobile}
-          className="fixed inset-0 bg-black/40 z-40 lg:hidden backdrop-blur-xs transition-opacity animate-in fade-in"
+          className="fixed inset-0 bg-black/40 z-40 lg:hidden transition-opacity"
           aria-hidden="true"
         />
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-72 sm:w-80 lg:w-64 bg-gradient-to-b from-white/80 via-white/70 to-[#F4F8F5]/80 backdrop-blur-2xl backdrop-saturate-150 border-r border-white/90 lg:border lg:border-white/95 lg:ring-1 lg:ring-slate-900/[0.05] lg:my-2.5 lg:ml-2.5 lg:h-[calc(100vh-1.25rem)] lg:rounded-3xl shadow-[0_10px_32px_rgba(15,23,42,0.05),0_2px_10px_rgba(15,23,42,0.03)] flex flex-col h-screen select-none shrink-0 font-sans transition-transform duration-300 ease-in-out lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 w-72 sm:w-80 lg:w-64 bg-white lg:bg-gradient-to-b lg:from-white/85 lg:via-white/75 lg:to-[#F4F8F5]/85 lg:backdrop-blur-xl border-r border-gray-200/80 lg:border lg:border-white/95 lg:ring-1 lg:ring-slate-900/[0.05] lg:my-2.5 lg:ml-2.5 lg:h-[calc(100vh-1.25rem)] lg:rounded-3xl shadow-[0_10px_32px_rgba(15,23,42,0.05),0_2px_10px_rgba(15,23,42,0.03)] flex flex-col h-screen select-none shrink-0 font-sans transition-transform duration-200 ease-out lg:static lg:translate-x-0 ${
           isMobileOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full lg:translate-x-0'
         }`}
       >

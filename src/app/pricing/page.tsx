@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   Check,
   ArrowLeft,
@@ -15,19 +16,14 @@ import {
   X,
 } from 'lucide-react';
 import { PlanPosterLogo } from '@/components/PlanPosterLogo';
-import {
-  OFFICIAL_PLANS,
-  PlanId,
-  SubscriptionPlan,
-  BillingInterval,
-} from '@/lib/pricing-config';
-import { supabase } from '@/lib/supabase';
+import { OFFICIAL_PLANS, PlanId, SubscriptionPlan, BillingInterval } from '@/lib/pricing-config';
 import { useRazorpayCheckout } from '@/lib/razorpayCheckout';
 
 export default function PricingPage() {
+  const router = useRouter();
   const [billingInterval, setBillingInterval] = useState<BillingInterval>('monthly');
   const [showYearlyToast, setShowYearlyToast] = useState(false);
-  const [authUser, setAuthUser] = useState<any>(null);
+  const [authUser, setAuthUser] = useState<{ id?: string; email?: string } | null>(null);
   const [currentPlan, setCurrentPlan] = useState<PlanId>('free');
 
   const {
@@ -38,25 +34,31 @@ export default function PricingPage() {
     resetCheckout,
   } = useRazorpayCheckout();
 
-  // Load current session & subscription status
+  // Load current session & subscription status lazily only if user appears signed in
   useEffect(() => {
-    if (supabase) {
-      supabase.auth.getSession().then(({ data: { session } }) => {
-        if (session?.user) {
-          setAuthUser(session.user);
-          fetch(`/api/billing/subscription?userId=${session.user.id}&email=${session.user.email || ''}`, {
-            headers: session.access_token ? { Authorization: `Bearer ${session.access_token}` } : undefined,
-          })
-            .then((r) => r.json())
-            .then((data) => {
-              if (data?.subscription?.planId) {
-                setCurrentPlan(data.subscription.planId as PlanId);
-              }
-            })
-            .catch(() => {});
-        }
-      });
+    if (typeof document === 'undefined' || !document.cookie.includes('pb_auth_session=1')) {
+      return;
     }
+    import('@/lib/supabase')
+      .then(({ supabase }) => {
+        if (!supabase) return;
+        supabase.auth.getSession().then(({ data: { session } }) => {
+          if (session?.user) {
+            setAuthUser(session.user);
+            fetch(`/api/billing/subscription?userId=${session.user.id}&email=${session.user.email || ''}`, {
+              headers: session.access_token ? { Authorization: `Bearer ${session.access_token}` } : undefined,
+            })
+              .then((r) => r.json())
+              .then((data) => {
+                if (data?.subscription?.planId) {
+                  setCurrentPlan(data.subscription.planId as PlanId);
+                }
+              })
+              .catch(() => {});
+          }
+        });
+      })
+      .catch(() => {});
   }, []);
 
   // Handle switching to yearly
@@ -76,7 +78,7 @@ export default function PricingPage() {
   const handleSelectPlan = async (plan: SubscriptionPlan) => {
     if (plan.id === 'free') {
       resetCheckout(true);
-      window.location.href = authUser ? '/dashboard' : '/login';
+      router.push(authUser ? '/dashboard' : '/login');
       return;
     }
 
@@ -84,7 +86,12 @@ export default function PricingPage() {
       planId: plan.id,
       billingInterval,
       onSuccess: (upgradedPlanId) => {
-        window.location.href = `/dashboard?payment=success&plan=${upgradedPlanId}`;
+        try {
+          Object.keys(sessionStorage).forEach((k) => {
+            if (k.startsWith('pb_profile_menu_v1_')) sessionStorage.removeItem(k);
+          });
+        } catch {}
+        router.push(`/dashboard?payment=success&plan=${upgradedPlanId}`);
       },
     });
   };
@@ -102,7 +109,7 @@ export default function PricingPage() {
   return (
     <div className="min-h-screen bg-[#fafbfc] text-gray-900 font-sans antialiased selection:bg-[#CAE6D1] selection:text-[#182B1E]">
       {/* Navigation Header */}
-      <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-gray-200/80">
+      <header className="sticky top-0 z-40 bg-white/95 md:bg-white/90 md:backdrop-blur-md border-b border-gray-200/80">
         <div className="w-full max-w-[1920px] mx-auto px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 2xl:px-16 h-16 flex items-center justify-between">
           <div className="flex items-center space-x-3">
             <Link

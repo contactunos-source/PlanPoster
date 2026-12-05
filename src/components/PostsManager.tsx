@@ -527,9 +527,20 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
 
     if (needsFetch) {
       hasAutoRefreshedRef.current = true;
+      const syncKey = `pb_insights_sync_at_${workspaceId || 'default'}`;
+      try {
+        const lastRaw = sessionStorage.getItem(syncKey);
+        if (lastRaw && Date.now() - Number(lastRaw) < 3 * 60 * 1000) {
+          return;
+        }
+      } catch {}
+
       const timer = setTimeout(() => {
+        try {
+          sessionStorage.setItem(syncKey, String(Date.now()));
+        } catch {}
         handleRefreshAllAnalytics();
-      }, 600);
+      }, 900);
       return () => clearTimeout(timer);
     }
     hasAutoRefreshedRef.current = true;
@@ -867,7 +878,13 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
                                     <Play className="w-4 h-4 fill-white" />
                                   </div>
                                 ) : (
-                                  <img src={mediaItem.thumbnailUrl || mediaItem.url} alt="Media" className="w-full h-full object-cover" />
+                                  <img
+                                    src={mediaItem.thumbnailUrl || mediaItem.url}
+                                    alt="Media"
+                                    loading="lazy"
+                                    decoding="async"
+                                    className="w-full h-full object-cover"
+                                  />
                                 )}
                               </div>
                             ) : (
@@ -895,6 +912,8 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
                                 <img
                                   src={acc.avatarUrl || `/api/accounts/avatar/${encodeURIComponent(acc.id)}`}
                                   alt={acc.displayName}
+                                  loading="lazy"
+                                  decoding="async"
                                   referrerPolicy="no-referrer"
                                   onError={(e) => {
                                     const target = e.target as HTMLImageElement;
@@ -1064,6 +1083,8 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
                                           <img
                                             src={acc.avatarUrl || `/api/accounts/avatar/${encodeURIComponent(acc.id)}`}
                                             alt={acc.displayName}
+                                            loading="lazy"
+                                            decoding="async"
                                             referrerPolicy="no-referrer"
                                             onError={(e) => {
                                               const target = e.target as HTMLImageElement;
@@ -1202,10 +1223,28 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
                                   className="relative w-full sm:w-32 sm:h-32 md:w-36 md:h-36 h-48 sm:h-auto rounded-2xl overflow-hidden shrink-0 border border-gray-200/90 bg-gray-50 cursor-pointer group shadow-2xs"
                                 >
                                   {mediaItem.type === 'video' ? (
-                                    <div className="w-full h-full relative">
-                                      <video src={mediaItem.url} className="w-full h-full object-cover" />
+                                    <div className="w-full h-full relative bg-gray-950">
+                                      {mediaItem.thumbnailUrl &&
+                                      mediaItem.thumbnailUrl !== mediaItem.url &&
+                                      !/\.(mp4|mov|webm|m4v|avi|mkv)($|\?)/i.test(mediaItem.thumbnailUrl) ? (
+                                        <img
+                                          src={mediaItem.thumbnailUrl}
+                                          alt="Video preview"
+                                          loading="lazy"
+                                          decoding="async"
+                                          className="w-full h-full object-cover"
+                                        />
+                                      ) : (
+                                        <video
+                                          src={mediaItem.url}
+                                          preload="metadata"
+                                          muted
+                                          playsInline
+                                          className="w-full h-full object-cover"
+                                        />
+                                      )}
                                       <div className="absolute inset-0 bg-black/35 flex items-center justify-center text-white group-hover:bg-black/25 transition-all">
-                                        <div className="w-10 h-10 rounded-full bg-white/20 backdrop-blur-xs flex items-center justify-center">
+                                        <div className="w-10 h-10 rounded-full bg-white/25 flex items-center justify-center">
                                           <Play className="w-5 h-5 fill-white ml-0.5" />
                                         </div>
                                       </div>
@@ -1214,11 +1253,13 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
                                     <img
                                       src={mediaItem.thumbnailUrl || mediaItem.url}
                                       alt="Post thumbnail"
+                                      loading="lazy"
+                                      decoding="async"
                                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                                     />
                                   )}
                                   {post.media.length > 1 && (
-                                    <div className="absolute bottom-1.5 right-1.5 bg-black/75 backdrop-blur-xs text-white text-[10px] font-bold px-2 py-0.5 rounded-lg">
+                                    <div className="absolute bottom-1.5 right-1.5 bg-black/80 text-white text-[10px] font-bold px-2 py-0.5 rounded-lg">
                                       +{post.media.length - 1}
                                     </div>
                                   )}
@@ -1577,11 +1618,13 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
                         className="rounded-xl overflow-hidden border border-gray-200 bg-gray-50 max-h-56 flex items-center justify-center"
                       >
                         {m.type === 'video' ? (
-                          <video src={m.url} controls className="w-full h-full object-cover" />
+                          <video src={m.url} preload="metadata" playsInline controls className="w-full h-full object-cover" />
                         ) : (
                           <img
                             src={m.thumbnailUrl || m.url}
                             alt={m.name || 'Post attachment'}
+                            loading="lazy"
+                            decoding="async"
                             className="w-full h-full object-cover"
                           />
                         )}

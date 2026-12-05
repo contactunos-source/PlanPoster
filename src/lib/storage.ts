@@ -91,6 +91,18 @@ export const StorageService = {
     }
   },
 
+  hasUserCache(userId?: string): boolean {
+    if (typeof window === 'undefined' || !userId) return false;
+    try {
+      return (
+        localStorage.getItem(this.getAccountKey(userId)) !== null ||
+        localStorage.getItem(this.getPostKey(userId)) !== null
+      );
+    } catch {
+      return false;
+    }
+  },
+
   saveAccounts(accounts: SocialAccount[], userId?: string) {
     if (typeof window === 'undefined') return;
     try {

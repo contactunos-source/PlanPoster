@@ -1789,12 +1789,16 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                     <video
                       src={med.url}
                       controls
+                      preload="metadata"
+                      playsInline
                       className="w-full h-full object-contain"
                     />
                   ) : (
                     <img
                       src={med.url}
                       alt="Post media preview"
+                      loading="lazy"
+                      decoding="async"
                       className="w-full h-full object-contain"
                     />
                   )}

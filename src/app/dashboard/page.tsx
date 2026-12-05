@@ -1,22 +1,18 @@
 'use client';
 
 import { getLocalDateString, formatLocalToUtcIso } from '@/lib/dateUtils';
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { Sidebar, ActiveTab } from '@/components/Sidebar';
 import { NewPostLaunchpad } from '@/components/NewPostLaunchpad';
 import { PlanPosterLogo } from '@/components/PlanPosterLogo';
 import { DashboardSkeletonLoader } from '@/components/DashboardSkeletonLoader';
 import {
-  INITIAL_ACCOUNTS,
-  INITIAL_POSTS,
   INITIAL_WORKSPACES,
-  INITIAL_MEDIA,
   StorageService,
 } from '@/lib/storage';
-import { DatabaseService, DEFAULT_WORKSPACE_ID, getUserWorkspaceId } from '@/lib/db';
+import { DatabaseService, DEFAULT_WORKSPACE_ID, getUserWorkspaceId } from '@/lib/dbClient';
 import { Post, SocialAccount, Workspace, PostMedia, PostType, SocialPlatform } from '@/types/social';
-import { executePostPublish } from '@/lib/publisher';
 import { supabase, signInWithGoogle, signOutUser, getGuestUser, signInAsGuest, getAuthHeaders } from '@/lib/supabase';
 import { syncUserProfile } from '@/lib/userSync';
 import { TelemetryTracker } from '@/components/TelemetryTracker';
@@ -140,6 +136,7 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
   const initializingUserIdRef = React.useRef<string | null>(null);
   const postsRequestVersionRef = React.useRef<number>(0);
   const refreshDebounceTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const mainScrollRef = React.useRef<HTMLElement>(null);
 
   const mergeSyncedAvatars = (syncedAccounts: Array<{ id: string; avatarUrl?: string }>) => {
     if (!Array.isArray(syncedAccounts) || syncedAccounts.length === 0) return;
@@ -179,7 +176,7 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
     );
   };
 
-  // User Initialization: strictly loads only this authenticated user's isolated data
+  // User Initialization: cache-first 0ms boot + silent Supabase sync
   const initUserData = async (user: any) => {
     if (!user || !user.id) {
       currentUserIdRef.current = null;
@@ -201,11 +198,23 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
     const isInitialLoad = currentUserIdRef.current === null;
     currentUserIdRef.current = user.id;
 
-    // Automatically synchronize user with Supabase user_profiles & server directory
-    syncUserProfile(user).catch(() => {});
-    if (isInitialLoad || isDifferentUser) {
+    // 0ms Instant Cache Hydration for returning devices (eliminates blank spinner on mobile & laptop)
+    const hasWarmCache = !isDifferentUser && StorageService.hasUserCache(user.id);
+    if (hasWarmCache) {
+      const cachedAccounts = StorageService.getAccounts(user.id);
+      const cachedPosts = StorageService.getPosts(user.id);
+      const cachedMedia = StorageService.getMedia(user.id);
+      setAccounts(cachedAccounts);
+      setPosts(cachedPosts);
+      setMediaItems(cachedMedia);
+      setIsLoaded(true);
+      setAuthChecking(false);
+    } else if (isInitialLoad || isDifferentUser) {
       setIsLoaded(false);
     }
+
+    // Non-blocking profile sync on background
+    syncUserProfile(user).catch(() => {});
 
     const requestVersion = ++postsRequestVersionRef.current;
 
@@ -214,17 +223,12 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
       if (requestVersion !== postsRequestVersionRef.current) return;
       setCurrentWorkspaceId(userWs);
 
-      const { SubscriptionService } = await import('@/lib/subscription');
-      SubscriptionService.purgeLegacyQuotaStorage();
-      if (isDifferentUser) {
-        SubscriptionService.clearInMemoryUsage();
-      }
-      const { monthKey } = SubscriptionService.getMonthWindow(new Date());
+      const now = new Date();
+      const monthKey = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}`;
 
       const [dbAccounts, dbPosts] = await Promise.all([
         DatabaseService.getAccounts(user.id, userWs),
         DatabaseService.getPosts(user.id, userWs),
-        DatabaseService.getLedgerPostIds(monthKey, user.id, userWs),
       ]);
 
       if (requestVersion !== postsRequestVersionRef.current) return;
@@ -232,26 +236,54 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
       setAccounts(dbAccounts);
       setPosts(dbPosts);
       setMediaItems(StorageService.getMedia(user.id));
+      setIsLoaded(true);
+      setAuthChecking(false);
 
-      // Asynchronously synchronize official account avatars (YouTube, Facebook, Instagram) in the background without blocking page load
-      getAuthHeaders({ 'Content-Type': 'application/json' })
-        .then((headers) =>
-          fetch('/api/accounts/sync-avatars', {
-            method: 'POST',
-            headers,
-            body: JSON.stringify({ workspaceId: userWs, userId: user.id }),
+      // Warm immutable usage ledger + purge legacy keys lazily without blocking render
+      setTimeout(() => {
+        import('@/lib/subscription')
+          .then(({ SubscriptionService }) => {
+            SubscriptionService.purgeLegacyQuotaStorage();
+            if (isDifferentUser) {
+              SubscriptionService.clearInMemoryUsage();
+            }
           })
-        )
-        .then((r) => r.json())
-        .then((res) => {
-          if (res?.success && Array.isArray(res.accounts)) {
-            mergeSyncedAvatars(res.accounts);
-          }
-        })
-        .catch((e) => console.warn('[AvatarSync] Notice:', e));
+          .catch(() => {});
+        DatabaseService.getLedgerPostIds(monthKey, user.id, userWs).catch(() => {});
+      }, 300);
+
+      // Cooldown-gated background avatar sync (at most once per 15 min per session)
+      let shouldSyncAvatars = true;
+      try {
+        const lastSyncRaw = sessionStorage.getItem(`pb_avatar_sync_at_${userWs}`);
+        if (lastSyncRaw && Date.now() - Number(lastSyncRaw) < 15 * 60 * 1000) {
+          shouldSyncAvatars = false;
+        } else {
+          sessionStorage.setItem(`pb_avatar_sync_at_${userWs}`, String(Date.now()));
+        }
+      } catch {}
+
+      if (shouldSyncAvatars && dbAccounts.length > 0) {
+        setTimeout(() => {
+          getAuthHeaders({ 'Content-Type': 'application/json' })
+            .then((headers) =>
+              fetch('/api/accounts/sync-avatars', {
+                method: 'POST',
+                headers,
+                body: JSON.stringify({ workspaceId: userWs, userId: user.id }),
+              })
+            )
+            .then((r) => r.json())
+            .then((res) => {
+              if (res?.success && Array.isArray(res.accounts)) {
+                mergeSyncedAvatars(res.accounts);
+              }
+            })
+            .catch(() => {});
+        }, 1200);
+      }
     } catch (err) {
       console.error('Failed to initialize user data:', err);
-      // Only initialize empty state on genuine first boot or account switch; never wipe existing UI posts on transient errors
       if (isDifferentUser) {
         setAccounts([]);
         setPosts([]);
@@ -265,7 +297,7 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
   };
 
   // Helper to resolve active tab from clean pathname, initialTab prop, or persisted storage across refresh
-  const resolveInitialTab = (): ActiveTab => {
+  const resolveInitialTab = React.useCallback((): ActiveTab => {
     if (typeof window === 'undefined') return initialTab || 'new-post';
 
     const pathname = window.location.pathname.replace(/\/$/, '') || '/dashboard';
@@ -338,13 +370,48 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
     } catch (e) {}
 
     return 'new-post';
-  };
+  }, [initialTab]);
 
   // Active tab state: Preserves current page across browser refresh (F5/Ctrl+R)
   const [activeTab, setActiveTab] = useState<ActiveTab>(resolveInitialTab);
+  // Keep visited view groups mounted for 0ms instant tab switching after first visit
+  const [visitedViewGroups, setVisitedViewGroups] = useState<Set<string>>(() => {
+    const init = resolveInitialTab();
+    return new Set([init.startsWith('posts-') ? 'posts' : init]);
+  });
+  const markTabVisited = (tab: ActiveTab) => {
+    const key = tab.startsWith('posts-') ? 'posts' : tab;
+    setVisitedViewGroups((prev) => {
+      if (prev.has(key)) return prev;
+      const next = new Set(prev);
+      next.add(key);
+      return next;
+    });
+  };
 
   // Track previous tab to guarantee intelligent, safe Back navigation to Dashboard
   const [previousTab, setPreviousTab] = useState<ActiveTab>('new-post');
+  const [createDashboardType, setCreateDashboardType] = useState<'text' | 'image' | 'video'>(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const typeParam = params.get('type');
+      if (typeParam === 'text' || typeParam === 'image' || typeParam === 'video') {
+        return typeParam;
+      }
+      try {
+        const stored = sessionStorage.getItem('postingtube_composer_type') || localStorage.getItem('postingtube_composer_type');
+        if (stored === 'text' || stored === 'image' || stored === 'video') {
+          return stored;
+        }
+      } catch {}
+    }
+    return 'text';
+  });
+  const [isComposerOpen, setIsComposerOpen] = useState(false);
+  const [editingPost, setEditingPost] = useState<Partial<Post> | null>(null);
+  const publishingPostIdsRef = React.useRef<Set<string>>(new Set());
+  const handleRefreshUserDataRef = React.useRef<((options?: { skipAvatarSync?: boolean }) => Promise<void>) | null>(null);
+  const handlePublishNowRef = React.useRef<((post: Post, options?: { isAutoSchedule?: boolean; force?: boolean }) => Promise<void>) | null>(null);
   const [selectedInsightsAccountId, setSelectedInsightsAccountId] = useState<string>(() => {
     if (typeof window !== 'undefined') {
       try {
@@ -394,8 +461,6 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
               session.user.id !== currentUserIdRef.current &&
               initializingUserIdRef.current !== session.user.id
             ) {
-              setAccounts([]);
-              setPosts([]);
               setAuthUser(session.user);
               await initUserData(session.user);
             }
@@ -525,7 +590,31 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
       }
 
       if (isOauthReturn) {
-        handleTabChange('connections');
+        try {
+          localStorage.setItem('postingtube_active_tab', 'connections');
+          sessionStorage.setItem('postingtube_active_tab', 'connections');
+          localStorage.removeItem('postingtube_composer_type');
+          sessionStorage.removeItem('postingtube_composer_type');
+        } catch {}
+
+        queueMicrotask(() => {
+          markTabVisited('connections');
+          setActiveTab('connections');
+          document.title = tabToTitleMap.connections;
+
+          if (params.get('fb_connect_success') === 'true') {
+            setSuccessToast('Facebook page connected successfully!');
+          } else if (params.get('ig_connect_success') === 'true') {
+            setSuccessToast('Instagram account connected successfully!');
+          } else if (params.get('youtube_connect_success') === 'true') {
+            setSuccessToast('YouTube channel connected successfully!');
+          } else if (params.get('li_connect_success') === 'true') {
+            setSuccessToast('LinkedIn account connected successfully!');
+          } else if (params.get('th_connect_success') === 'true') {
+            setSuccessToast('Threads profile connected successfully!');
+          }
+        });
+
         // Refresh connected accounts immediately if user session is already active (otherwise initUserData loads them)
         if (currentUserIdRef.current) {
           DatabaseService.getAccounts(currentUserIdRef.current)
@@ -536,18 +625,6 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
             })
             .catch((err) => console.warn('Failed to refresh accounts on OAuth return:', err));
         }
-
-        if (params.get('fb_connect_success') === 'true') {
-          setSuccessToast('Facebook page connected successfully!');
-        } else if (params.get('ig_connect_success') === 'true') {
-          setSuccessToast('Instagram account connected successfully!');
-        } else if (params.get('youtube_connect_success') === 'true') {
-          setSuccessToast('YouTube channel connected successfully!');
-        } else if (params.get('li_connect_success') === 'true') {
-          setSuccessToast('LinkedIn account connected successfully!');
-        } else if (params.get('th_connect_success') === 'true') {
-          setSuccessToast('Threads profile connected successfully!');
-        }
       }
 
       // Buffer Clean URL Enforcement: Purge any query parameters from address bar immediately
@@ -557,11 +634,11 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
           ? '/connections'
           : pathToTabMap[cleanPath]
           ? cleanPath
-          : tabToPathMap[activeTab] || '/dashboard';
+          : tabToPathMap[resolveInitialTab()] || '/dashboard';
         window.history.replaceState(null, '', targetCleanPath);
       }
     }
-  }, []);
+  }, [resolveInitialTab]);
 
   // Centralized Browser Back / Forward History Navigation Listener
   useEffect(() => {
@@ -571,12 +648,46 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
       if (targetTab !== 'create-composer') {
         setEditingPost(null);
       }
+      markTabVisited(targetTab);
       setActiveTab(targetTab);
     };
 
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, []);
+  }, [resolveInitialTab]);
+
+  // Preload interactive route chunks during browser idle so tab switches happen with 0ms download lag
+  useEffect(() => {
+    if (!isLoaded || typeof window === 'undefined') return;
+    let cancelled = false;
+    const warmChunks = () => {
+      if (cancelled) return;
+      import('@/components/PostsManager').catch(() => {});
+      import('@/components/CalendarView').catch(() => {});
+      import('@/components/InsightsView').catch(() => {});
+      import('@/components/ConnectedAccounts').catch(() => {});
+      import('@/components/CreatePostDashboard').catch(() => {});
+      import('@/components/SettingsView').catch(() => {});
+      import('@/components/PlansAndBillingsView').catch(() => {});
+    };
+
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof win.requestIdleCallback === 'function') {
+      const idleId = win.requestIdleCallback(warmChunks, { timeout: 1500 });
+      return () => {
+        cancelled = true;
+        win.cancelIdleCallback?.(idleId);
+      };
+    }
+    const timer = setTimeout(warmChunks, 600);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [isLoaded]);
 
   // Realtime subscription on Supabase `posts` table (debounced so rapid multi-row updates never cause UI flicker)
   useEffect(() => {
@@ -597,7 +708,7 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
             clearTimeout(refreshDebounceTimerRef.current);
           }
           refreshDebounceTimerRef.current = setTimeout(() => {
-            handleRefreshUserData({ skipAvatarSync: true });
+            handleRefreshUserDataRef.current?.({ skipAvatarSync: true });
           }, 800);
         }
       )
@@ -611,13 +722,14 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
     };
   }, [authUser?.id]);
 
-  // Active Publishing Daemon for Scheduled Posts & Stale-Lock Recovery
-  // Track in-flight post IDs to prevent concurrent executions
-  const publishingPostIdsRef = React.useRef<Set<string>>(new Set());
-
-  // Automatically monitors due scheduled posts (exact second) & recovers any stale 'publishing' posts via durable server dispatch
+  // Automatically monitors due scheduled posts & recovers stale 'publishing' posts without idle CPU polling
   useEffect(() => {
     if (!isLoaded || accounts.length === 0) return;
+
+    const hasPendingPosts = posts.some(
+      (p) => p.status === 'scheduled' || p.status === 'publishing'
+    );
+    if (!hasPendingPosts) return;
 
     let isExecuting = false;
     const STALE_CLIENT_RECOVERY_MS = 90 * 1000;
@@ -645,7 +757,7 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
         await Promise.allSettled(
           dueOrStalePosts.map(async (targetPost) => {
             if (!publishingPostIdsRef.current.has(targetPost.id)) {
-              await handlePublishNow(targetPost, { isAutoSchedule: true });
+              await handlePublishNowRef.current?.(targetPost, { isAutoSchedule: true });
             }
           })
         );
@@ -654,30 +766,12 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
       }
     };
 
-    const schedulerTimer = setInterval(checkAndDispatchPosts, 1000);
+    const schedulerTimer = setInterval(checkAndDispatchPosts, 5000);
     // Run an immediate check as soon as posts/accounts finish loading so overdue posts fire right away
     checkAndDispatchPosts();
 
     return () => clearInterval(schedulerTimer);
   }, [isLoaded, posts, accounts]);
-  const [createDashboardType, setCreateDashboardType] = useState<'text' | 'image' | 'video'>(() => {
-    if (typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search);
-      const typeParam = params.get('type');
-      if (typeParam === 'text' || typeParam === 'image' || typeParam === 'video') {
-        return typeParam;
-      }
-      try {
-        const stored = (sessionStorage.getItem('postingtube_composer_type') || localStorage.getItem('postingtube_composer_type')) as any;
-        if (stored === 'text' || stored === 'image' || stored === 'video') {
-          return stored;
-        }
-      } catch (e) {}
-    }
-    return 'text';
-  });
-  const [isComposerOpen, setIsComposerOpen] = useState(false);
-  const [editingPost, setEditingPost] = useState<Partial<Post> | null>(null);
 
   // Counts
   const scheduledCount = posts.filter((p) => p.status === 'scheduled').length;
@@ -703,7 +797,12 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
     if (activeTab !== tab) {
       setPreviousTab(activeTab);
     }
+    markTabVisited(tab);
     setActiveTab(tab);
+
+    if (mainScrollRef.current) {
+      mainScrollRef.current.scrollTop = 0;
+    }
 
     const targetPath = tabToPathMap[tab] || '/dashboard';
     const pageTitle = tabToTitleMap[tab] || 'Plan Poster - Social Media Management & Intelligence';
@@ -727,8 +826,12 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
   const handleLogoClick = () => {
     setEditingPost(null);
     setPreviousTab('new-post');
+    markTabVisited('new-post');
     setActiveTab('new-post');
     setIsMobileMenuOpen(false);
+    if (mainScrollRef.current) {
+      mainScrollRef.current.scrollTop = 0;
+    }
 
     try {
       localStorage.setItem('postingtube_active_tab', 'new-post');
@@ -858,6 +961,7 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
         },
       };
 
+      const { executePostPublish } = await import('@/lib/publisher');
       const summary = await executePostPublish(tempPost, accounts, onProgress);
       const finalPost: Post = {
         ...tempPost,
@@ -1198,6 +1302,11 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
     }
   };
 
+  useEffect(() => {
+    handleRefreshUserDataRef.current = handleRefreshUserData;
+    handlePublishNowRef.current = handlePublishNow;
+  });
+
   const handleRefreshAccount = async (id: string) => {
     if (id === 'all') {
       await handleRefreshUserData();
@@ -1249,7 +1358,7 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
       />
 
       {/* Main View Area */}
-      <main className="flex-1 overflow-y-auto flex flex-col relative pb-20 lg:pb-0 min-w-0">
+      <main ref={mainScrollRef} className="flex-1 overflow-y-auto flex flex-col relative pb-20 lg:pb-0 min-w-0">
         {/* Dynamic Success Toast Popup */}
         {successToast && (
           <div className="fixed top-5 left-1/2 -translate-x-1/2 z-50 flex items-center space-x-3 px-4 sm:px-5 py-3 rounded-2xl bg-white text-gray-900 border border-gray-200 shadow-[0_16px_40px_rgba(0,0,0,0.12)] max-w-[92vw] sm:max-w-md animate-in fade-in slide-in-from-top-4 duration-300">
@@ -1321,188 +1430,199 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
         )}
 
         <div className="flex-1">
-            {activeTab === 'new-post' && (
+          {(activeTab === 'new-post' || visitedViewGroups.has('new-post')) && (
+            <div className={activeTab === 'new-post' ? 'block' : 'hidden'}>
               <NewPostLaunchpad
                 onSelectType={handleCreateTypeSelected}
                 onGoToConnections={() => handleTabChange('connections')}
                 connectedCount={accounts.length}
               />
-            )}
+            </div>
+          )}
 
-        {activeTab === 'create-composer' && (
-          <CreatePostDashboard
-            postType={createDashboardType}
-            accounts={accounts}
-            allPosts={posts}
-            workspaceId={currentWorkspaceId}
-            initialPost={editingPost || undefined}
-            authUser={authUser}
-            onSave={async (postData, action, onProgress) => {
-              const res = await handleSavePost(postData, action, onProgress);
-              if (action !== 'publish-now') {
-                handleTabChange('posts-all');
-              }
-              return res;
-            }}
-            onBack={handleBackFromComposer}
-            onGoToConnections={() => handleTabChange('connections')}
-          />
-        )}
+          {activeTab === 'create-composer' && (
+            <CreatePostDashboard
+              postType={createDashboardType}
+              accounts={accounts}
+              allPosts={posts}
+              workspaceId={currentWorkspaceId}
+              initialPost={editingPost || undefined}
+              authUser={authUser}
+              onSave={async (postData, action, onProgress) => {
+                const res = await handleSavePost(postData, action, onProgress);
+                if (action !== 'publish-now') {
+                  handleTabChange('posts-all');
+                }
+                return res;
+              }}
+              onBack={handleBackFromComposer}
+              onGoToConnections={() => handleTabChange('connections')}
+            />
+          )}
 
-        {activeTab === 'connections' && (
-          <ConnectedAccounts
-            accounts={accounts}
-            posts={posts}
-            currentWorkspaceId={currentWorkspaceId}
-            onAddAccount={handleAddAccount}
-            onRemoveAccount={handleRemoveAccount}
-            onRefreshAccount={handleRefreshAccount}
-            onNavigateToTab={handleTabChange}
-            onShowSuccessToast={(msg) => setSuccessToast(msg)}
-            pendingOAuthSearch={pendingOAuthSearch}
-            onConsumeOAuthSearch={() => {
-              setPendingOAuthSearch('');
-              try {
-                sessionStorage.removeItem('pb_pending_oauth_return');
-              } catch {}
-            }}
-            authUser={authUser}
-          />
-        )}
+          {(activeTab === 'connections' || visitedViewGroups.has('connections')) && (
+            <div className={activeTab === 'connections' ? 'block' : 'hidden'}>
+              <ConnectedAccounts
+                accounts={accounts}
+                posts={posts}
+                currentWorkspaceId={currentWorkspaceId}
+                onAddAccount={handleAddAccount}
+                onRemoveAccount={handleRemoveAccount}
+                onRefreshAccount={handleRefreshAccount}
+                onNavigateToTab={handleTabChange}
+                onShowSuccessToast={(msg) => setSuccessToast(msg)}
+                pendingOAuthSearch={pendingOAuthSearch}
+                onConsumeOAuthSearch={() => {
+                  setPendingOAuthSearch('');
+                  try {
+                    sessionStorage.removeItem('pb_pending_oauth_return');
+                  } catch {}
+                }}
+                authUser={authUser}
+              />
+            </div>
+          )}
 
-        {activeTab === 'calendar' && (
-          <CalendarView
-            posts={posts}
-            accounts={accounts}
-            workspaceName="Plan Poster"
-            onSelectPost={handleEditExistingPost}
-            onReschedulePost={handleReschedulePost}
-            onPublishNow={(post) => handlePublishNow(post, { force: true })}
-            onRetryPost={handleRetryPost}
-            onNavigateToTab={(tab) => handleTabChange(tab as any)}
-            openCreateModal={() => handleOpenCreateModal('image')}
-            onRefreshData={handleRefreshUserData}
-            onCreateAtDate={(d) => {
-              setPreviousTab('calendar');
-              const dayStr = getLocalDateString(d);
-              const targetHour = typeof d.getHours === 'function' ? d.getHours() : 14;
-              const targetMinute = typeof d.getMinutes === 'function' ? d.getMinutes() : 0;
-              const hh = String(targetHour).padStart(2, '0');
-              const mm = String(targetMinute).padStart(2, '0');
-              const utcIso = formatLocalToUtcIso(dayStr, `${hh}:${mm}`);
+          {(activeTab === 'calendar' || visitedViewGroups.has('calendar')) && (
+            <div className={activeTab === 'calendar' ? 'block' : 'hidden'}>
+              <CalendarView
+                posts={posts}
+                accounts={accounts}
+                workspaceName="Plan Poster"
+                onSelectPost={handleEditExistingPost}
+                onReschedulePost={handleReschedulePost}
+                onPublishNow={(post) => handlePublishNow(post, { force: true })}
+                onRetryPost={handleRetryPost}
+                onNavigateToTab={(tab) => handleTabChange(tab as any)}
+                openCreateModal={() => handleOpenCreateModal('image')}
+                onRefreshData={() => handleRefreshUserData({ skipAvatarSync: true })}
+                onCreateAtDate={(d) => {
+                  setPreviousTab('calendar');
+                  const dayStr = getLocalDateString(d);
+                  const targetHour = typeof d.getHours === 'function' ? d.getHours() : 14;
+                  const targetMinute = typeof d.getMinutes === 'function' ? d.getMinutes() : 0;
+                  const hh = String(targetHour).padStart(2, '0');
+                  const mm = String(targetMinute).padStart(2, '0');
+                  const utcIso = formatLocalToUtcIso(dayStr, `${hh}:${mm}`);
 
-              setEditingPost({
-                scheduledFor: utcIso,
-                targetAccountIds: accounts.map((a) => a.id),
-                content: '',
-                media: [],
-                tags: [],
-                postType: 'post',
-                status: 'draft',
-                platformOverrides: {},
-                accountOverrides: {},
-              } as any);
-              setCreateDashboardType('image');
-              setActiveTab('create-composer');
-              try {
-                localStorage.setItem('postingtube_active_tab', 'create-composer');
-                sessionStorage.setItem('postingtube_active_tab', 'create-composer');
-              } catch (e) {}
-              if (typeof window !== 'undefined') {
-                window.history.pushState(null, '', '/dashboard');
-              }
-            }}
-            onDeletePost={handleDeletePost}
-          />
-        )}
+                  setEditingPost({
+                    scheduledFor: utcIso,
+                    targetAccountIds: accounts.map((a) => a.id),
+                    content: '',
+                    media: [],
+                    tags: [],
+                    postType: 'post',
+                    status: 'draft',
+                    platformOverrides: {},
+                    accountOverrides: {},
+                  } as any);
+                  setCreateDashboardType('image');
+                  setActiveTab('create-composer');
+                  try {
+                    localStorage.setItem('postingtube_active_tab', 'create-composer');
+                    sessionStorage.setItem('postingtube_active_tab', 'create-composer');
+                  } catch (e) {}
+                  if (typeof window !== 'undefined') {
+                    window.history.pushState(null, '', '/dashboard');
+                  }
+                }}
+                onDeletePost={handleDeletePost}
+              />
+            </div>
+          )}
 
-        {(activeTab === 'posts-all' ||
-          activeTab === 'posts-scheduled' ||
-          activeTab === 'posts-posted' ||
-          activeTab === 'posts-drafts' ||
-          activeTab === 'posts-failed') && (
-          <PostsManager
-            posts={posts}
-            accounts={accounts}
-            workspaceId={currentWorkspaceId}
-            onRefreshData={handleRefreshUserData}
-            onPostsUpdated={(updated) => {
-              setTimeout(() => {
-                mergeUpdatedPostsIntoState(updated);
-              }, 0);
-            }}
-            initialStatusFilter={
-              activeTab === 'posts-scheduled'
-                ? 'scheduled'
-                : activeTab === 'posts-posted'
-                ? 'published'
-                : activeTab === 'posts-drafts'
-                ? 'draft'
-                : activeTab === 'posts-failed'
-                ? 'failed'
-                : 'all'
-            }
-            onEditPost={handleEditExistingPost}
-            onDeletePost={handleDeletePost}
-            onPublishNow={handlePublishNow}
-            onRetryPost={handleRetryPost}
-            openCreateModal={() => handleOpenCreateModal('image')}
-          />
-        )}
+          {(activeTab.startsWith('posts-') || visitedViewGroups.has('posts')) && (
+            <div className={activeTab.startsWith('posts-') ? 'block' : 'hidden'}>
+              <PostsManager
+                posts={posts}
+                accounts={accounts}
+                workspaceId={currentWorkspaceId}
+                onRefreshData={() => handleRefreshUserData({ skipAvatarSync: true })}
+                onPostsUpdated={(updated) => {
+                  setTimeout(() => {
+                    mergeUpdatedPostsIntoState(updated);
+                  }, 0);
+                }}
+                initialStatusFilter={
+                  activeTab === 'posts-scheduled'
+                    ? 'scheduled'
+                    : activeTab === 'posts-posted'
+                    ? 'published'
+                    : activeTab === 'posts-drafts'
+                    ? 'draft'
+                    : activeTab === 'posts-failed'
+                    ? 'failed'
+                    : 'all'
+                }
+                onEditPost={handleEditExistingPost}
+                onDeletePost={handleDeletePost}
+                onPublishNow={handlePublishNow}
+                onRetryPost={handleRetryPost}
+                openCreateModal={() => handleOpenCreateModal('image')}
+              />
+            </div>
+          )}
 
-        {activeTab === 'analytics' && (
-          <AnalyticsView
-            accounts={accounts}
-            posts={posts}
-            workspaceId={currentWorkspaceId}
-            onRefreshData={handleRefreshUserData}
-            onPostsUpdated={(updated) => {
-              setTimeout(() => {
-                mergeUpdatedPostsIntoState(updated);
-              }, 0);
-            }}
-          />
-        )}
+          {(activeTab === 'analytics' || visitedViewGroups.has('analytics')) && (
+            <div className={activeTab === 'analytics' ? 'block' : 'hidden'}>
+              <AnalyticsView
+                accounts={accounts}
+                posts={posts}
+                workspaceId={currentWorkspaceId}
+                onRefreshData={() => handleRefreshUserData({ skipAvatarSync: true })}
+                onPostsUpdated={(updated) => {
+                  setTimeout(() => {
+                    mergeUpdatedPostsIntoState(updated);
+                  }, 0);
+                }}
+              />
+            </div>
+          )}
 
-        {activeTab === 'insights' && (
-          <InsightsView
-            posts={posts}
-            accounts={accounts}
-            workspaceId={currentWorkspaceId}
-            initialSelectedAccountId={selectedInsightsAccountId}
-            onRefreshData={handleRefreshUserData}
-            onPostsUpdated={(updated) => {
-              queueMicrotask(() => mergeUpdatedPostsIntoState(updated));
-            }}
-            onSelectPost={handleEditExistingPost}
-          />
-        )}
+          {(activeTab === 'insights' || visitedViewGroups.has('insights')) && (
+            <div className={activeTab === 'insights' ? 'block' : 'hidden'}>
+              <InsightsView
+                posts={posts}
+                accounts={accounts}
+                workspaceId={currentWorkspaceId}
+                initialSelectedAccountId={selectedInsightsAccountId}
+                onRefreshData={() => handleRefreshUserData({ skipAvatarSync: true })}
+                onPostsUpdated={(updated) => {
+                  queueMicrotask(() => mergeUpdatedPostsIntoState(updated));
+                }}
+                onSelectPost={handleEditExistingPost}
+              />
+            </div>
+          )}
 
-        {activeTab === 'plans-billings' && (
-          <PlansAndBillingsView
-            authUser={authUser}
-            accounts={accounts}
-            workspaceId={currentWorkspaceId}
-          />
-        )}
+          {(activeTab === 'plans-billings' || visitedViewGroups.has('plans-billings')) && (
+            <div className={activeTab === 'plans-billings' ? 'block' : 'hidden'}>
+              <PlansAndBillingsView
+                authUser={authUser}
+                accounts={accounts}
+                workspaceId={currentWorkspaceId}
+              />
+            </div>
+          )}
 
-
-        {activeTab === 'settings' && (
-          <SettingsView
-            currentWorkspace={{
-              ...INITIAL_WORKSPACES[0],
-              id: currentWorkspaceId,
-            }}
-            authUser={authUser}
-            accounts={accounts}
-            onRemoveAccount={handleRemoveAccount}
-            onUpdateWorkspace={() => {}}
-          />
-        )}
+          {(activeTab === 'settings' || visitedViewGroups.has('settings')) && (
+            <div className={activeTab === 'settings' ? 'block' : 'hidden'}>
+              <SettingsView
+                currentWorkspace={{
+                  ...INITIAL_WORKSPACES[0],
+                  id: currentWorkspaceId,
+                }}
+                authUser={authUser}
+                accounts={accounts}
+                onRemoveAccount={handleRemoveAccount}
+                onUpdateWorkspace={() => {}}
+              />
+            </div>
+          )}
         </div>
         {/* Mobile Native Bottom Navigation Bar */}
         <nav
-          className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-gray-200/90 px-2 py-1 flex items-center justify-around shadow-[0_-4px_16px_rgba(0,0,0,0.06)]"
+          className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-gray-200/90 px-2 py-1 flex items-center justify-around shadow-[0_-4px_16px_rgba(0,0,0,0.06)]"
           aria-label="Mobile Navigation"
         >
           <button

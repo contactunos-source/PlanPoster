@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import { Post, SocialAccount } from '@/types/social';
-import { executePostPublish, PublishExecutionSummary } from '@/lib/publisher';
+import type { PublishExecutionSummary } from '@/lib/publisher';
 import { PlatformLogo } from './SocialIcons';
 import {
   Cpu,
@@ -98,6 +98,7 @@ export const BackgroundWorkerSimulator: React.FC<BackgroundWorkerSimulatorProps>
     addLog('info', `[DISPATCH] Processing single post #${post.id}...`);
 
     try {
+      const { executePostPublish } = await import('@/lib/publisher');
       const summary: PublishExecutionSummary = await executePostPublish(post, accounts);
 
       const updatedPost: Post = {
@@ -354,11 +355,13 @@ export const BackgroundWorkerSimulator: React.FC<BackgroundWorkerSimulatorProps>
                     {post.media && post.media.length > 0 && (
                       <div className="w-16 h-16 rounded-xl overflow-hidden bg-gray-50 border border-gray-200 shrink-0">
                         {post.media[0].type === 'video' ? (
-                          <video src={post.media[0].url} className="w-full h-full object-cover" />
+                          <video src={post.media[0].url} preload="metadata" muted playsInline className="w-full h-full object-cover" />
                         ) : (
                           <img
                             src={post.media[0].thumbnailUrl || post.media[0].url}
                             alt="Media preview"
+                            loading="lazy"
+                            decoding="async"
                             className="w-full h-full object-cover"
                           />
                         )}

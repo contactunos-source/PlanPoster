@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Nunito } from "next/font/google";
+import Script from "next/script";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 
@@ -39,18 +40,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${nunito.variable} ${nunito.className} h-full antialiased font-sans`}
     >
       <head>
-        {/* Google Tag Manager / Google Analytics (GTM-KPWPPCT4) */}
-        <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-KPWPPCT4" />
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              window.dataLayer = window.dataLayer || [];
-              function gtag(){dataLayer.push(arguments);}
-              gtag('js', new Date());
-              gtag('config', 'GTM-KPWPPCT4');
-            `,
-          }}
-        />
         <meta name="facebook-domain-verification" content="zminikzspmwfatpq2bwexmu1ffx908" />
         <script
           dangerouslySetInnerHTML={{
@@ -69,6 +58,19 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         />
       </head>
       <body className={`${nunito.className} min-h-full flex flex-col font-sans`}>
+        {/* Google Tag Manager / Google Analytics (Deferred until after window load so mobile first-paint is instant) */}
+        <Script
+          src="https://www.googletagmanager.com/gtm.js?id=GTM-KPWPPCT4"
+          strategy="lazyOnload"
+        />
+        <Script id="gtm-init" strategy="lazyOnload">
+          {`
+            window.dataLayer = window.dataLayer || [];
+            function gtag(){dataLayer.push(arguments);}
+            gtag('js', new Date());
+            gtag('config', 'GTM-KPWPPCT4');
+          `}
+        </Script>
         {/* Google Tag Manager (noscript fallback) */}
         <noscript>
           <iframe

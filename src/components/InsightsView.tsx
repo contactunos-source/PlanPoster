@@ -445,21 +445,37 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
     }
   };
 
-  // Background auto-refresh: trigger sync on mount and periodically every 5 minutes
+  // Background auto-refresh: trigger sync after mount (rate-limited across tabs) and every 5 minutes when visible
   useEffect(() => {
-    const timer = setTimeout(() => {
+    const syncKey = `pb_insights_sync_at_${workspaceId || 'default'}`;
+    let recentlySynced = false;
+    try {
+      const raw = sessionStorage.getItem(syncKey);
+      if (raw && Date.now() - Number(raw) < 3 * 60 * 1000) {
+        recentlySynced = true;
+      }
+    } catch {}
+
+    const runSync = () => {
+      try {
+        sessionStorage.setItem(syncKey, String(Date.now()));
+      } catch {}
       handleRefreshAnalytics();
-    }, 1500);
+    };
+
+    const timer = !recentlySynced ? setTimeout(runSync, 1500) : null;
 
     const interval = setInterval(() => {
-      handleRefreshAnalytics();
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        runSync();
+      }
     }, 5 * 60 * 1000);
 
     return () => {
-      clearTimeout(timer);
+      if (timer) clearTimeout(timer);
       clearInterval(interval);
     };
-  }, []);
+  }, [workspaceId]);
 
   // Sort and Filter Table Posts (precomputing metrics & timestamps for deterministic sorting)
   const sortedTablePosts = useMemo(() => {

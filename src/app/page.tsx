@@ -6,42 +6,18 @@ import {
   ArrowRight,
   Sparkles,
   CheckCircle2,
-  Calendar,
   Clock,
   ShieldCheck,
   Zap,
-  Globe,
   Share2,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   Check,
-  Play,
-  RotateCw,
-  Send,
-  MessageSquare,
-  ThumbsUp,
-  Sliders,
-  Lock,
   Eye,
-  Plus,
-  Minus,
-  Compass,
-  Video,
-  FileText,
-  TrendingUp,
-  Users,
   Lightbulb,
-  Layers,
-  Heart,
-  BarChart3,
-  Flame,
-  Radio,
-  FolderPlus,
-  Tv,
 } from 'lucide-react';
 import { PlatformLogo } from '@/components/SocialIcons';
-import { supabase, getGuestUser } from '@/lib/supabase';
 import { PlanPosterLogo, PlanPosterIcon } from '@/components/PlanPosterLogo';
 import { OFFICIAL_PLANS, BillingInterval } from '@/lib/pricing-config';
 
@@ -117,11 +93,206 @@ const TESTIMONIALS = [
   },
 ];
 
+const FAQS = [
+  {
+    q: 'Do I need to keep my laptop open or browser tab running for posts to publish?',
+    a: 'No. Plan Poster runs an autonomous background scheduling daemon that continuously monitors scheduled queues every 10 seconds. Once scheduled, your post dispatches deterministically to the target networks on time, even if your device is completely powered down.',
+  },
+  {
+    q: 'How does YouTube, Instagram, and Facebook connection work?',
+    a: 'We integrate with official Google YouTube Data API v3 and Meta Graph API v20.0 using OAuth 2.0. In one click, you approve access, and Plan Poster discovers all verified YouTube channels, Instagram accounts, and Facebook Pages you manage with official long-lived security tokens.',
+  },
+  {
+    q: 'Are my client workspaces isolated from other accounts?',
+    a: 'Yes, 100%. Every user account is bound to a dedicated workspace ID in Supabase PostgreSQL with strict Row-Level Security. Connected credentials, drafts, media, and scheduler queues are completely isolated to guarantee zero cross-tenant leakage.',
+  },
+  {
+    q: 'How does the YouTube custom thumbnail frame extractor work?',
+    a: 'When you upload a video in the Plan Poster Studio composer, our client-side video processor extracts timestamped video frames across the video and offers an interactive scrubber so you can choose any exact second of your video as the official thumbnail, or upload your own 16:9 image.',
+  },
+  {
+    q: 'Where are my media attachments and images stored?',
+    a: 'Images and videos are stored in dedicated cloud storage with permanent Content-Type headers, ensuring instant previews and flawless delivery to YouTube, Meta, and LinkedIn.',
+  },
+];
+
+function IntegrationShowcase() {
+  const [activeIntegrationIndex, setActiveIntegrationIndex] = useState(0);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setActiveIntegrationIndex((prev) => (prev + 1) % INTEGRATION_PLATFORMS.length);
+    }, 4500);
+    return () => clearInterval(timer);
+  }, []);
+
+  const activeIntegration = INTEGRATION_PLATFORMS[activeIntegrationIndex];
+
+  return (
+    <div className="relative pt-16 pb-8 max-w-2xl mx-auto">
+      {/* Subtle curved arc baseline */}
+      <div className="flex items-center justify-center gap-3 sm:gap-6">
+        {INTEGRATION_PLATFORMS.map((platform, idx) => {
+          const isActive = idx === activeIntegrationIndex;
+          const distance = Math.abs(idx - 2);
+          const translateY =
+            distance === 0 ? '-translate-y-4 scale-110' : distance === 1 ? '-translate-y-1' : 'translate-y-3 opacity-60';
+
+          return (
+            <button
+              key={platform.id}
+              type="button"
+              onClick={() => setActiveIntegrationIndex(idx)}
+              className={`w-16 h-16 sm:w-20 sm:h-20 rounded-3xl bg-white border-2 flex items-center justify-center transition-all duration-300 cursor-pointer shadow-sm ${translateY} ${
+                isActive
+                  ? 'border-gray-900 ring-4 ring-gray-100 shadow-lg'
+                  : 'border-gray-200/80 hover:border-gray-400'
+              }`}
+              title={platform.name}
+            >
+              <PlatformLogo platform={platform.id as any} className="w-8 h-8 sm:w-10 sm:h-10" />
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Active Platform Information Card */}
+      <div className="mt-8 p-6 bg-white rounded-3xl border border-gray-200/80 shadow-xs max-w-md mx-auto transition-all">
+        <div className="inline-flex items-center space-x-1.5 px-3 py-0.5 rounded-full bg-gray-100 text-gray-700 text-[10px] font-bold uppercase tracking-wider mb-2">
+          <span>{activeIntegration.badge}</span>
+        </div>
+        <h4 className="text-base font-bold text-gray-900">{activeIntegration.name}</h4>
+        <p className="text-xs text-gray-500 mt-1 leading-relaxed">
+          {activeIntegration.subtitle}
+        </p>
+        <div className="mt-3 text-[11px] font-mono text-[#1F3A28] font-semibold">
+          ✓ {activeIntegration.capabilities}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function TestimonialsShowcase() {
+  const [activeTestimonialIndex, setActiveTestimonialIndex] = useState(0);
+  const current = TESTIMONIALS[activeTestimonialIndex];
+
+  return (
+    <div className="relative mt-12 max-w-lg mx-auto">
+      <div className="relative bg-white border-2 border-gray-200 rounded-3xl p-6 sm:p-8 shadow-lg text-center transition-all">
+        <div className="w-16 h-16 rounded-full overflow-hidden mx-auto mb-3 border-2 border-white shadow-md bg-gray-100">
+          <img
+            src={current.avatar}
+            alt={current.name}
+            loading="lazy"
+            decoding="async"
+            width={64}
+            height={64}
+            onError={(e) => {
+              const target = e.target as HTMLImageElement;
+              target.onerror = null;
+              target.src = '/images/default-avatar.png';
+            }}
+            className="w-full h-full object-cover"
+          />
+        </div>
+
+        <h4 className="text-sm font-bold text-gray-900">{current.name}</h4>
+        <p className="text-[11px] text-gray-500">{current.role}</p>
+
+        <div className="flex items-center justify-center space-x-1 mt-2 text-amber-400">
+          {[...Array(5)].map((_, i) => (
+            <span key={i} className="text-sm">★</span>
+          ))}
+          <span className="text-xs font-bold text-gray-700 ml-1">5.0</span>
+        </div>
+
+        <p className="mt-4 text-xs sm:text-sm text-gray-600 leading-relaxed italic">
+          &ldquo;{current.quote}&rdquo;
+        </p>
+
+        <div className="mt-6 pt-4 border-t border-gray-100 flex items-center justify-center space-x-3">
+          <button
+            type="button"
+            onClick={() =>
+              setActiveTestimonialIndex((prev) =>
+                prev === 0 ? TESTIMONIALS.length - 1 : prev - 1
+              )
+            }
+            className="w-8 h-8 rounded-full border border-gray-200 bg-gray-50 hover:bg-gray-100 text-gray-700 flex items-center justify-center cursor-pointer transition-colors shadow-2xs"
+            title="Previous testimonial"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+
+          <div className="flex items-center space-x-1.5">
+            {TESTIMONIALS.map((_, i) => (
+              <button
+                key={i}
+                onClick={() => setActiveTestimonialIndex(i)}
+                aria-label={`View testimonial ${i + 1}`}
+                className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                  i === activeTestimonialIndex ? 'w-5 bg-gray-900' : 'w-1.5 bg-gray-300'
+                }`}
+              />
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={() =>
+              setActiveTestimonialIndex((prev) => (prev + 1) % TESTIMONIALS.length)
+            }
+            className="w-8 h-8 rounded-full border border-gray-200 bg-gray-50 hover:bg-gray-100 text-gray-700 flex items-center justify-center cursor-pointer transition-colors shadow-2xs"
+            title="Next testimonial"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function FaqAccordionSection() {
+  const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
+
+  return (
+    <div className="space-y-3">
+      {FAQS.map((faq, index) => {
+        const isOpen = openFaqIndex === index;
+        return (
+          <div
+            key={index}
+            className="rounded-2xl bg-white border border-gray-200/80 overflow-hidden transition-colors shadow-2xs"
+          >
+            <button
+              onClick={() => setOpenFaqIndex(isOpen ? null : index)}
+              className="w-full p-5 text-left flex items-center justify-between text-sm font-bold text-gray-900 hover:text-black transition-colors cursor-pointer"
+            >
+              <span>{faq.q}</span>
+              <ChevronDown
+                className={`w-4 h-4 text-gray-500 transition-transform ${
+                  isOpen ? 'rotate-180 text-black' : ''
+                }`}
+              />
+            </button>
+            {isOpen && (
+              <div className="px-5 pb-5 text-xs text-gray-600 leading-relaxed border-t border-gray-100 pt-3">
+                {faq.a}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function LandingPage() {
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [billingInterval, setBillingInterval] = useState<BillingInterval>('monthly');
   const [showYearlyToast, setShowYearlyToast] = useState(false);
-  const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
 
   const handleToggleInterval = (interval: BillingInterval) => {
     if (interval === billingInterval) return;
@@ -134,40 +305,42 @@ export default function LandingPage() {
     }
   };
 
-  // Integration Arc Carousel active index
-  const [activeIntegrationIndex, setActiveIntegrationIndex] = useState(0);
-
-  // Testimonials Slider state
-  const [activeTestimonialIndex, setActiveTestimonialIndex] = useState(0);
-
-  // Check if user is already authenticated
+  // Check if user is already authenticated without pulling Supabase SDK for cold anonymous visitors
   useEffect(() => {
-    const guest = getGuestUser();
-    if (guest) {
-      setCurrentUser(guest);
+    try {
+      const rawGuest = localStorage.getItem('pb_guest_session');
+      if (rawGuest) {
+        const parsedGuest = JSON.parse(rawGuest);
+        if (parsedGuest) {
+          queueMicrotask(() => setCurrentUser(parsedGuest));
+          return;
+        }
+      }
+    } catch {}
+
+    if (typeof document === 'undefined' || !document.cookie.includes('pb_auth_session=1')) {
       return;
     }
-    if (supabase) {
-      supabase.auth.getSession().then(({ data: { session } }) => {
-        if (session?.user) {
-          setCurrentUser(session.user);
-        }
-      });
-      const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
-        setCurrentUser(session?.user || null);
-      });
-      return () => {
-        listener.subscription.unsubscribe();
-      };
-    }
-  }, []);
 
-  // Auto-rotate the integration carousel every 4.5 seconds
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setActiveIntegrationIndex((prev) => (prev + 1) % INTEGRATION_PLATFORMS.length);
-    }, 4500);
-    return () => clearInterval(timer);
+    let unsubscribe: (() => void) | undefined;
+    import('@/lib/supabase')
+      .then(({ supabase }) => {
+        if (!supabase) return;
+        supabase.auth.getSession().then(({ data: { session } }) => {
+          if (session?.user) {
+            setCurrentUser(session.user);
+          }
+        });
+        const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+          setCurrentUser(session?.user || null);
+        });
+        unsubscribe = () => listener.subscription.unsubscribe();
+      })
+      .catch(() => {});
+
+    return () => {
+      unsubscribe?.();
+    };
   }, []);
 
   // Scale footer brand wordmark edge-to-edge across every viewport width cleanly
@@ -206,13 +379,11 @@ export default function LandingPage() {
     };
   }, []);
 
-  const activeIntegration = INTEGRATION_PLATFORMS[activeIntegrationIndex];
-
   return (
     <div className="min-h-screen bg-[#fafafa] text-gray-900 font-sans selection:bg-gray-900 selection:text-white relative overflow-x-hidden">
       {/* ================= 1. FLOATING PILL NAVBAR (Inspired by Reference Video) ================= */}
       <div className="fixed top-4 left-0 right-0 z-50 px-4 pointer-events-none">
-        <nav className="max-w-4xl mx-auto bg-white/90 backdrop-blur-md border border-gray-200/80 rounded-full px-5 py-2.5 shadow-sm shadow-gray-200/50 flex items-center justify-between pointer-events-auto transition-all">
+        <nav className="max-w-4xl mx-auto bg-white/95 md:bg-white/90 md:backdrop-blur-md border border-gray-200/80 rounded-full px-5 py-2.5 shadow-sm shadow-gray-200/50 flex items-center justify-between pointer-events-auto transition-all">
           {/* Logo */}
           <PlanPosterLogo size="sm" href="/" />
 
@@ -268,8 +439,8 @@ export default function LandingPage() {
 
       {/* ================= 2. HERO SECTION WITH CONNECTED NODE NETWORK (Video Frame 00:00) ================= */}
       <section className="pt-32 pb-20 px-6 max-w-5xl mx-auto text-center relative">
-        {/* Subtle Ambient Glow */}
-        <div className="absolute top-20 left-1/2 -translate-x-1/2 w-96 h-96 bg-gradient-to-tr from-[#CAE6D1]/65 via-red-50/30 to-blue-50/40 rounded-full blur-3xl -z-10 pointer-events-none" />
+        {/* Lightweight Ambient Glow (no GPU blur filter on mobile) */}
+        <div className="absolute top-12 left-1/2 -translate-x-1/2 w-[26rem] h-[26rem] rounded-full -z-10 pointer-events-none bg-[radial-gradient(circle,rgba(202,230,209,0.5)_0%,rgba(255,255,255,0)_70%)]" />
 
         {/* Central Interactive Node with Bus Connection Lines (Frame 00:00 visual recreated) */}
         <div className="relative w-full max-w-xl mx-auto h-56 mb-8 flex items-center justify-center">
@@ -292,13 +463,13 @@ export default function LandingPage() {
 
           {/* Central Main Hub Squircle Card */}
           <div className="relative z-10 w-20 h-20 sm:w-24 sm:h-24 rounded-3xl bg-gradient-to-tr from-purple-600 via-indigo-600 to-purple-500 text-white shadow-xl shadow-purple-500/25 flex items-center justify-center transform hover:scale-105 transition-transform duration-300">
-            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center border border-white/30 shadow-inner">
+            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-white/20 flex items-center justify-center border border-white/30 shadow-inner">
               <Check className="w-6 h-6 sm:w-7 sm:h-7 stroke-[3] text-white" />
             </div>
           </div>
 
           {/* Floating Orbit Node 1: Top Left (AI Lightbulb) */}
-          <div className="absolute top-2 left-16 sm:left-20 w-11 h-11 rounded-2xl bg-amber-400 text-amber-950 shadow-md shadow-amber-400/25 flex items-center justify-center animate-bounce [animation-duration:3.2s]">
+          <div className="absolute top-2 left-16 sm:left-20 w-11 h-11 rounded-2xl bg-amber-400 text-amber-950 shadow-md shadow-amber-400/25 flex items-center justify-center sm:animate-bounce [animation-duration:3.2s] motion-reduce:animate-none">
             <Lightbulb className="w-5 h-5 fill-amber-950/20" />
           </div>
 
@@ -307,17 +478,27 @@ export default function LandingPage() {
             <img
               src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&auto=format&fit=crop&q=80"
               alt="Creator"
+              loading="lazy"
+              decoding="async"
+              fetchPriority="low"
+              width={48}
+              height={48}
+              onError={(e) => {
+                const target = e.target as HTMLImageElement;
+                target.onerror = null;
+                target.src = '/images/default-avatar.png';
+              }}
               className="w-full h-full object-cover rounded-[14px]"
             />
           </div>
 
           {/* Floating Orbit Node 3: Bottom Left (Social Cyan Pill) */}
-          <div className="absolute bottom-2 left-18 sm:left-24 w-11 h-11 rounded-2xl bg-cyan-400 text-white shadow-md shadow-cyan-400/25 flex items-center justify-center animate-bounce [animation-duration:3.8s]">
+          <div className="absolute bottom-2 left-18 sm:left-24 w-11 h-11 rounded-2xl bg-cyan-400 text-white shadow-md shadow-cyan-400/25 flex items-center justify-center sm:animate-bounce [animation-duration:3.8s] motion-reduce:animate-none">
             <Share2 className="w-5 h-5" />
           </div>
 
           {/* Floating Orbit Node 4: Top Right (YouTube Red Bolt) */}
-          <div className="absolute top-2 right-16 sm:right-20 w-11 h-11 rounded-2xl bg-red-600 text-white shadow-md shadow-red-600/25 flex items-center justify-center animate-bounce [animation-duration:3.4s]">
+          <div className="absolute top-2 right-16 sm:right-20 w-11 h-11 rounded-2xl bg-red-600 text-white shadow-md shadow-red-600/25 flex items-center justify-center sm:animate-bounce [animation-duration:3.4s] motion-reduce:animate-none">
             <Zap className="w-5 h-5 fill-white" />
           </div>
 
@@ -331,6 +512,16 @@ export default function LandingPage() {
             <img
               src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=120&auto=format&fit=crop&q=80"
               alt="Creator"
+              loading="lazy"
+              decoding="async"
+              fetchPriority="low"
+              width={44}
+              height={44}
+              onError={(e) => {
+                const target = e.target as HTMLImageElement;
+                target.onerror = null;
+                target.src = '/images/default-avatar.png';
+              }}
               className="w-full h-full object-cover rounded-[14px]"
             />
           </div>
@@ -517,22 +708,74 @@ export default function LandingPage() {
             <div>
               {/* Circular Orbit Wheel (Visual from Frame 00:06) */}
               <div className="h-36 bg-gray-50 rounded-2xl p-4 border border-gray-100 flex items-center justify-center relative mb-5 overflow-hidden">
-                <div className="w-24 h-24 rounded-full border border-dashed border-gray-300 flex items-center justify-center relative animate-[spin_20s_linear_infinite]">
+                <div className="w-24 h-24 rounded-full border border-dashed border-gray-300 flex items-center justify-center relative sm:animate-[spin_20s_linear_infinite] motion-reduce:animate-none">
                   <div className="w-8 h-8 rounded-full bg-black text-white flex items-center justify-center text-xs font-bold">
                     <PlanPosterIcon size={22} theme="dark" />
                   </div>
                   {/* Orbiting mini avatars */}
                   <div className="absolute -top-3 w-6 h-6 rounded-full overflow-hidden border border-white shadow-xs">
-                    <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=60&auto=format&fit=crop&q=80" alt="team" />
+                    <img
+                      src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=60&auto=format&fit=crop&q=80"
+                      alt="team"
+                      loading="lazy"
+                      decoding="async"
+                      fetchPriority="low"
+                      width={24}
+                      height={24}
+                      onError={(e) => {
+                        const target = e.target as HTMLImageElement;
+                        target.onerror = null;
+                        target.src = '/images/default-avatar.png';
+                      }}
+                    />
                   </div>
                   <div className="absolute -bottom-3 w-6 h-6 rounded-full overflow-hidden border border-white shadow-xs">
-                    <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=60&auto=format&fit=crop&q=80" alt="team" />
+                    <img
+                      src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=60&auto=format&fit=crop&q=80"
+                      alt="team"
+                      loading="lazy"
+                      decoding="async"
+                      fetchPriority="low"
+                      width={24}
+                      height={24}
+                      onError={(e) => {
+                        const target = e.target as HTMLImageElement;
+                        target.onerror = null;
+                        target.src = '/images/default-avatar.png';
+                      }}
+                    />
                   </div>
                   <div className="absolute -left-3 w-6 h-6 rounded-full overflow-hidden border border-white shadow-xs">
-                    <img src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=60&auto=format&fit=crop&q=80" alt="team" />
+                    <img
+                      src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=60&auto=format&fit=crop&q=80"
+                      alt="team"
+                      loading="lazy"
+                      decoding="async"
+                      fetchPriority="low"
+                      width={24}
+                      height={24}
+                      onError={(e) => {
+                        const target = e.target as HTMLImageElement;
+                        target.onerror = null;
+                        target.src = '/images/default-avatar.png';
+                      }}
+                    />
                   </div>
                   <div className="absolute -right-3 w-6 h-6 rounded-full overflow-hidden border border-white shadow-xs">
-                    <img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=60&auto=format&fit=crop&q=80" alt="team" />
+                    <img
+                      src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=60&auto=format&fit=crop&q=80"
+                      alt="team"
+                      loading="lazy"
+                      decoding="async"
+                      fetchPriority="low"
+                      width={24}
+                      height={24}
+                      onError={(e) => {
+                        const target = e.target as HTMLImageElement;
+                        target.onerror = null;
+                        target.src = '/images/default-avatar.png';
+                      }}
+                    />
                   </div>
                 </div>
               </div>
@@ -561,48 +804,8 @@ export default function LandingPage() {
           Direct platform APIs with official OAuth authorization. No third-party scrapers, zero security risks.
         </p>
 
-        {/* Curved Arc Layout (Exactly matching Frame 00:07 - 00:10) */}
-        <div className="relative pt-16 pb-8 max-w-2xl mx-auto">
-          {/* Subtle curved arc baseline */}
-          <div className="flex items-center justify-center gap-3 sm:gap-6">
-            {INTEGRATION_PLATFORMS.map((platform, idx) => {
-              const isActive = idx === activeIntegrationIndex;
-              // Calculate subtle vertical arc offset: center items are higher
-              const distance = Math.abs(idx - 2);
-              const translateY = distance === 0 ? '-translate-y-4 scale-110' : distance === 1 ? '-translate-y-1' : 'translate-y-3 opacity-60';
-
-              return (
-                <button
-                  key={platform.id}
-                  type="button"
-                  onClick={() => setActiveIntegrationIndex(idx)}
-                  className={`w-16 h-16 sm:w-20 sm:h-20 rounded-3xl bg-white border-2 flex items-center justify-center transition-all duration-500 cursor-pointer shadow-sm ${translateY} ${
-                    isActive
-                      ? 'border-gray-900 ring-4 ring-gray-100 shadow-lg'
-                      : 'border-gray-200/80 hover:border-gray-400'
-                  }`}
-                  title={platform.name}
-                >
-                  <PlatformLogo platform={platform.id as any} className="w-8 h-8 sm:w-10 sm:h-10" />
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Active Platform Information Card */}
-          <div className="mt-8 p-6 bg-white rounded-3xl border border-gray-200/80 shadow-xs max-w-md mx-auto transition-all animate-fade-in">
-            <div className="inline-flex items-center space-x-1.5 px-3 py-0.5 rounded-full bg-gray-100 text-gray-700 text-[10px] font-bold uppercase tracking-wider mb-2">
-              <span>{activeIntegration.badge}</span>
-            </div>
-            <h4 className="text-base font-bold text-gray-900">{activeIntegration.name}</h4>
-            <p className="text-xs text-gray-500 mt-1 leading-relaxed">
-              {activeIntegration.subtitle}
-            </p>
-            <div className="mt-3 text-[11px] font-mono text-[#1F3A28] font-semibold">
-              ✓ {activeIntegration.capabilities}
-            </div>
-          </div>
-        </div>
+        {/* Curved Arc Layout (Isolated state so 4.5s auto-rotation does not re-render landing page) */}
+        <IntegrationShowcase />
       </section>
 
       {/* ================= 6. ENVELOPE TESTIMONIALS SLIDER (Video Frame 00:11 - 00:14) ================= */}
@@ -614,80 +817,8 @@ export default function LandingPage() {
           Thousands of businesses, from startups to enterprises, use Plan Poster to schedule and scale social content.
         </p>
 
-        {/* Envelope Container Visual (Frame 00:11 styling) */}
-        <div className="relative mt-12 max-w-lg mx-auto">
-          {/* Envelope Body / Folded Card Design */}
-          <div className="relative bg-white border-2 border-gray-200 rounded-3xl p-6 sm:p-8 shadow-lg text-center transition-all">
-            {/* Reviewer Avatar */}
-            <div className="w-16 h-16 rounded-full overflow-hidden mx-auto mb-3 border-2 border-white shadow-md">
-              <img
-                src={TESTIMONIALS[activeTestimonialIndex].avatar}
-                alt={TESTIMONIALS[activeTestimonialIndex].name}
-                className="w-full h-full object-cover"
-              />
-            </div>
-
-            <h4 className="text-sm font-bold text-gray-900">
-              {TESTIMONIALS[activeTestimonialIndex].name}
-            </h4>
-            <p className="text-[11px] text-gray-500">
-              {TESTIMONIALS[activeTestimonialIndex].role}
-            </p>
-
-            {/* 5.0 Star Rating */}
-            <div className="flex items-center justify-center space-x-1 mt-2 text-amber-400">
-              {[...Array(5)].map((_, i) => (
-                <span key={i} className="text-sm">★</span>
-              ))}
-              <span className="text-xs font-bold text-gray-700 ml-1">5.0</span>
-            </div>
-
-            {/* Quote */}
-            <p className="mt-4 text-xs sm:text-sm text-gray-600 leading-relaxed italic">
-              &ldquo;{TESTIMONIALS[activeTestimonialIndex].quote}&rdquo;
-            </p>
-
-            {/* Envelope Flap Accent Lines */}
-            <div className="mt-6 pt-4 border-t border-gray-100 flex items-center justify-center space-x-3">
-              <button
-                type="button"
-                onClick={() =>
-                  setActiveTestimonialIndex((prev) =>
-                    prev === 0 ? TESTIMONIALS.length - 1 : prev - 1
-                  )
-                }
-                className="w-8 h-8 rounded-full border border-gray-200 bg-gray-50 hover:bg-gray-100 text-gray-700 flex items-center justify-center cursor-pointer transition-colors shadow-2xs"
-                title="Previous testimonial"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-
-              {/* Indicator dots */}
-              <div className="flex items-center space-x-1.5">
-                {TESTIMONIALS.map((_, i) => (
-                  <button
-                    key={i}
-                    onClick={() => setActiveTestimonialIndex(i)}
-                    className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                      i === activeTestimonialIndex ? 'w-5 bg-gray-900' : 'w-1.5 bg-gray-300'
-                    }`}
-                  />
-                ))}
-              </div>
-
-              <button
-                type="button"
-                onClick={() =>
-                  setActiveTestimonialIndex((prev) => (prev + 1) % TESTIMONIALS.length)
-                }
-                className="w-8 h-8 rounded-full border border-gray-200 bg-gray-50 hover:bg-gray-100 text-gray-700 flex items-center justify-center cursor-pointer transition-colors shadow-2xs"
-                title="Next testimonial"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        </div>
+        {/* Envelope Container Visual (Isolated state) */}
+        <TestimonialsShowcase />
       </section>
 
       {/* ================= 7. OFFICIAL PRICING SECTION ================= */}
@@ -947,55 +1078,7 @@ export default function LandingPage() {
           </h2>
         </div>
 
-        <div className="space-y-3">
-          {[
-            {
-              q: 'Do I need to keep my laptop open or browser tab running for posts to publish?',
-              a: 'No. Plan Poster runs an autonomous background scheduling daemon that continuously monitors scheduled queues every 10 seconds. Once scheduled, your post dispatches deterministically to the target networks on time, even if your device is completely powered down.',
-            },
-            {
-              q: 'How does YouTube, Instagram, and Facebook connection work?',
-              a: 'We integrate with official Google YouTube Data API v3 and Meta Graph API v20.0 using OAuth 2.0. In one click, you approve access, and Plan Poster discovers all verified YouTube channels, Instagram accounts, and Facebook Pages you manage with official long-lived security tokens.',
-            },
-            {
-              q: 'Are my client workspaces isolated from other accounts?',
-              a: 'Yes, 100%. Every user account is bound to a dedicated workspace ID in Supabase PostgreSQL with strict Row-Level Security. Connected credentials, drafts, media, and scheduler queues are completely isolated to guarantee zero cross-tenant leakage.',
-            },
-            {
-              q: 'How does the YouTube custom thumbnail frame extractor work?',
-              a: 'When you upload a video in the Plan Poster Studio composer, our client-side video processor extracts timestamped video frames across the video and offers an interactive scrubber so you can choose any exact second of your video as the official thumbnail, or upload your own 16:9 image.',
-            },
-            {
-              q: 'Where are my media attachments and images stored?',
-              a: 'Images and videos are stored in dedicated cloud storage with permanent Content-Type headers, ensuring instant previews and flawless delivery to YouTube, Meta, and LinkedIn.',
-            },
-          ].map((faq, index) => {
-            const isOpen = openFaqIndex === index;
-            return (
-              <div
-                key={index}
-                className="rounded-2xl bg-white border border-gray-200/80 overflow-hidden transition-colors shadow-2xs"
-              >
-                <button
-                  onClick={() => setOpenFaqIndex(isOpen ? null : index)}
-                  className="w-full p-5 text-left flex items-center justify-between text-sm font-bold text-gray-900 hover:text-black transition-colors cursor-pointer"
-                >
-                  <span>{faq.q}</span>
-                  <ChevronDown
-                    className={`w-4 h-4 text-gray-500 transition-transform ${
-                      isOpen ? 'rotate-180 text-black' : ''
-                    }`}
-                  />
-                </button>
-                {isOpen && (
-                  <div className="px-5 pb-5 text-xs text-gray-600 leading-relaxed border-t border-gray-100 pt-3">
-                    {faq.a}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
+        <FaqAccordionSection />
       </section>
 
       {/* ================= 9. GIANT BRAND FOOTER ================= */}

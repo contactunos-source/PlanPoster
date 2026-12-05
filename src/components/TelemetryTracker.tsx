@@ -163,12 +163,15 @@ export function TelemetryTracker({ userId, activeTab }: TelemetryTrackerProps) {
     if (!userId || userId === 'usr_guest_demo') return;
     if (activeTab && activeTab !== lastTabRef.current) {
       lastTabRef.current = activeTab;
-      sendTelemetryPing({
-        userId,
-        eventType: 'tab_view',
-        deltaSeconds: 0,
-        metadata: { tab: activeTab },
-      });
+      const timer = setTimeout(() => {
+        sendTelemetryPing({
+          userId,
+          eventType: 'tab_view',
+          deltaSeconds: 0,
+          metadata: { tab: activeTab },
+        });
+      }, 450);
+      return () => clearTimeout(timer);
     }
   }, [userId, activeTab]);
 
