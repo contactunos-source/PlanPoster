@@ -14,22 +14,93 @@ const nunito = Nunito({
   fallback: ["-apple-system", "BlinkMacSystemFont", "Segoe UI", "sans-serif"],
 });
 
+const SITE_URL = process.env.NEXT_PUBLIC_APP_URL || "https://planposter.com";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  applicationName: "Plan Poster",
   title: {
     default: "Plan Poster - Social Media Management & Intelligence",
     template: "%s",
   },
   description: "Enterprise multi-platform social media publishing, scheduling, and intelligence with Plan Poster",
+  alternates: {
+    canonical: "/",
+  },
   icons: {
-    icon: "/plan-poster-bird.svg",
-    shortcut: "/plan-poster-bird.svg",
-    apple: "/images/plan-poster-logo-dark.png",
+    icon: [
+      { url: "/favicon.ico", sizes: "48x48", type: "image/x-icon" },
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/images/plan-poster-icon-48.png", sizes: "48x48", type: "image/png" },
+      { url: "/images/plan-poster-icon-96.png", sizes: "96x96", type: "image/png" },
+      { url: "/images/plan-poster-icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    shortcut: "/favicon.ico",
+    apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
+  },
+  openGraph: {
+    type: "website",
+    url: SITE_URL,
+    siteName: "Plan Poster",
+    title: "Plan Poster - Social Media Management & Intelligence",
+    description: "Enterprise multi-platform social media publishing, scheduling, and intelligence with Plan Poster",
+    images: [
+      {
+        url: "/images/plan-poster-og.png",
+        width: 1200,
+        height: 630,
+        alt: "Plan Poster - Multi-Platform Social Media Scheduling",
+      },
+      {
+        url: "/images/plan-poster-logo-512.png",
+        width: 512,
+        height: 512,
+        alt: "Plan Poster Logo",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Plan Poster - Social Media Management & Intelligence",
+    description: "Enterprise multi-platform social media publishing, scheduling, and intelligence with Plan Poster",
+    images: ["/images/plan-poster-og.png"],
   },
   verification: {
     other: {
       "facebook-domain-verification": ["zminikzspmwfatpq2bwexmu1ffx908"],
     },
   },
+};
+
+const organizationSchema = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": `${SITE_URL}/#organization`,
+      name: "Plan Poster",
+      alternateName: ["PlanPoster", "PlanPoster.com"],
+      url: SITE_URL,
+      logo: {
+        "@type": "ImageObject",
+        url: `${SITE_URL}/images/plan-poster-logo-512.png`,
+        width: 512,
+        height: 512,
+        caption: "Plan Poster Logo",
+      },
+      image: `${SITE_URL}/images/plan-poster-logo-512.png`,
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${SITE_URL}/#website`,
+      url: SITE_URL,
+      name: "Plan Poster",
+      alternateName: "PlanPoster",
+      publisher: {
+        "@id": `${SITE_URL}/#organization`,
+      },
+    },
+  ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -41,6 +112,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <head>
         <meta name="facebook-domain-verification" content="zminikzspmwfatpq2bwexmu1ffx908" />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(organizationSchema),
+          }}
+        />
         <script
           dangerouslySetInnerHTML={{
             __html: `

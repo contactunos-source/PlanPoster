@@ -51,7 +51,7 @@ export const PlanPosterIcon: React.FC<PlanPosterIconProps> = ({
       draggable={false}
       style={{ width: numericSize, height: numericSize }}
       className={`object-contain select-none shrink-0 transition-all ${
-        isDarkTheme ? '' : 'opacity-80 group-hover:opacity-95 dark:invert'
+        isDarkTheme ? '' : 'opacity-95 group-hover:opacity-100 dark:invert'
       } ${className}`}
     />
   );
