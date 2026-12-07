@@ -1694,7 +1694,21 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
                   <img
                     src="/images/plan-poster-bird-black.png"
                     alt="Plan Poster"
-                    className="w-5.5 h-5.5 object-contain select-none dark:invert"
+                    width={22}
+                    height={22}
+                    loading="eager"
+                    decoding="sync"
+                    className="w-5.5 h-5.5 object-contain select-none dark:hidden"
+                    draggable={false}
+                  />
+                  <img
+                    src="/images/plan-poster-bird-white.png"
+                    alt="Plan Poster"
+                    width={22}
+                    height={22}
+                    loading="eager"
+                    decoding="sync"
+                    className="w-5.5 h-5.5 object-contain select-none hidden dark:block"
                     draggable={false}
                   />
                 </div>

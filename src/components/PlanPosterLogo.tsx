@@ -2,7 +2,6 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { BRAND } from '@/lib/brandConfig';
 
 export interface PlanPosterIconProps {
   size?: number | string;
@@ -26,12 +25,16 @@ export const PlanPosterIcon: React.FC<PlanPosterIconProps> = ({
   if (variant === 'boxed') {
     return (
       <div
-        className={`rounded-xl bg-black flex items-center justify-center shrink-0 shadow-xs ${className}`}
+        className={`rounded-xl bg-black border border-gray-800/80 flex items-center justify-center shrink-0 shadow-xs ${className}`}
         style={{ width: numericSize, height: numericSize }}
       >
         <img
           src="/images/plan-poster-bird-white.png"
           alt="Plan Poster"
+          width={Math.round(numericSize * 0.78)}
+          height={Math.round(numericSize * 0.78)}
+          loading="eager"
+          decoding="sync"
           className="w-[78%] h-[78%] object-contain select-none"
           draggable={false}
         />
@@ -39,21 +42,50 @@ export const PlanPosterIcon: React.FC<PlanPosterIconProps> = ({
     );
   }
 
-  const isDarkTheme = theme === 'dark';
-  const src = isDarkTheme
-    ? '/images/plan-poster-bird-white.png'
-    : '/images/plan-poster-bird-black.png';
+  if (theme === 'dark') {
+    return (
+      <img
+        src="/images/plan-poster-bird-white.png"
+        alt="Plan Poster"
+        width={numericSize}
+        height={numericSize}
+        loading="eager"
+        decoding="sync"
+        draggable={false}
+        style={{ width: numericSize, height: numericSize }}
+        className={`object-contain select-none shrink-0 ${className}`}
+      />
+    );
+  }
 
   return (
-    <img
-      src={src}
-      alt="Plan Poster"
-      draggable={false}
+    <span
+      className={`relative inline-flex items-center justify-center shrink-0 ${className}`}
       style={{ width: numericSize, height: numericSize }}
-      className={`object-contain select-none shrink-0 transition-all ${
-        isDarkTheme ? '' : 'opacity-95 group-hover:opacity-100 dark:invert'
-      } ${className}`}
-    />
+    >
+      <img
+        src="/images/plan-poster-bird-black.png"
+        alt="Plan Poster"
+        width={numericSize}
+        height={numericSize}
+        loading="eager"
+        decoding="sync"
+        draggable={false}
+        style={{ width: numericSize, height: numericSize }}
+        className="object-contain select-none shrink-0 dark:hidden"
+      />
+      <img
+        src="/images/plan-poster-bird-white.png"
+        alt="Plan Poster"
+        width={numericSize}
+        height={numericSize}
+        loading="eager"
+        decoding="sync"
+        draggable={false}
+        style={{ width: numericSize, height: numericSize }}
+        className="object-contain select-none shrink-0 hidden dark:block"
+      />
+    </span>
   );
 };
 
@@ -117,8 +149,8 @@ export const PlanPosterLogo: React.FC<PlanPosterLogoProps> = ({
         <div className="flex items-center space-x-1.5">
           <span
             className={`font-bold tracking-tight ${textSizes[size]} ${
-              theme === 'dark' ? 'text-white' : 'text-slate-700 dark:text-white'
-            } ${isInteractive ? 'group-hover:text-slate-900 dark:group-hover:text-gray-200 transition-colors' : ''}`}
+              theme === 'dark' ? 'text-white' : 'text-gray-950 dark:text-white'
+            } ${isInteractive ? 'group-hover:text-black dark:group-hover:text-gray-200 transition-colors' : ''}`}
           >
             Plan <span className="text-[#54A673]">Poster</span>
           </span>
