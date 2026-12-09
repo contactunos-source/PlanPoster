@@ -29,6 +29,7 @@ export default function PricingPage() {
   const {
     loadingPlanId,
     checkoutError,
+    isBetaFreeMode,
     setCheckoutError,
     startCheckout,
     resetCheckout,
@@ -155,13 +156,39 @@ export default function PricingPage() {
           </p>
         </div>
 
-        {/* Global Error Banner */}
+        {/* Free Open Beta Mode Notice */}
+        {isBetaFreeMode && (
+          <div className="max-w-3xl mx-auto bg-[#F0F9F3] border border-[#A4CEB0] text-[#182B1E] px-4 py-3 rounded-2xl text-xs font-medium flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-2xs">
+            <div className="flex items-start sm:items-center space-x-2.5">
+              <Sparkles className="w-4 h-4 text-[#386646] shrink-0 mt-0.5 sm:mt-0" />
+              <span>
+                <strong className="font-bold">Open Beta Testing Mode:</strong> Paid checkout isn&apos;t active yet while we gather early feedback. Start testing free with 3 channels &amp; 10 posts/month (no card required).
+              </span>
+            </div>
+            <Link
+              href={authUser ? '/dashboard' : '/login?mode=signup'}
+              className="px-3 py-1.5 rounded-xl bg-[#CAE6D1] hover:bg-[#B5D9BF] text-[#182B1E] font-bold text-[11px] whitespace-nowrap shrink-0 transition-colors"
+            >
+              Start Free Beta &rarr;
+            </Link>
+          </div>
+        )}
+
+        {/* Global Status / Error Banner */}
         {checkoutError && (
-          <div className="max-w-2xl mx-auto bg-rose-50 border border-rose-200 text-rose-800 p-4 rounded-2xl text-xs flex items-center justify-between shadow-xs">
+          <div
+            className={`max-w-2xl mx-auto p-4 rounded-2xl text-xs flex items-center justify-between shadow-xs border ${
+              isBetaFreeMode
+                ? 'bg-amber-50 border-amber-200 text-amber-900'
+                : 'bg-rose-50 border-rose-200 text-rose-800'
+            }`}
+          >
             <span>{checkoutError}</span>
             <button
               onClick={() => setCheckoutError(null)}
-              className="text-rose-600 hover:text-rose-900 font-bold ml-3 cursor-pointer"
+              className={`font-bold ml-3 cursor-pointer ${
+                isBetaFreeMode ? 'text-amber-700 hover:text-amber-950' : 'text-rose-600 hover:text-rose-900'
+              }`}
             >
               Dismiss
             </button>

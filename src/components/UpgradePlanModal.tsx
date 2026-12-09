@@ -39,6 +39,7 @@ export const UpgradePlanModal: React.FC<UpgradePlanModalProps> = ({
   const {
     loadingPlanId,
     checkoutError: errorMsg,
+    isBetaFreeMode,
     setCheckoutError: setErrorMsg,
     startCheckout,
     resetCheckout,
@@ -121,10 +122,29 @@ export const UpgradePlanModal: React.FC<UpgradePlanModalProps> = ({
 
         {/* Modal Body */}
         <div className="p-6 space-y-6 overflow-y-auto">
+          {isBetaFreeMode && (
+            <div className="bg-[#F0F9F3] border border-[#A4CEB0] text-[#182B1E] p-3 rounded-2xl text-xs font-medium flex items-center justify-between gap-2">
+              <span>
+                <strong className="font-bold">Open Beta Testing Mode:</strong> Paid billing isn&apos;t turned on yet — keep testing free with no card required, or leave a note in Feedback if you need extra beta channels.
+              </span>
+            </div>
+          )}
+
           {errorMsg && (
-            <div className="bg-rose-50 border border-rose-200 text-rose-800 p-3 rounded-2xl text-xs flex items-center justify-between">
+            <div
+              className={`p-3 rounded-2xl text-xs flex items-center justify-between border ${
+                isBetaFreeMode
+                  ? 'bg-amber-50 border-amber-200 text-amber-900'
+                  : 'bg-rose-50 border-rose-200 text-rose-800'
+              }`}
+            >
               <span>{errorMsg}</span>
-              <button onClick={() => setErrorMsg(null)} className="font-bold text-rose-600 ml-2 cursor-pointer">
+              <button
+                onClick={() => setErrorMsg(null)}
+                className={`font-bold ml-2 cursor-pointer ${
+                  isBetaFreeMode ? 'text-amber-700 hover:text-amber-950' : 'text-rose-600'
+                }`}
+              >
                 Dismiss
               </button>
             </div>

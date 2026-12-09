@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { OFFICIAL_PLANS, PlanId, SubscriptionService } from '@/lib/subscription';
+import { OFFICIAL_PLANS, SubscriptionService } from '@/lib/subscription';
 
 export async function POST(req: NextRequest) {
   try {
@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
           success: false,
           code: 'RAZORPAY_NOT_CONFIGURED',
           error:
-            'Razorpay checkout is not active yet. Add live Razorpay credentials to enable instant plan upgrades.',
+            'Paid upgrades are paused during our Free Open Beta test — use the Free plan with no card required, and message us via Feedback in the dashboard if you need higher beta limits.',
         },
         { status: 503 }
       );
@@ -100,10 +100,11 @@ export async function POST(req: NextRequest) {
         },
       },
     });
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error('[RazorpayCreateOrder] Error:', err);
+    const message = err instanceof Error ? err.message : 'Failed to initialize Razorpay order';
     return NextResponse.json(
-      { success: false, error: err?.message || 'Failed to initialize Razorpay order' },
+      { success: false, error: message },
       { status: 500 }
     );
   }
