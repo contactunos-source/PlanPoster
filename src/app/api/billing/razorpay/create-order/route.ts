@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
           success: false,
           code: 'RAZORPAY_NOT_CONFIGURED',
           error:
-            'Paid upgrades are paused during our Free Open Beta test — use the Free plan with no card required, and message us via Feedback in the dashboard if you need higher beta limits.',
+            'Razorpay checkout is not active yet. Add live Razorpay credentials to enable instant plan upgrades.',
         },
         { status: 503 }
       );
@@ -101,8 +101,8 @@ export async function POST(req: NextRequest) {
       },
     });
   } catch (err: unknown) {
-    console.error('[RazorpayCreateOrder] Error:', err);
     const message = err instanceof Error ? err.message : 'Failed to initialize Razorpay order';
+    console.error('[RazorpayCreateOrder] Error:', err);
     return NextResponse.json(
       { success: false, error: message },
       { status: 500 }

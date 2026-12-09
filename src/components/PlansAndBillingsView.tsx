@@ -107,7 +107,6 @@ export const PlansAndBillingsView: React.FC<PlansAndBillingsViewProps> = ({
   const {
     loadingPlanId,
     checkoutError,
-    isBetaFreeMode,
     setCheckoutError,
     startCheckout,
     resetCheckout,
@@ -399,16 +398,6 @@ export const PlansAndBillingsView: React.FC<PlansAndBillingsViewProps> = ({
             )}
           </div>
         </div>
-
-        {/* Open Beta Testing Banner when live payment gateway is paused */}
-        {isBetaFreeMode && (
-          <div className="bg-[#F0F9F3] border border-[#A4CEB0] text-[#182B1E] px-4 py-3 rounded-2xl text-xs font-medium flex items-start sm:items-center space-x-2.5 shadow-2xs">
-            <Sparkles className="w-4 h-4 text-[#386646] shrink-0 mt-0.5 sm:mt-0" />
-            <span>
-              <strong className="font-bold">Free Open Beta Mode:</strong> Paid upgrades are currently paused while we collect user feedback — test scheduling on the Free plan with no card needed, or reach out via Feedback in the top corner if you want extra channels enabled for testing.
-            </span>
-          </div>
-        )}
 
         {/* Status / Checkout Alert Banners */}
         {statusBanner && (

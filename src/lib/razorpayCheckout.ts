@@ -112,50 +112,12 @@ export interface StartCheckoutParams {
   onSuccess?: (planId: PlanId) => void;
 }
 
-const FREE_OPEN_BETA_MESSAGE =
-  'Paid upgrades are paused during our Free Open Beta test — start testing free with no card required, and message us via Feedback inside the dashboard if you need extra channels!';
-
-let cachedBillingEnabled: boolean | null = null;
-let inflightBillingCheck: Promise<boolean> | null = null;
-
-async function resolveBillingEnabled(): Promise<boolean> {
-  if (cachedBillingEnabled !== null) return cachedBillingEnabled;
-  if (inflightBillingCheck) return inflightBillingCheck;
-
-  inflightBillingCheck = fetch('/api/billing/plans')
-    .then((res) => (res.ok ? res.json() : null))
-    .then((data) => {
-      const enabled = data?.billingEnabled === true;
-      cachedBillingEnabled = enabled;
-      return enabled;
-    })
-    .catch(() => false)
-    .finally(() => {
-      inflightBillingCheck = null;
-    });
-
-  return inflightBillingCheck;
-}
-
 export function useRazorpayCheckout() {
   const [loadingPlanId, setLoadingPlanId] = useState<PlanId | null>(null);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
-  const [isBetaFreeMode, setIsBetaFreeMode] = useState<boolean>(cachedBillingEnabled === false);
   const attemptIdRef = useRef<number>(0);
   const safetyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    resolveBillingEnabled().then((enabled) => {
-      if (active) {
-        setIsBetaFreeMode(!enabled);
-      }
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
   const rzpInstanceRef = useRef<RazorpayInstance | null>(null);
 
   const resetCheckout = useCallback((clearError: boolean = true) => {
@@ -238,18 +200,6 @@ export function useRazorpayCheckout() {
       }
 
       try {
-        const billingEnabled = await resolveBillingEnabled();
-        if (attemptIdRef.current !== attemptId || controller.signal.aborted) {
-          return;
-        }
-        if (!billingEnabled) {
-          setIsBetaFreeMode(true);
-          if (safetyTimeoutRef.current) clearTimeout(safetyTimeoutRef.current);
-          setCheckoutError(FREE_OPEN_BETA_MESSAGE);
-          setLoadingPlanId(null);
-          return;
-        }
-
         const orderRes = await fetch('/api/billing/razorpay/create-order', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -388,7 +338,6 @@ export function useRazorpayCheckout() {
   return {
     loadingPlanId,
     checkoutError,
-    isBetaFreeMode,
     setCheckoutError,
     startCheckout,
     resetCheckout,
