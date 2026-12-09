@@ -1,13 +1,48 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { AdminLoginGate } from '@/components/admin/AdminLoginGate';
 import { GrowthTelemetryView, GrowthPreset } from '@/components/admin/GrowthTelemetryView';
 import type { GrowthTelemetryPayload } from '@/app/api/admin/growth/route';
 import { ArrowLeft, Crown, Loader2, LogOut } from 'lucide-react';
 
+const GROWTH_CACHE_KEY = 'pb_admin_growth_cache_v1';
+const GROWTH_CACHE_MAX_AGE_MS = 60_000;
+
+interface CachedGrowthEntry {
+  ts: number;
+  preset: GrowthPreset;
+  data: GrowthTelemetryPayload;
+}
+
+function readGrowthCache(): CachedGrowthEntry | null {
+  try {
+    const raw = sessionStorage.getItem(GROWTH_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as CachedGrowthEntry;
+    if (!parsed?.data || !parsed?.ts) return null;
+    if (Date.now() - parsed.ts > GROWTH_CACHE_MAX_AGE_MS) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function writeGrowthCache(preset: GrowthPreset, data: GrowthTelemetryPayload) {
+  try {
+    sessionStorage.setItem(
+      GROWTH_CACHE_KEY,
+      JSON.stringify({ ts: Date.now(), preset, data })
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
 export default function AdminGrowthPage() {
+  const router = useRouter();
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
   const [ownerEmail, setOwnerEmail] = useState<string>('planposter.team@gmail.com');
   const [preset, setPreset] = useState<GrowthPreset>('all');
@@ -17,29 +52,16 @@ export default function AdminGrowthPage() {
   const [data, setData] = useState<GrowthTelemetryPayload | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
 
-  useEffect(() => {
-    async function checkAuth() {
-      try {
-        const res = await fetch('/api/admin/auth/me');
-        const json = await res.json();
-        if (res.ok && json.authenticated) {
-          setIsAuthenticated(true);
-          if (json.email) setOwnerEmail(json.email);
-        } else {
-          setIsAuthenticated(false);
-        }
-      } catch {
-        setIsAuthenticated(false);
-      }
-    }
-    checkAuth();
-  }, []);
+  const initialFetchDoneRef = useRef(false);
+  const presetRef = useRef<GrowthPreset>('all');
+  const customStartRef = useRef<string>('');
+  const customEndRef = useRef<string>('');
 
   const fetchGrowth = useCallback(
     async (
-      targetPreset: GrowthPreset = preset,
-      start: string = customStart,
-      end: string = customEnd
+      targetPreset: GrowthPreset = presetRef.current,
+      start: string = customStartRef.current,
+      end: string = customEndRef.current
     ) => {
       setIsLoading(true);
       try {
@@ -55,9 +77,17 @@ export default function AdminGrowthPage() {
         const res = await fetch(`/api/admin/growth?${params.toString()}`);
         const json = await res.json();
         if (json.success && json.data) {
-          setData(json.data as GrowthTelemetryPayload);
-          if (!customStart && json.data.window?.startDate) setCustomStart(json.data.window.startDate);
-          if (!customEnd && json.data.window?.endDate) setCustomEnd(json.data.window.endDate);
+          const payload = json.data as GrowthTelemetryPayload;
+          setData(payload);
+          writeGrowthCache(targetPreset, payload);
+          if (!customStartRef.current && payload.window?.startDate) {
+            customStartRef.current = payload.window.startDate;
+            setCustomStart(payload.window.startDate);
+          }
+          if (!customEndRef.current && payload.window?.endDate) {
+            customEndRef.current = payload.window.endDate;
+            setCustomEnd(payload.window.endDate);
+          }
         }
       } catch (err) {
         console.warn('[AdminGrowthPage] Fetch error:', err);
@@ -65,29 +95,71 @@ export default function AdminGrowthPage() {
         setIsLoading(false);
       }
     },
-    [preset, customStart, customEnd]
+    []
   );
 
   useEffect(() => {
-    if (!isAuthenticated) return;
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      const cached = readGrowthCache();
+      if (cached) {
+        presetRef.current = cached.preset;
+        setPreset(cached.preset);
+        setData(cached.data);
+        if (cached.data.window?.startDate) {
+          customStartRef.current = cached.data.window.startDate;
+          setCustomStart(cached.data.window.startDate);
+        }
+        if (cached.data.window?.endDate) {
+          customEndRef.current = cached.data.window.endDate;
+          setCustomEnd(cached.data.window.endDate);
+        }
+      }
+    });
+
+    async function checkAuth() {
+      try {
+        const res = await fetch('/api/admin/auth/me');
+        const json = await res.json();
+        if (!active) return;
+        if (res.ok && json.authenticated) {
+          setIsAuthenticated(true);
+          if (json.email) setOwnerEmail(json.email);
+        } else {
+          setIsAuthenticated(false);
+        }
+      } catch {
+        if (active) setIsAuthenticated(false);
+      }
+    }
+    void checkAuth();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isAuthenticated || initialFetchDoneRef.current) return;
+    initialFetchDoneRef.current = true;
     let cancelled = false;
-    Promise.resolve().then(() => {
+    queueMicrotask(() => {
       if (!cancelled) {
-        void fetchGrowth(preset, customStart, customEnd);
+        void fetchGrowth(presetRef.current, customStartRef.current, customEndRef.current);
       }
     });
     return () => {
       cancelled = true;
     };
-  }, [isAuthenticated, preset, customStart, customEnd, fetchGrowth]);
+  }, [isAuthenticated, fetchGrowth]);
 
   useEffect(() => {
     if (!isAuthenticated || !autoRefresh) return;
     const id = setInterval(() => {
-      fetchGrowth(preset, customStart, customEnd);
+      void fetchGrowth(presetRef.current, customStartRef.current, customEndRef.current);
     }, 30_000);
     return () => clearInterval(id);
-  }, [isAuthenticated, autoRefresh, preset, customStart, customEnd, fetchGrowth]);
+  }, [isAuthenticated, autoRefresh, fetchGrowth]);
 
   const handleLogout = async () => {
     try {
@@ -164,18 +236,25 @@ export default function AdminGrowthPage() {
           autoRefresh={autoRefresh}
           onToggleAutoRefresh={() => setAutoRefresh((v) => !v)}
           onPresetChange={(nextPreset) => {
+            presetRef.current = nextPreset;
             setPreset(nextPreset);
             if (nextPreset !== 'custom') {
-              fetchGrowth(nextPreset, '', '');
+              void fetchGrowth(nextPreset, '', '');
             }
           }}
           onCustomRangeApply={(s, e) => {
+            customStartRef.current = s;
+            customEndRef.current = e;
+            presetRef.current = 'custom';
             setCustomStart(s);
             setCustomEnd(e);
             setPreset('custom');
-            fetchGrowth('custom', s, e);
+            void fetchGrowth('custom', s, e);
           }}
-          onRefresh={() => fetchGrowth(preset, customStart, customEnd)}
+          onRefresh={() => void fetchGrowth(presetRef.current, customStartRef.current, customEndRef.current)}
+          onOpenUserProfile={(userEmailOrId) => {
+            router.push(`/admin?tab=users&search=${encodeURIComponent(userEmailOrId)}`);
+          }}
           isStandalonePage
         />
       </main>

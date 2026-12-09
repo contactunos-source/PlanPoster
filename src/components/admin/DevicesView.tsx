@@ -3,7 +3,6 @@
 import React from 'react';
 import {
   Globe,
-  Smartphone,
   Laptop,
   Compass,
   Monitor,
@@ -29,7 +28,7 @@ export const DevicesView: React.FC<DevicesViewProps> = ({
   isLoading,
   onRefresh,
 }) => {
-  if (isLoading || !deviceData) {
+  if (!deviceData) {
     return (
       <div className="space-y-6 animate-pulse p-6">
         <div className="h-8 w-48 bg-gray-200 rounded-lg" />
@@ -61,7 +60,7 @@ export const DevicesView: React.FC<DevicesViewProps> = ({
           className="p-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 transition-colors cursor-pointer shadow-2xs w-fit"
           title="Refresh analytics"
         >
-          <RefreshCw className="w-4 h-4" />
+          <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin text-[#386646]' : ''}`} />
         </button>
       </div>
 

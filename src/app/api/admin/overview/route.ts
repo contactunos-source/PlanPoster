@@ -11,12 +11,14 @@ export async function GET(req: NextRequest) {
   try {
     const url = new URL(req.url);
     const timeframe = url.searchParams.get('timeframe') || '30d';
+    const fresh = url.searchParams.get('fresh') === '1';
 
-    const data = await AdminDataService.getOverview(timeframe);
+    const data = await AdminDataService.getOverview(timeframe, fresh);
     return NextResponse.json({ success: true, data });
-  } catch (err: any) {
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Failed to retrieve overview statistics';
     return NextResponse.json(
-      { success: false, error: err?.message || 'Failed to retrieve overview statistics' },
+      { success: false, error: message },
       { status: 500 }
     );
   }

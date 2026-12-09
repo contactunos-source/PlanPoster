@@ -6,20 +6,40 @@ import {
   DollarSign,
   TrendingUp,
   Download,
-  CheckCircle2,
-  AlertTriangle,
   RefreshCw,
-  ExternalLink,
-  ShieldCheck,
   Building,
 } from 'lucide-react';
-import { HorizontalComparisonBar } from './AdminCharts';
 import { OFFICIAL_PLANS } from '@/lib/pricing-config';
+
+export interface BillingSubscriptionItem {
+  id: string;
+  user_id?: string;
+  plan_id?: string;
+  planId?: string;
+  plan_name: string;
+  amount: number | string;
+  currency?: string;
+  billing_interval?: string;
+  status: string;
+  provider?: string;
+  current_period_end: string;
+}
+
+export interface BillingTransactionItem {
+  id: string;
+  provider_payment_id?: string;
+  user_id?: string;
+  amount: number | string;
+  currency?: string;
+  status?: string;
+  provider?: string;
+  created_at?: string;
+}
 
 interface BillingViewProps {
   billingData: {
-    subscriptions: any[];
-    transactions: any[];
+    subscriptions: BillingSubscriptionItem[];
+    transactions: BillingTransactionItem[];
     stats: {
       mrr: number;
       totalRevenue: number;
@@ -44,7 +64,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
 }) => {
   const [activeTab, setActiveTab] = useState<'subscriptions' | 'transactions'>('subscriptions');
 
-  if (isLoading || !billingData) {
+  if (!billingData) {
     return (
       <div className="space-y-6 animate-pulse p-6">
         <div className="h-8 w-48 bg-gray-200 rounded-lg" />
@@ -86,7 +106,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
             className="p-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 transition-colors cursor-pointer shadow-2xs"
             title="Refresh billing records"
           >
-            <RefreshCw className="w-4 h-4" />
+            <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin text-[#386646]' : ''}`} />
           </button>
         </div>
       </div>
@@ -149,8 +169,12 @@ export const BillingView: React.FC<BillingViewProps> = ({
               </span>
               <span className="text-xs font-bold text-gray-900">India &amp; Global Cards / UPI</span>
             </div>
-            <span className="px-2 py-0.5 rounded-full bg-[#CAE6D1]/65 text-[#1F3A28] text-[10px] font-bold border border-[#A4CEB0]">
-              Active Gateway
+            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+              stats.providers.razorpay.active > 0 || stats.providers.razorpay.revenue > 0
+                ? 'bg-[#CAE6D1]/65 text-[#1F3A28] border-[#A4CEB0]'
+                : 'bg-gray-100 text-gray-600 border-gray-200'
+            }`}>
+              {stats.providers.razorpay.active > 0 || stats.providers.razorpay.revenue > 0 ? 'Active Gateway' : 'Off (Free Launch)'}
             </span>
           </div>
 
@@ -175,8 +199,12 @@ export const BillingView: React.FC<BillingViewProps> = ({
               </span>
               <span className="text-xs font-bold text-gray-900">International Credit Cards</span>
             </div>
-            <span className="px-2 py-0.5 rounded-full bg-[#CAE6D1]/65 text-[#1F3A28] text-[10px] font-bold border border-[#A4CEB0]">
-              Active Gateway
+            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+              stats.providers.razorpay.active > 0 || stats.providers.razorpay.revenue > 0
+                ? 'bg-[#CAE6D1]/65 text-[#1F3A28] border-[#A4CEB0]'
+                : 'bg-gray-100 text-gray-600 border-gray-200'
+            }`}>
+              {stats.providers.razorpay.active > 0 || stats.providers.razorpay.revenue > 0 ? 'Active Gateway' : 'Off (Free Launch)'}
             </span>
           </div>
 
@@ -389,7 +417,9 @@ export const BillingView: React.FC<BillingViewProps> = ({
                         </span>
                       </td>
                       <td className="py-3 px-4 uppercase text-gray-700 font-semibold">{txn.provider}</td>
-                      <td className="py-3 px-4 text-gray-500">{new Date(txn.created_at).toLocaleString()}</td>
+                      <td className="py-3 px-4 text-gray-500">
+                        {txn.created_at ? new Date(txn.created_at).toLocaleString() : '—'}
+                      </td>
                     </tr>
                   ))
                 )}

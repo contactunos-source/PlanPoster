@@ -1,26 +1,18 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   X,
   User,
-  Mail,
   Calendar,
   Clock,
-  ShieldCheck,
-  ShieldAlert,
   Share2,
   Send,
   CreditCard,
-  ExternalLink,
-  AlertCircle,
-  CheckCircle2,
   Lock,
-  Globe,
-  Smartphone,
-  Ban,
-  Check,
   RefreshCw,
+  Activity,
+  Flame,
 } from 'lucide-react';
 import { AdminCustomerProfile } from '@/lib/admin/service';
 import { PlatformLogo } from '@/components/SocialIcons';
@@ -33,6 +25,40 @@ interface UserDetailModalProps {
   onRefresh?: () => void;
 }
 
+function getLast30Days(): Array<{ iso: string; label: string }> {
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata';
+  const fmtIso = new Intl.DateTimeFormat('en-CA', {
+    timeZone: tz,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  });
+  const fmtLbl = new Intl.DateTimeFormat('en-US', {
+    timeZone: tz,
+    month: 'short',
+    day: 'numeric',
+  });
+  const out: Array<{ iso: string; label: string }> = [];
+  for (let i = 29; i >= 0; i--) {
+    const d = new Date(Date.now() - i * 24 * 60 * 60 * 1000);
+    out.push({ iso: fmtIso.format(d), label: fmtLbl.format(d) });
+  }
+  return out;
+}
+
+function formatDateTime(iso?: string | null): string {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleString('en-IN', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+}
+
 export const UserDetailModal: React.FC<UserDetailModalProps> = ({
   user,
   onClose,
@@ -40,13 +66,18 @@ export const UserDetailModal: React.FC<UserDetailModalProps> = ({
   onUpdatePlan,
   onRefresh,
 }) => {
-  const [activeTab, setActiveTab] = useState<'info' | 'accounts' | 'posts' | 'billing'>('info');
+  const [activeTab, setActiveTab] = useState<'info' | 'activity' | 'accounts' | 'posts' | 'billing'>('info');
   const [isUpdating, setIsUpdating] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<string>(user?.plan || 'free');
   const [isPlanUpdating, setIsPlanUpdating] = useState(false);
   const [planSuccessMsg, setPlanSuccessMsg] = useState('');
 
+  const last30Days = useMemo(() => getLast30Days(), []);
+  const activeDateSet = useMemo(() => new Set(user?.activeDates || []), [user?.activeDates]);
+
   if (!user) return null;
+
+  const isGoogle = user.authProvider === 'google' || user.email?.toLowerCase().endsWith('@gmail.com');
 
   const handleToggleStatus = async () => {
     const nextStatus = user.status === 'active' ? 'suspended' : 'active';
@@ -69,13 +100,13 @@ export const UserDetailModal: React.FC<UserDetailModalProps> = ({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fade-in">
       <div className="bg-white rounded-3xl border border-gray-200/90 shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
         {/* Modal Header */}
-        <div className="p-6 border-b border-gray-100 flex items-center justify-between bg-gray-50/50">
+        <div className="p-6 border-b border-gray-100 flex flex-wrap items-center justify-between gap-3 bg-gray-50/50">
           <div className="flex items-center space-x-3.5">
             <div className="w-12 h-12 rounded-2xl bg-linear-to-tr from-gray-900 to-gray-700 text-white font-black text-lg flex items-center justify-center shrink-0 shadow-sm">
               {user.fullName ? user.fullName.charAt(0).toUpperCase() : user.email.charAt(0).toUpperCase()}
             </div>
             <div>
-              <div className="flex items-center space-x-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-base font-bold text-gray-900">{user.fullName || 'Customer Profile'}</h2>
                 <span
                   className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
@@ -86,8 +117,8 @@ export const UserDetailModal: React.FC<UserDetailModalProps> = ({
                 >
                   {user.status}
                 </span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-gray-100 text-gray-700 uppercase">
-                  {user.plan.replace('_', ' ')}
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200 uppercase">
+                  {isGoogle ? 'Google Gmail Sign-In' : 'Email Sign-In'}
                 </span>
               </div>
               <p className="text-xs text-gray-500 mt-0.5 font-mono">{user.email}</p>
@@ -113,7 +144,7 @@ export const UserDetailModal: React.FC<UserDetailModalProps> = ({
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer border ${
                 user.status === 'active'
                   ? 'bg-white hover:bg-rose-50 text-rose-600 border-rose-200'
-                  : 'bg-[#CAE6D1] hover:bg-[#B5D9BF] text-[#182B1E] border border-[#9CC7A8] border-transparent'
+                  : 'bg-[#CAE6D1] hover:bg-[#B5D9BF] text-[#182B1E] border border-[#9CC7A8]'
               }`}
             >
               {user.status === 'active' ? 'Suspend Account' : 'Reactivate Account'}
@@ -130,12 +161,13 @@ export const UserDetailModal: React.FC<UserDetailModalProps> = ({
         </div>
 
         {/* Modal Navigation Tabs */}
-        <div className="flex items-center space-x-2 px-6 pt-3 border-b border-gray-100 bg-white">
+        <div className="flex items-center space-x-2 px-6 pt-3 border-b border-gray-100 bg-white overflow-x-auto">
           {[
-            { id: 'info', label: 'Account Information', icon: User },
-            { id: 'accounts', label: `Connected Accounts (${user.connectedAccountsCount})`, icon: Share2 },
-            { id: 'posts', label: `Posts Activity (${user.postsCount.total})`, icon: Send },
-            { id: 'billing', label: 'Subscription & Billing', icon: CreditCard },
+            { id: 'info', label: 'Account & Dates', icon: User },
+            { id: 'activity', label: `Daily Usage (${user.totalActiveDays ?? 1}d)`, icon: Activity },
+            { id: 'accounts', label: `Connected Channels (${user.connectedAccountsCount})`, icon: Share2 },
+            { id: 'posts', label: `Posts (${user.postsCount.total})`, icon: Send },
+            { id: 'billing', label: 'Plan & Mode', icon: CreditCard },
           ].map((t) => {
             const Icon = t.icon;
             const isActive = activeTab === t.id;
@@ -143,8 +175,8 @@ export const UserDetailModal: React.FC<UserDetailModalProps> = ({
               <button
                 key={t.id}
                 type="button"
-                onClick={() => setActiveTab(t.id as any)}
-                className={`flex items-center space-x-1.5 py-2.5 px-3 border-b-2 text-xs font-semibold transition-all cursor-pointer ${
+                onClick={() => setActiveTab(t.id as typeof activeTab)}
+                className={`flex items-center space-x-1.5 py-2.5 px-3 border-b-2 text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
                   isActive
                     ? 'border-gray-900 text-gray-900 font-bold'
                     : 'border-transparent text-gray-500 hover:text-gray-700'
@@ -159,34 +191,74 @@ export const UserDetailModal: React.FC<UserDetailModalProps> = ({
 
         {/* Modal Body */}
         <div className="p-6 overflow-y-auto flex-1 space-y-4">
-          {/* TAB 1: Account Information */}
+          {/* TAB 1: Account & Exact Join/Login Dates */}
           {activeTab === 'info' && (
             <div className="space-y-4 animate-fade-in">
+              {/* Quick 4 Engagement Stats */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div className="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200/80">
+                  <div className="text-[10px] font-bold text-emerald-700 uppercase">Active Days (7d)</div>
+                  <div className="text-xl font-black text-gray-900 mt-0.5 tabular-nums">
+                    {user.activeDays7d ?? 0} / 7
+                  </div>
+                </div>
+                <div className="p-3.5 rounded-2xl bg-gray-50 border border-gray-200/80">
+                  <div className="text-[10px] font-bold text-gray-500 uppercase">Total Active Days</div>
+                  <div className="text-xl font-black text-gray-900 mt-0.5 tabular-nums">
+                    {user.totalActiveDays ?? 1}
+                  </div>
+                </div>
+                <div className="p-3.5 rounded-2xl bg-gray-50 border border-gray-200/80">
+                  <div className="text-[10px] font-bold text-gray-500 uppercase">Daily Streak</div>
+                  <div className="text-xl font-black text-gray-900 mt-0.5 flex items-center gap-1 tabular-nums">
+                    <Flame className="w-4 h-4 text-amber-500" />
+                    <span>{user.dailyStreak ?? 0}d</span>
+                  </div>
+                </div>
+                <div className="p-3.5 rounded-2xl bg-gray-50 border border-gray-200/80">
+                  <div className="text-[10px] font-bold text-gray-500 uppercase">Time in App</div>
+                  <div className="text-xl font-black text-gray-900 mt-0.5 flex items-center gap-1 tabular-nums">
+                    <Clock className="w-4 h-4 text-gray-400" />
+                    <span>{(user.totalActiveMinutes || 0).toFixed(1)}m</span>
+                  </div>
+                </div>
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="p-4 rounded-2xl bg-gray-50 border border-gray-200/80 space-y-2">
-                  <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Account Details</span>
+                  <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                    Registration &amp; Login Timestamps
+                  </span>
                   <div className="space-y-1.5 text-xs">
-                    <div className="flex justify-between py-1 border-b border-gray-200/50">
+                    <div className="flex justify-between py-1 border-b border-gray-200/50 gap-2">
+                      <span className="text-gray-500">Gmail / Auth Method</span>
+                      <span className="font-bold text-gray-900">
+                        {isGoogle ? 'Google OAuth (Gmail)' : 'Email & Password'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between py-1 border-b border-gray-200/50 gap-2">
+                      <span className="text-gray-500">Joined PlanPoster</span>
+                      <span className="font-semibold text-gray-900">{formatDateTime(user.registeredAt)}</span>
+                    </div>
+                    <div className="flex justify-between py-1 border-b border-gray-200/50 gap-2">
+                      <span className="text-gray-500">Last Login</span>
+                      <span className="font-semibold text-gray-900">{formatDateTime(user.lastSignInAt || user.lastActiveAt)}</span>
+                    </div>
+                    <div className="flex justify-between py-1 border-b border-gray-200/50 gap-2">
+                      <span className="text-gray-500">Last Active in App</span>
+                      <span className="font-semibold text-emerald-700">{formatDateTime(user.lastActiveAt)}</span>
+                    </div>
+                    <div className="flex justify-between py-1 gap-2">
                       <span className="text-gray-500">User ID</span>
-                      <span className="font-mono text-gray-800 text-[11px]">{user.id}</span>
-                    </div>
-                    <div className="flex justify-between py-1 border-b border-gray-200/50">
-                      <span className="text-gray-500">Registered</span>
-                      <span className="text-gray-800">{new Date(user.registeredAt).toLocaleDateString()}</span>
-                    </div>
-                    <div className="flex justify-between py-1 border-b border-gray-200/50">
-                      <span className="text-gray-500">Last Seen</span>
-                      <span className="text-gray-800">{new Date(user.lastActiveAt).toLocaleString()}</span>
-                    </div>
-                    <div className="flex justify-between py-1">
-                      <span className="text-gray-500">Account Status</span>
-                      <span className="font-bold capitalize text-[#386646]">{user.status}</span>
+                      <span className="font-mono text-gray-700 text-[10px] truncate max-w-[200px]">{user.id}</span>
                     </div>
                   </div>
                 </div>
 
                 <div className="p-4 rounded-2xl bg-gray-50 border border-gray-200/80 space-y-2">
-                  <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Telemetry & Device</span>
+                  <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                    Device &amp; Workspace Summary
+                  </span>
                   <div className="space-y-1.5 text-xs">
                     <div className="flex justify-between py-1 border-b border-gray-200/50">
                       <span className="text-gray-500">Location</span>
@@ -197,33 +269,128 @@ export const UserDetailModal: React.FC<UserDetailModalProps> = ({
                       <span className="text-gray-800 capitalize">{user.device || 'Desktop'}</span>
                     </div>
                     <div className="flex justify-between py-1 border-b border-gray-200/50">
-                      <span className="text-gray-500">Browser</span>
-                      <span className="text-gray-800">{user.browser || 'Chrome'}</span>
+                      <span className="text-gray-500">Browser / OS</span>
+                      <span className="text-gray-800">{user.browser || 'Chrome'} · {user.os || 'Windows'}</span>
+                    </div>
+                    <div className="flex justify-between py-1 border-b border-gray-200/50">
+                      <span className="text-gray-500">Sessions Recorded</span>
+                      <span className="font-bold text-gray-900">{user.sessionsCount ?? 0}</span>
                     </div>
                     <div className="flex justify-between py-1">
-                      <span className="text-gray-500">Operating System</span>
-                      <span className="text-gray-800">{user.os || 'Windows'}</span>
+                      <span className="text-gray-500">Account Status</span>
+                      <span className="font-bold capitalize text-[#386646]">{user.status}</span>
                     </div>
                   </div>
                 </div>
               </div>
 
-              {/* Security Safeguard Notice */}
               <div className="p-3 bg-amber-50/70 border border-amber-200/80 rounded-2xl flex items-center space-x-2.5 text-xs text-amber-900">
                 <Lock className="w-4 h-4 text-amber-600 shrink-0" />
                 <span>
-                  <strong>Cybersecurity Safeguard:</strong> Passwords, access tokens, and private refresh credentials are never exposed to any administration interface.
+                  <strong>Security Notice:</strong> OAuth access tokens, refresh tokens, and user credentials remain encrypted and hidden from admin views.
                 </span>
               </div>
             </div>
           )}
 
-          {/* TAB 2: Connected Social Accounts */}
+          {/* TAB 2: Daily Usage Calendar & Exact Actions Timeline */}
+          {activeTab === 'activity' && (
+            <div className="space-y-5 animate-fade-in">
+              {/* Last 30 Calendar Days Login Matrix */}
+              <div className="p-4 rounded-2xl bg-gray-50 border border-gray-200/80 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Calendar className="w-4 h-4 text-emerald-700" />
+                    <span className="text-xs font-black text-gray-900">Last 30 Calendar Days Presence</span>
+                  </div>
+                  <span className="text-[11px] font-bold text-emerald-700">
+                    {user.activeDays30d ?? 0} active days in last 30d
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-6 sm:grid-cols-10 gap-1.5">
+                  {last30Days.map((d) => {
+                    const active = activeDateSet.has(d.iso);
+                    return (
+                      <div
+                        key={d.iso}
+                        title={`${d.label} (${d.iso}): ${active ? 'Logged in / Active' : 'No activity'}`}
+                        className={`px-1.5 py-2 rounded-lg text-center border text-[10px] font-bold ${
+                          active
+                            ? 'bg-[#B9EE3C] border-[#8AD110] text-gray-950'
+                            : 'bg-white border-gray-200/80 text-gray-400'
+                        }`}
+                      >
+                        {d.label}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Features Used */}
+              <div className="space-y-2">
+                <h4 className="text-xs font-black text-gray-900">What This User Uses in PlanPoster</h4>
+                {!user.featuresUsed || user.featuresUsed.length === 0 ? (
+                  <div className="p-4 rounded-xl bg-gray-50 text-xs text-gray-400 border border-gray-200/70">
+                    No feature tab navigation recorded for this user yet.
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                    {user.featuresUsed.map((f) => (
+                      <div
+                        key={f.name}
+                        className="p-3 rounded-xl bg-white border border-gray-200 flex items-center justify-between text-xs"
+                      >
+                        <div>
+                          <div className="font-bold text-gray-900">{f.name}</div>
+                          <div className="text-[10px] text-gray-400">
+                            Last used {formatDateTime(f.lastUsedAt)}
+                          </div>
+                        </div>
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-black tabular-nums">
+                          {f.count}x
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Chronological Actions Timeline */}
+              <div className="space-y-2">
+                <h4 className="text-xs font-black text-gray-900">Recent User Actions &amp; Logins</h4>
+                {!user.recentEvents || user.recentEvents.length === 0 ? (
+                  <div className="p-4 rounded-xl bg-gray-50 text-xs text-gray-400 border border-gray-200/70">
+                    No detailed page actions logged yet (older sign-ins prior to Dec 2 only store signup &amp; last login timestamps).
+                  </div>
+                ) : (
+                  <div className="divide-y divide-gray-100 border border-gray-200/80 rounded-2xl overflow-hidden bg-white max-h-64 overflow-y-auto">
+                    {user.recentEvents.map((ev) => (
+                      <div key={ev.id} className="p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div className="flex items-center gap-2">
+                          <span className="px-2 py-0.5 rounded-md bg-gray-100 text-gray-800 font-bold text-[10px]">
+                            {ev.label}
+                          </span>
+                          {ev.detail && <span className="text-gray-500 text-[11px]">{ev.detail}</span>}
+                        </div>
+                        <span className="text-[11px] text-gray-400 tabular-nums">
+                          {formatDateTime(ev.createdAt)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* TAB 3: Connected Social Accounts with Exact Connected Timestamps */}
           {activeTab === 'accounts' && (
             <div className="space-y-3 animate-fade-in">
               {user.connectedAccounts.length === 0 ? (
                 <div className="p-8 text-center text-xs text-gray-400 bg-gray-50 rounded-2xl border border-gray-200/70">
-                  No social accounts connected by this customer yet.
+                  No social channels connected by this customer yet.
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -234,7 +401,7 @@ export const UserDetailModal: React.FC<UserDetailModalProps> = ({
                     >
                       <div className="flex items-center justify-between">
                         <div className="flex items-center space-x-2.5">
-                          <PlatformLogo platform={acc.platform as any} className="w-5 h-5" />
+                          <PlatformLogo platform={acc.platform as never} className="w-5 h-5" />
                           <div>
                             <div className="text-xs font-bold text-gray-900">{acc.displayName}</div>
                             <div className="text-[10px] text-gray-400">@{acc.username}</div>
@@ -253,7 +420,7 @@ export const UserDetailModal: React.FC<UserDetailModalProps> = ({
                       </div>
 
                       <div className="pt-2 border-t border-gray-100 flex items-center justify-between text-[11px] text-gray-500">
-                        <span>Connected: {new Date(acc.connectedAt).toLocaleDateString()}</span>
+                        <span>Connected: <strong className="text-gray-800">{formatDateTime(acc.connectedAt)}</strong></span>
                         <span className="font-semibold text-gray-700">{acc.tokenExpiry}</span>
                       </div>
                     </div>
@@ -263,7 +430,7 @@ export const UserDetailModal: React.FC<UserDetailModalProps> = ({
             </div>
           )}
 
-          {/* TAB 3: Posts Activity */}
+          {/* TAB 4: Posts Activity */}
           {activeTab === 'posts' && (
             <div className="space-y-4 animate-fade-in">
               <div className="grid grid-cols-4 gap-3 text-center">
@@ -296,7 +463,7 @@ export const UserDetailModal: React.FC<UserDetailModalProps> = ({
                         <div className="min-w-0 pr-4">
                           <p className="font-medium text-gray-900 truncate max-w-md">{post.content || '[No text caption]'}</p>
                           <span className="text-[10px] text-gray-400 block mt-0.5">
-                            Created {new Date(post.createdAt).toLocaleDateString()}
+                            Created {formatDateTime(post.createdAt)}
                           </span>
                         </div>
 
@@ -321,41 +488,29 @@ export const UserDetailModal: React.FC<UserDetailModalProps> = ({
             </div>
           )}
 
-          {/* TAB 4: Subscription & Billing */}
+          {/* TAB 5: Plan & Mode (Free Launch Aware) */}
           {activeTab === 'billing' && (
             <div className="space-y-4 animate-fade-in">
-              <div className="p-5 rounded-2xl border border-gray-200/90 bg-linear-to-br from-gray-50 to-white shadow-xs space-y-3">
+              <div className="p-5 rounded-2xl border border-gray-200/90 bg-linear-to-br from-gray-50 to-white shadow-xs space-y-2">
                 <div className="flex items-center justify-between">
                   <div>
-                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">Current Plan</span>
+                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">Current Access Tier</span>
                     <h3 className="text-base font-black text-gray-900 capitalize">
                       {user.subscription?.planName || `${user.plan.replace('_', ' ')} Plan`}
                     </h3>
                   </div>
-                  <div className="text-right">
-                    <div className="text-xl font-black text-gray-900">
-                      {user.subscription ? `₹${user.subscription.amount}` : (user.plan === 'agency' || user.plan === 'agency_scale' ? '₹5,999' : user.plan === 'growth' ? '₹2,999' : user.plan === 'pro' || user.plan === 'creator_pro' ? '₹1,999' : user.plan === 'starter' ? '₹999' : '₹0')}
-                      <span className="text-xs font-normal text-gray-500">/{user.billingCycle}</span>
-                    </div>
-                    <span className="text-[10px] font-semibold text-[#386646] capitalize">{user.paymentStatus}</span>
-                  </div>
+                  <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">
+                    Free Launch Mode (No Payment Gateway)
+                  </span>
                 </div>
-
-                {user.subscription && (
-                  <div className="pt-3 border-t border-gray-100 grid grid-cols-2 gap-2 text-xs text-gray-600">
-                    <div>Provider: <strong className="capitalize">{user.subscription.provider}</strong></div>
-                    <div>Renewal: <strong>{new Date(user.subscription.currentPeriodEnd).toLocaleDateString()}</strong></div>
-                  </div>
-                )}
               </div>
 
-              {/* Manage Customer Plan & Subscription Level */}
               {onUpdatePlan && (
                 <div className="p-5 rounded-2xl border border-gray-200/90 bg-white shadow-xs space-y-3">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h4 className="text-xs font-bold text-gray-900">Change Pricing Plan</h4>
-                      <p className="text-[11px] text-gray-500">Assign or upgrade this customer's plan in Supabase.</p>
+                      <h4 className="text-xs font-bold text-gray-900">Manual Tier Override</h4>
+                      <p className="text-[11px] text-gray-500">Assign channel capacity limits manually without payment checkout.</p>
                     </div>
                     {planSuccessMsg && (
                       <span className="text-xs font-semibold text-[#386646] animate-fade-in">{planSuccessMsg}</span>
@@ -364,27 +519,24 @@ export const UserDetailModal: React.FC<UserDetailModalProps> = ({
 
                   <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
                     {[
-                      { id: 'free', name: 'Free', price: '₹0/mo', desc: '3 channels' },
-                      { id: 'starter', name: 'Starter', price: '₹999/mo', desc: '5 channels' },
-                      { id: 'pro', name: 'Pro', price: '₹1,999/mo', desc: '10 channels' },
-                      { id: 'growth', name: 'Growth', price: '₹2,999/mo', desc: '15 channels' },
-                      { id: 'agency', name: 'Agency', price: '₹5,999/mo', desc: '30 channels' },
+                      { id: 'free', name: 'Free', desc: '3 channels' },
+                      { id: 'starter', name: 'Starter', desc: '5 channels' },
+                      { id: 'pro', name: 'Pro', desc: '10 channels' },
+                      { id: 'growth', name: 'Growth', desc: '15 channels' },
+                      { id: 'agency', name: 'Agency', desc: '30 channels' },
                     ].map((planOption) => (
                       <button
                         key={planOption.id}
                         type="button"
-                        onClick={() => setSelectedPlan(planOption.id as any)}
+                        onClick={() => setSelectedPlan(planOption.id)}
                         className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                           selectedPlan === planOption.id
                             ? 'border-gray-900 bg-gray-50/80 shadow-2xs'
                             : 'border-gray-200 hover:border-gray-300'
                         }`}
                       >
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-bold text-gray-900">{planOption.name}</span>
-                          <span className="text-[10px] font-mono text-gray-500">{planOption.price}</span>
-                        </div>
-                        <span className="text-[10px] text-gray-400 block mt-1">{planOption.desc}</span>
+                        <div className="text-xs font-bold text-gray-900">{planOption.name}</div>
+                        <span className="text-[10px] text-gray-400 block mt-0.5">{planOption.desc}</span>
                       </button>
                     ))}
                   </div>
@@ -398,7 +550,7 @@ export const UserDetailModal: React.FC<UserDetailModalProps> = ({
                         setPlanSuccessMsg('');
                         try {
                           await onUpdatePlan(user.id, selectedPlan);
-                          setPlanSuccessMsg('Plan updated successfully!');
+                          setPlanSuccessMsg('Tier updated successfully!');
                           setTimeout(() => setPlanSuccessMsg(''), 3000);
                         } finally {
                           setIsPlanUpdating(false);
@@ -406,7 +558,7 @@ export const UserDetailModal: React.FC<UserDetailModalProps> = ({
                       }}
                       className="px-4 py-2 rounded-xl bg-gray-900 hover:bg-black text-white text-xs font-bold transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                     >
-                      {isPlanUpdating ? 'Updating Plan...' : 'Save Plan Changes'}
+                      {isPlanUpdating ? 'Saving...' : 'Save Tier'}
                     </button>
                   </div>
                 </div>

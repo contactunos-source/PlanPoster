@@ -43,6 +43,14 @@ export interface GrowthKpis {
   totalEngagement: number;
 }
 
+export interface GrowthDailyActiveUser {
+  id: string;
+  email: string;
+  fullName: string;
+  authProvider: string;
+  isNew: boolean;
+}
+
 export interface GrowthDailyPoint {
   date: string;
   label: string;
@@ -52,11 +60,27 @@ export interface GrowthDailyPoint {
   devices: number;
   postsCreated: number;
   avgMinutes: number;
+  activeUsers?: GrowthDailyActiveUser[];
+}
+
+export interface GrowthCohortUser {
+  id: string;
+  email: string;
+  fullName: string;
+  authProvider: string;
+  joinedAt: string;
+  lastActiveAt: string;
+  lastActiveDate: string | null;
+  totalActiveDays: number;
+  activeDays7d: number;
+  totalActiveMinutes: number;
+  hasChannel: boolean;
 }
 
 export interface GrowthCohortRow {
   cohortDate: string;
   label: string;
+  shortLabel?: string;
   accounts: number;
   day1Count: number | null;
   day1Pct: number | null;
@@ -64,12 +88,53 @@ export interface GrowthCohortRow {
   day2Pct: number | null;
   day3Count: number | null;
   day3Pct: number | null;
+  week1Count?: number | null;
+  week1Pct?: number | null;
+  week2Count?: number | null;
+  week2Pct?: number | null;
+  monthPlusCount?: number | null;
+  monthPlusPct?: number | null;
+  recent7dCount?: number;
+  recent7dPct?: number;
+  lastActiveLabel?: string | null;
+  lastActiveDate?: string | null;
+  users?: GrowthCohortUser[];
+}
+
+export interface GrowthUserRetentionProfile {
+  id: string;
+  email: string;
+  fullName: string;
+  authProvider: string;
+  joinedAt: string;
+  signupDate: string;
+  lastSignInAt: string | null;
+  lastActiveAt: string;
+  lastActiveDate: string | null;
+  totalActiveDays: number;
+  activeDays7d: number;
+  activeDays30d: number;
+  totalActiveMinutes: number;
+  activeDates: string[];
+  channels: Array<{
+    platform: string;
+    username: string;
+    displayName: string;
+    connectedAt: string;
+    status: string;
+  }>;
+  topFeatures: Array<{
+    tab: string;
+    count: number;
+  }>;
+  deviceCategory: string;
 }
 
 export interface GrowthTelemetryPayload {
   window: {
     startDate: string;
     endDate: string;
+    todayDate?: string;
     startLabel: string;
     endLabel: string;
     daysCount: number;
@@ -81,6 +146,7 @@ export interface GrowthTelemetryPayload {
   kpis: GrowthKpis;
   dailySeries: GrowthDailyPoint[];
   cohorts: GrowthCohortRow[];
+  userRetentionProfiles?: GrowthUserRetentionProfile[];
   footer: {
     verifiedAccounts: number;
     connectedChannels: number;
@@ -92,8 +158,10 @@ export interface GrowthTelemetryPayload {
   };
   recentEvents: Array<{
     id: string;
+    userId?: string;
     eventType: string;
     actorEmail: string;
+    actorName?: string;
     metadata: Record<string, unknown>;
     createdAt: string;
   }>;
@@ -151,6 +219,8 @@ export async function GET(req: NextRequest) {
     if (preset === 'custom' && ISO_DATE_RE.test(customStart) && ISO_DATE_RE.test(customEnd)) {
       pStart = customStart <= customEnd ? customStart : customEnd;
       pEnd = customEnd >= customStart ? customEnd : customStart;
+    } else if (preset === 'today') {
+      pStart = todayIso;
     } else if (preset === '6d') {
       pStart = addDaysIso(todayIso, -5);
     } else if (preset === '7d') {
@@ -159,9 +229,13 @@ export async function GET(req: NextRequest) {
       pStart = addDaysIso(todayIso, -13);
     } else if (preset === '30d') {
       pStart = addDaysIso(todayIso, -29);
-    } else if (preset === 'all' || preset === 'launch6d') {
-      // Probe full launch start date cleanly first
+    } else if (preset === '90d') {
+      pStart = addDaysIso(todayIso, -89);
+    } else if (preset === 'launch6d') {
       pStart = '2020-01-01';
+    } else {
+      // 'all': NULL lets Postgres resolve exact earliestSignupDate -> todayIso in 1 single RPC call
+      pStart = null;
     }
 
     const initial = await client.rpc('get_admin_growth_metrics', {
@@ -179,9 +253,9 @@ export async function GET(req: NextRequest) {
 
     let data = initial.data;
     const payload = data as GrowthTelemetryPayload | null;
-    if (payload && (preset === 'all' || preset === 'launch6d') && payload.window?.earliestSignupDate) {
+    if (payload && preset === 'launch6d' && payload.window?.earliestSignupDate) {
       const exactStart = payload.window.earliestSignupDate;
-      const exactEnd = preset === 'launch6d' ? addDaysIso(exactStart, 5) : todayIso;
+      const exactEnd = addDaysIso(exactStart, 5);
       const clampedEnd = exactEnd > todayIso ? todayIso : exactEnd;
 
       const refined = await client.rpc('get_admin_growth_metrics', {

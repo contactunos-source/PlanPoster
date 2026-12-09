@@ -1,8 +1,6 @@
 import { supabase } from '@/lib/supabase';
-import { createClient } from '@supabase/supabase-js';
+import { getServerSupabaseClient } from '@/lib/publishGuard';
 import { getSyncedUsersFromFile, saveSyncedUserToFile } from '@/app/api/user/sync/route';
-import { Post, SocialAccount, Workspace } from '@/types/social';
-import { DatabaseService, DEFAULT_WORKSPACE_ID } from '@/lib/db';
 
 export interface AdminOverviewStats {
   totalUsers: number;
@@ -80,7 +78,9 @@ export interface AdminCustomerProfile {
   email: string;
   fullName: string;
   avatarUrl?: string;
+  authProvider?: string;
   registeredAt: string;
+  lastSignInAt?: string;
   lastActiveAt: string;
   status: 'active' | 'suspended' | 'inactive';
   plan: 'free' | 'starter' | 'pro' | 'growth' | 'agency' | 'creator_pro' | 'agency_scale' | string;
@@ -91,6 +91,25 @@ export interface AdminCustomerProfile {
   device?: string;
   browser?: string;
   os?: string;
+  totalActiveDays?: number;
+  activeDays7d?: number;
+  activeDays30d?: number;
+  dailyStreak?: number;
+  totalActiveMinutes?: number;
+  sessionsCount?: number;
+  activeDates?: string[];
+  featuresUsed?: Array<{
+    name: string;
+    count: number;
+    lastUsedAt: string;
+  }>;
+  recentEvents?: Array<{
+    id: string;
+    eventType: string;
+    label: string;
+    detail: string;
+    createdAt: string;
+  }>;
   connectedAccountsCount: number;
   connectedAccounts: Array<{
     id: string;
@@ -147,112 +166,371 @@ export interface AdminCustomerProfile {
 }
 
 
+const ADMIN_CACHE_TTL_MS = 15_000;
+const ADMIN_TZ = 'Asia/Kolkata';
+
+function toIstDateIso(input?: string | Date | null): string {
+  if (!input) return '';
+  try {
+    const d = typeof input === 'string' ? new Date(input) : input;
+    if (Number.isNaN(d.getTime())) return '';
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: ADMIN_TZ,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(d);
+  } catch {
+    return '';
+  }
+}
+
+function formatTelemetryEventHuman(eventType: string, metadata?: Record<string, unknown>): { label: string; detail: string } {
+  const tabRaw = typeof metadata?.tab === 'string' ? metadata.tab : '';
+  const tabLabels: Record<string, string> = {
+    'new-post': 'New Post Launchpad',
+    'create-composer': 'Post Composer',
+    'posts-all': 'All Posts',
+    'posts-scheduled': 'Scheduled Posts',
+    'posts-posted': 'Published Posts',
+    'posts-drafts': 'Drafts',
+    'posts-failed': 'Failed Posts',
+    'calendar': 'Content Calendar',
+    'insights': 'Insights & Analytics',
+    'analytics': 'Analytics',
+    'connections': 'Connected Channels',
+    'plans-billings': 'Plans & Billing',
+    'settings': 'Settings',
+  };
+  const niceTab = tabLabels[tabRaw] || tabRaw;
+
+  switch (eventType) {
+    case 'user_sync':
+      return { label: 'Logged In / Synced', detail: 'Opened PlanPoster workspace' };
+    case 'session_start':
+      return { label: 'Started Session', detail: niceTab ? `Landed on ${niceTab}` : 'Opened app session' };
+    case 'tab_resumed':
+      return { label: 'Returned to Tab', detail: typeof metadata?.path === 'string' ? `Resumed ${metadata.path}` : 'Resumed session' };
+    case 'tab_view':
+      return { label: `Used ${niceTab || 'Workspace'}`, detail: niceTab ? `Switched to ${niceTab}` : 'Navigated view' };
+    case 'post_created':
+      return { label: 'Created Post', detail: 'Drafted or saved a post' };
+    case 'post_scheduled':
+      return { label: 'Scheduled Post', detail: 'Queued post for auto-publish' };
+    case 'post_published':
+      return { label: 'Published Post', detail: 'Dispatched to social channels' };
+    case 'channel_connected':
+      return { label: 'Connected Channel', detail: typeof metadata?.platform === 'string' ? `Linked ${metadata.platform}` : 'Connected social channel' };
+    default:
+      return { label: eventType.replace(/_/g, ' '), detail: niceTab || '' };
+  }
+}
+
+export interface AdminRawProfile {
+  id: string;
+  email: string;
+  full_name?: string;
+  avatar_url?: string;
+  auth_provider?: string;
+  role?: string;
+  status?: string;
+  plan?: string;
+  billing_cycle?: string;
+  payment_status?: string;
+  country?: string;
+  city?: string;
+  device_category?: string;
+  browser?: string;
+  os?: string;
+  created_at: string;
+  last_sign_in_at?: string;
+  last_active_at?: string;
+}
+
+export interface AdminRawAccount {
+  id: string;
+  user_id?: string;
+  workspace_id?: string;
+  ownerEmail?: string;
+  platform: string;
+  username?: string;
+  display_name?: string;
+  avatar_url?: string;
+  account_type?: string;
+  status?: string;
+  followers_count?: number;
+  page_id?: string;
+  created_at: string;
+  updated_at?: string;
+}
+
+export interface AdminRawPost {
+  id: string;
+  user_id?: string;
+  workspace_id?: string;
+  content?: string;
+  media?: Array<{ url?: string; type?: string }>;
+  target_account_ids?: string[];
+  post_type?: string;
+  status: string;
+  scheduled_for?: string;
+  published_at?: string;
+  created_at: string;
+  updated_at?: string;
+  is_ai_generated?: boolean;
+  collaborators?: unknown;
+  results?: Record<string, { errorMessage?: string } | undefined>;
+}
+
+export interface AdminMappedPost {
+  id: string;
+  userId: string;
+  content?: string;
+  media: Array<{ url?: string; type?: string }>;
+  targetAccountIds: string[];
+  postType: string;
+  status: string;
+  scheduledFor?: string;
+  publishedAt?: string;
+  createdAt: string;
+  isAiGenerated: boolean;
+  collaborators: unknown;
+  results: Record<string, { errorMessage?: string } | undefined>;
+  lastError: string | null;
+  customerName: string;
+  customerEmail: string;
+}
+
+export interface AdminRawJob {
+  id?: string;
+  post_id?: string;
+  status?: string;
+  attempts?: number;
+  scheduled_for?: string;
+}
+
+export interface AdminRawSubscription {
+  id: string;
+  user_id?: string;
+  plan_id?: string;
+  planId?: string;
+  plan_name: string;
+  amount: number | string;
+  currency?: string;
+  billing_interval?: string;
+  status: string;
+  provider?: string;
+  channels_count?: number;
+  channelsCount?: number;
+  current_period_start?: string;
+  current_period_end: string;
+  cancel_at_period_end?: boolean;
+  created_at?: string;
+}
+
+export interface AdminRawTransaction {
+  id: string;
+  provider_payment_id?: string;
+  user_id?: string;
+  amount: number | string;
+  currency?: string;
+  status?: string;
+  provider?: string;
+  created_at?: string;
+}
+
+export interface AdminRawActivityLog {
+  id: string;
+  event_type: string;
+  description?: string;
+  user_id?: string;
+  user_email?: string;
+  actor_email?: string;
+  actor_ip?: string;
+  ip_address?: string;
+  details?: {
+    description?: string;
+    message?: string;
+    email?: string;
+  } & Record<string, unknown>;
+  status?: string;
+  created_at: string;
+}
+
+export interface AdminRawWorkspace {
+  id: string;
+  user_id?: string;
+  owner_email?: string;
+  name?: string;
+  created_at?: string;
+}
+
+export interface AdminRawTelemetrySession {
+  user_id?: string;
+  activity_date?: string;
+  session_count?: number;
+  active_seconds?: number;
+  last_seen_at?: string;
+  device_category?: string;
+  browser?: string;
+  os?: string;
+}
+
+export interface AdminRawTelemetryEvent {
+  id: string;
+  user_id?: string;
+  event_type: string;
+  metadata?: Record<string, unknown>;
+  created_at: string;
+}
+
+interface AdminSharedSnapshot {
+  fetchedAt: number;
+  profiles: AdminRawProfile[];
+  accounts: AdminRawAccount[];
+  posts: AdminRawPost[];
+  jobs: AdminRawJob[];
+  subscriptions: AdminRawSubscription[];
+  transactions: AdminRawTransaction[];
+  activityLogs: AdminRawActivityLog[];
+  workspaces: AdminRawWorkspace[];
+  telemetrySessions: AdminRawTelemetrySession[];
+  telemetryEvents: AdminRawTelemetryEvent[];
+}
+
+let cachedSnapshot: AdminSharedSnapshot | null = null;
+let inflightSnapshot: Promise<AdminSharedSnapshot> | null = null;
+
+function invalidateAdminSnapshotCache() {
+  cachedSnapshot = null;
+}
+
 /**
  * Aggregates all registered users from Supabase Auth, public.user_profiles,
- * server-side sync store, and workspaces without duplicates.
+ * server-side sync store, and workspaces without duplicates or synthetic demo accounts.
  */
-async function fetchAggregatedUserProfiles(): Promise<any[]> {
-  const profileMap = new Map<string, any>();
-  const emailMap = new Map<string, any>();
+async function fetchAggregatedUserProfiles(): Promise<AdminRawProfile[]> {
+  const profileMap = new Map<string, AdminRawProfile>();
+  const emailMap = new Map<string, AdminRawProfile>();
+  const dbClient = getServerSupabaseClient() || supabase;
 
-  // 1. Query Supabase Auth Admin API if service role key is configured
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
-  if (supabaseUrl && serviceKey) {
-    try {
-      const adminClient = createClient(supabaseUrl, serviceKey, {
-        auth: { persistSession: false },
-      });
-      const { data: authData } = await adminClient.auth.admin.listUsers({
-        page: 1,
-        perPage: 1000,
-      });
-      if (authData?.users) {
-        for (const u of authData.users) {
-          const email = (u.email || '').toLowerCase().trim();
-          const fullName =
-            u.user_metadata?.full_name ||
-            u.user_metadata?.name ||
-            (email ? email.split('@')[0] : 'Customer');
-          const avatarUrl =
-            u.user_metadata?.avatar_url ||
-            u.user_metadata?.picture ||
-            '';
-          const record = {
-            id: u.id,
-            email: u.email || '',
-            full_name: fullName,
-            avatar_url: avatarUrl,
-            role: email === (process.env.OWNER_EMAIL || 'planposter.team@gmail.com').toLowerCase() ? 'owner' : 'customer',
-            status: u.banned_until ? 'suspended' : 'active',
-            plan: 'free',
-            billing_cycle: 'monthly',
-            payment_status: 'free',
-            country: 'India',
-            device_category: 'desktop',
-            browser: 'Chrome',
-            os: 'Windows',
-            created_at: u.created_at || new Date().toISOString(),
-            last_active_at: u.last_sign_in_at || u.created_at || new Date().toISOString(),
-          };
-          profileMap.set(u.id, record);
-          if (email) emailMap.set(email, record);
-        }
+  const isDemoRecord = (id?: string, email?: string) =>
+    id === 'usr_guest_demo' || (email || '').toLowerCase().trim() === 'founder@preview.postbridge.ai';
+
+  // 1 & 2 & 4 in parallel: Auth admin users + user_profiles + workspaces
+  const [authUsersRes, dbProfilesRes, wsRes] = await Promise.all([
+    (async () => {
+      if (!dbClient || !process.env.SUPABASE_SERVICE_ROLE_KEY) return null;
+      try {
+        return await dbClient.auth.admin.listUsers({ page: 1, perPage: 1000 });
+      } catch (e) {
+        console.warn('[AdminDataService] Notice querying auth.admin.listUsers:', e);
+        return null;
       }
-    } catch (e) {
-      console.warn('[AdminDataService] Notice querying auth.admin.listUsers:', e);
+    })(),
+    (async () => {
+      if (!dbClient) return null;
+      try {
+        return await dbClient.from('user_profiles').select('*').order('created_at', { ascending: false });
+      } catch (e) {
+        console.warn('[AdminDataService] Notice querying user_profiles:', e);
+        return null;
+      }
+    })(),
+    (async () => {
+      if (!dbClient) return null;
+      try {
+        return await dbClient.from('workspaces').select('*');
+      } catch {
+        return null;
+      }
+    })(),
+  ]);
+
+  if (authUsersRes?.data?.users) {
+    for (const u of authUsersRes.data.users) {
+      const email = (u.email || '').toLowerCase().trim();
+      if (isDemoRecord(u.id, email)) continue;
+      const fullName =
+        u.user_metadata?.full_name ||
+        u.user_metadata?.name ||
+        (email ? email.split('@')[0] : 'Customer');
+      const avatarUrl =
+        u.user_metadata?.avatar_url ||
+        u.user_metadata?.picture ||
+        '';
+      const provider =
+        (typeof u.app_metadata?.provider === 'string' && u.app_metadata.provider) ||
+        (Array.isArray(u.identities) && u.identities[0]?.provider) ||
+        'email';
+      const record = {
+        id: u.id,
+        email: u.email || '',
+        full_name: fullName,
+        avatar_url: avatarUrl,
+        auth_provider: provider,
+        role: email === (process.env.OWNER_EMAIL || 'planposter.team@gmail.com').toLowerCase() ? 'owner' : 'customer',
+        status: u.banned_until ? 'suspended' : 'active',
+        plan: 'free',
+        billing_cycle: 'monthly',
+        payment_status: 'free',
+        country: 'India',
+        device_category: 'desktop',
+        browser: 'Chrome',
+        os: 'Windows',
+        created_at: u.created_at || new Date().toISOString(),
+        last_sign_in_at: u.last_sign_in_at || u.created_at || new Date().toISOString(),
+        last_active_at: u.last_sign_in_at || u.created_at || new Date().toISOString(),
+      };
+      profileMap.set(u.id, record);
+      if (email) emailMap.set(email, record);
     }
   }
 
-  // 2. Query Supabase public.user_profiles table
-  if (supabase) {
-    try {
-      const { data: dbProfiles } = await supabase
-        .from('user_profiles')
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      if (dbProfiles && Array.isArray(dbProfiles)) {
-        for (const p of dbProfiles) {
-          const email = (p.email || '').toLowerCase().trim();
-          const existing = profileMap.get(p.id) || (email ? emailMap.get(email) : null);
-          const merged = {
-            ...(existing || {}),
-            ...p,
-            id: p.id,
-            email: p.email,
-            full_name: p.full_name || existing?.full_name || (p.email ? p.email.split('@')[0] : 'Customer'),
-            status: p.status || existing?.status || 'active',
-            plan: p.plan || existing?.plan || 'free',
-            created_at: p.created_at || existing?.created_at || new Date().toISOString(),
-            last_active_at: p.last_active_at || existing?.last_active_at || new Date().toISOString(),
-          };
-          profileMap.set(p.id, merged);
-          if (email) emailMap.set(email, merged);
-        }
-      }
-    } catch (e) {
-      console.warn('[AdminDataService] Notice querying user_profiles:', e);
+  if (dbProfilesRes?.data && Array.isArray(dbProfilesRes.data)) {
+    for (const p of dbProfilesRes.data) {
+      const email = (p.email || '').toLowerCase().trim();
+      if (isDemoRecord(p.id, email)) continue;
+      const existing = profileMap.get(p.id) || (email ? emailMap.get(email) : null);
+      const merged = {
+        ...(existing || {}),
+        ...p,
+        id: p.id,
+        email: p.email || existing?.email || '',
+        full_name: existing?.full_name || p.full_name || (p.email ? p.email.split('@')[0] : 'Customer'),
+        auth_provider: existing?.auth_provider || (email.endsWith('@gmail.com') ? 'google' : 'email'),
+        status: p.status || existing?.status || 'active',
+        plan: p.plan || existing?.plan || 'free',
+        created_at: existing?.created_at || p.created_at || new Date().toISOString(),
+        last_sign_in_at: existing?.last_sign_in_at || p.last_active_at || p.created_at,
+        last_active_at:
+          (p.last_active_at && existing?.last_active_at && new Date(p.last_active_at) > new Date(existing.last_active_at))
+            ? p.last_active_at
+            : (existing?.last_active_at || p.last_active_at || p.created_at || new Date().toISOString()),
+      };
+      profileMap.set(p.id, merged);
+      if (email) emailMap.set(email, merged);
     }
   }
 
-  // 3. Query server-side synced users backup store
   try {
     const syncedUsers = getSyncedUsersFromFile();
     if (Array.isArray(syncedUsers)) {
       for (const s of syncedUsers) {
         const email = (s.email || '').toLowerCase().trim();
+        if (isDemoRecord(s.id, email)) continue;
         const existing = profileMap.get(s.id) || (email ? emailMap.get(email) : null);
         const merged = {
           ...(existing || {}),
           ...s,
           id: s.id,
-          email: s.email,
-          full_name: s.full_name || existing?.full_name || (s.email ? s.email.split('@')[0] : 'Customer'),
-          status: s.status || existing?.status || 'active',
-          plan: s.plan || existing?.plan || 'free',
-          created_at: s.created_at || existing?.created_at || new Date().toISOString(),
-          last_active_at: s.last_active_at || existing?.last_active_at || new Date().toISOString(),
+          email: existing?.email || s.email,
+          full_name: existing?.full_name || s.full_name || (s.email ? s.email.split('@')[0] : 'Customer'),
+          auth_provider: existing?.auth_provider || 'email',
+          status: existing?.status || s.status || 'active',
+          plan: existing?.plan || s.plan || 'free',
+          created_at: existing?.created_at || s.created_at || new Date().toISOString(),
+          last_active_at: existing?.last_active_at || s.last_active_at || new Date().toISOString(),
         };
         profileMap.set(s.id, merged);
         if (email) emailMap.set(email, merged);
@@ -262,32 +540,26 @@ async function fetchAggregatedUserProfiles(): Promise<any[]> {
     console.warn('[AdminDataService] Notice querying synced users file:', e);
   }
 
-  // 4. Query workspaces for any additional registered user IDs
-  if (supabase) {
-    try {
-      const { data: wsData } = await supabase.from('workspaces').select('*');
-      if (wsData && Array.isArray(wsData)) {
-        for (const w of wsData) {
-          if (w.user_id && !profileMap.has(w.user_id)) {
-            const placeholder = {
-              id: w.user_id,
-              email: `${w.slug || 'customer'}@postingtube.com`,
-              full_name: w.name || 'PostingTube Customer',
-              avatar_url: '',
-              role: 'customer',
-              status: 'active',
-              plan: 'free',
-              billing_cycle: 'monthly',
-              payment_status: 'free',
-              country: 'India',
-              created_at: w.created_at || new Date().toISOString(),
-              last_active_at: new Date().toISOString(),
-            };
-            profileMap.set(w.user_id, placeholder);
-          }
-        }
+  if (wsRes?.data && Array.isArray(wsRes.data)) {
+    for (const w of wsRes.data) {
+      if (w.user_id && !isDemoRecord(w.user_id) && !profileMap.has(w.user_id)) {
+        profileMap.set(w.user_id, {
+          id: w.user_id,
+          email: `${w.slug || 'customer'}@planposter.com`,
+          full_name: w.name || 'Plan Poster Customer',
+          avatar_url: '',
+          auth_provider: 'email',
+          role: 'customer',
+          status: 'active',
+          plan: 'free',
+          billing_cycle: 'monthly',
+          payment_status: 'free',
+          country: 'India',
+          created_at: w.created_at || new Date().toISOString(),
+          last_active_at: new Date().toISOString(),
+        });
       }
-    } catch (e) {}
+    }
   }
 
   return Array.from(profileMap.values()).sort(
@@ -295,89 +567,128 @@ async function fetchAggregatedUserProfiles(): Promise<any[]> {
   );
 }
 
+async function getAdminSnapshot(forceFresh = false): Promise<AdminSharedSnapshot> {
+  if (!forceFresh && cachedSnapshot && Date.now() - cachedSnapshot.fetchedAt < ADMIN_CACHE_TTL_MS) {
+    return cachedSnapshot;
+  }
+  if (!forceFresh && inflightSnapshot) {
+    return inflightSnapshot;
+  }
+
+  const run = async (): Promise<AdminSharedSnapshot> => {
+    const dbClient = getServerSupabaseClient() || supabase;
+    if (!dbClient) {
+      const profiles = await fetchAggregatedUserProfiles();
+      const empty: AdminSharedSnapshot = {
+        fetchedAt: Date.now(),
+        profiles,
+        accounts: [],
+        posts: [],
+        jobs: [],
+        subscriptions: [],
+        transactions: [],
+        activityLogs: [],
+        workspaces: [],
+        telemetrySessions: [],
+        telemetryEvents: [],
+      };
+      cachedSnapshot = empty;
+      return empty;
+    }
+
+    const safeQuery = async <T>(fn: () => PromiseLike<{ data: T[] | null }>, label: string): Promise<T[]> => {
+      try {
+        const res = await fn();
+        return Array.isArray(res?.data) ? res.data : [];
+      } catch (e) {
+        console.warn(`[AdminSnapshot] ${label} notice:`, e);
+        return [];
+      }
+    };
+
+    const [
+      profiles,
+      accounts,
+      posts,
+      jobs,
+      subscriptions,
+      transactions,
+      activityLogs,
+      workspaces,
+      telemetrySessions,
+      telemetryEvents,
+    ] = await Promise.all([
+      fetchAggregatedUserProfiles(),
+      safeQuery<AdminRawAccount>(() => dbClient.from('connected_accounts').select('id, workspace_id, platform, username, display_name, avatar_url, account_type, status, followers_count, page_id, created_at, updated_at').order('created_at', { ascending: false }), 'connected_accounts'),
+      safeQuery<AdminRawPost>(() => dbClient.from('posts').select('id, workspace_id, content, media, target_account_ids, post_type, status, scheduled_for, published_at, created_at, updated_at, is_ai_generated, collaborators, results').order('created_at', { ascending: false }), 'posts'),
+      safeQuery<AdminRawJob>(() => dbClient.from('scheduled_jobs').select('*'), 'scheduled_jobs'),
+      safeQuery<AdminRawSubscription>(() => dbClient.from('subscriptions').select('*').order('created_at', { ascending: false }), 'subscriptions'),
+      safeQuery<AdminRawTransaction>(() => dbClient.from('payment_transactions').select('*').order('created_at', { ascending: false }), 'payment_transactions'),
+      safeQuery<AdminRawActivityLog>(() => dbClient.from('activity_logs').select('*').order('created_at', { ascending: false }).limit(80), 'activity_logs'),
+      safeQuery<AdminRawWorkspace>(() => dbClient.from('workspaces').select('*'), 'workspaces'),
+      safeQuery<AdminRawTelemetrySession>(() => dbClient.from('user_telemetry_sessions').select('*').order('activity_date', { ascending: false }).limit(1000), 'user_telemetry_sessions'),
+      safeQuery<AdminRawTelemetryEvent>(() => dbClient.from('user_telemetry_events').select('*').order('created_at', { ascending: false }).limit(600), 'user_telemetry_events'),
+    ]);
+
+    const snapshot: AdminSharedSnapshot = {
+      fetchedAt: Date.now(),
+      profiles,
+      accounts,
+      posts,
+      jobs,
+      subscriptions,
+      transactions,
+      activityLogs,
+      workspaces,
+      telemetrySessions,
+      telemetryEvents,
+    };
+    cachedSnapshot = snapshot;
+    return snapshot;
+  };
+
+  inflightSnapshot = run().finally(() => {
+    inflightSnapshot = null;
+  });
+  return inflightSnapshot;
+}
+
 export const AdminDataService = {
+  invalidateCache() {
+    invalidateAdminSnapshotCache();
+  },
   /**
    * Fetches the complete operational overview for the Owner Dashboard.
    */
-  async getOverview(dateRange: string = '30d'): Promise<AdminOverviewStats> {
+  async getOverview(dateRange: string = '30d', forceFresh = false): Promise<AdminOverviewStats> {
     const now = new Date();
+    const todayIst = toIstDateIso(now);
     const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
     const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
     const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString();
 
-    // 1. Core database queries
-    let rawAccounts: any[] = [];
-    let rawPosts: any[] = [];
-    let rawJobs: any[] = [];
-    let rawProfiles: any[] = [];
-    let rawSubscriptions: any[] = [];
-    let rawTransactions: any[] = [];
-    let rawActivityLogs: any[] = [];
+    const snapshot = await getAdminSnapshot(forceFresh);
+    const rawAccounts = snapshot.accounts;
+    const rawPosts = snapshot.posts;
+    const rawJobs = snapshot.jobs;
+    const rawProfiles = snapshot.profiles;
+    const rawSubscriptions = snapshot.subscriptions;
+    const rawTransactions = snapshot.transactions;
+    const rawActivityLogs = snapshot.activityLogs;
+    const workspaces = snapshot.workspaces;
 
-    if (supabase) {
-      try {
-        let accs: any[] = [];
-        let posts: any[] = [];
-        let jobs: any[] = [];
-        let subs: any[] = [];
-        let txns: any[] = [];
-        let logs: any[] = [];
-        let workspaces: any[] = [];
-
-        try {
-          const res = await supabase.from('connected_accounts').select('*');
-          accs = res.data || [];
-        } catch (_) {}
-
-        try {
-          const res = await supabase.from('posts').select('*').order('created_at', { ascending: false });
-          posts = res.data || [];
-        } catch (_) {}
-
-        try {
-          const res = await supabase.from('scheduled_jobs').select('*');
-          jobs = res.data || [];
-        } catch (_) {}
-
-        try {
-          const res = await supabase.from('subscriptions').select('*');
-          subs = res.data || [];
-        } catch (_) {}
-
-        try {
-          const res = await supabase.from('payment_transactions').select('*').order('created_at', { ascending: false });
-          txns = res.data || [];
-        } catch (_) {}
-
-        try {
-          const res = await supabase.from('activity_logs').select('*').order('created_at', { ascending: false }).limit(20);
-          logs = res.data || [];
-        } catch (_) {}
-
-        try {
-          const res = await supabase.from('workspaces').select('*');
-          workspaces = res.data || [];
-        } catch (_) {}
-
-        rawAccounts = accs;
-        rawPosts = posts;
-        rawJobs = jobs;
-        rawSubscriptions = subs;
-        rawTransactions = txns;
-        rawActivityLogs = logs;
-      } catch (err) {
-        console.warn('[AdminDataService] Error querying Supabase overview tables:', err);
+    const wsToUserMap = new Map<string, string>();
+    for (const w of workspaces) {
+      if (w.id && w.user_id) {
+        wsToUserMap.set(w.id, String(w.user_id));
       }
     }
-
-    // Accurately aggregate real registered users across Supabase Auth & user_profiles
-    rawProfiles = await fetchAggregatedUserProfiles();
 
     // 2. Synthesize baseline counts
     const totalUsers = rawProfiles.length;
     const activeUsers = rawProfiles.filter((p) => p.status === 'active').length;
 
-    const newUsersToday = rawProfiles.filter((p) => p.created_at >= startOfToday).length;
+    const newUsersToday = rawProfiles.filter((p) => toIstDateIso(p.created_at) === todayIst || p.created_at >= startOfToday).length;
     const newUsersThisWeek = rawProfiles.filter((p) => p.created_at >= sevenDaysAgo).length;
     const newUsersThisMonth = rawProfiles.filter((p) => p.created_at >= thirtyDaysAgo).length;
 
@@ -405,7 +716,7 @@ export const AdminDataService = {
     let paidSubscribersCount = 0;
     let freePlanUsers = 0;
     let cancellations = 0;
-    let renewals = 0;
+    const renewals = 0;
 
     const subscriptionDist = {
       free: 0,
@@ -556,7 +867,7 @@ export const AdminDataService = {
           eventType: p.status === 'published' ? 'POST_PUBLISHED' : p.status === 'scheduled' ? 'POST_SCHEDULED' : 'POST_CREATED',
           description: `Post "${(p.content || '').substring(0, 32)}..." (${p.status})`,
           userEmail: 'planposter.team@gmail.com',
-          timestamp: p.updated_at || p.created_at,
+          timestamp: p.updated_at || p.created_at || new Date().toISOString(),
           status: p.status === 'failed' ? 'failed' : 'success',
         });
       }
@@ -681,15 +992,21 @@ export const AdminDataService = {
 
     // Map top 8 real verified customer profiles for direct user inspection in overview
     const recentUsers = rawProfiles.slice(0, 8).map((p) => {
-      const userAccs = rawAccounts.filter((a) => a.user_id === p.id || a.ownerEmail === p.email);
-      const userPosts = rawPosts.filter((post) => post.user_id === p.id);
+      const userAccs = rawAccounts.filter((a) => {
+        const ownerId = a.user_id || (a.workspace_id ? wsToUserMap.get(a.workspace_id) : undefined);
+        return ownerId === p.id || a.ownerEmail === p.email;
+      });
+      const userPosts = rawPosts.filter((post) => {
+        const ownerId = post.user_id || (post.workspace_id ? wsToUserMap.get(post.workspace_id) : undefined);
+        return ownerId === p.id;
+      });
       return {
         id: p.id,
-        email: p.email || 'customer@postingtube.com',
+        email: p.email || 'customer@planposter.com',
         fullName: p.full_name || (p.email ? p.email.split('@')[0] : 'Customer'),
         avatarUrl: p.avatar_url,
         registeredAt: p.created_at || new Date().toISOString(),
-        status: p.status || 'active',
+        status: (p.status === 'suspended' ? 'suspended' : p.status === 'inactive' ? 'inactive' : 'active') as 'active' | 'suspended' | 'inactive',
         plan: p.plan || 'free',
         connectedAccountsCount: userAccs.length,
         postsCount: {
@@ -731,7 +1048,7 @@ export const AdminDataService = {
       revenueTimeline,
       signupTimeline,
       paidConversionRate,
-      timeframe: (dateRange as any) || '30d',
+      timeframe: (dateRange as AdminOverviewStats['timeframe']) || '30d',
       recentActivity,
       systemAlerts,
     };
@@ -746,46 +1063,27 @@ export const AdminDataService = {
     plan?: string;
     page?: number;
     limit?: number;
+    fresh?: boolean;
   }): Promise<{ users: AdminCustomerProfile[]; total: number; page: number; limit: number }> {
     const page = params.page || 1;
     const limit = params.limit || 20;
 
-    let accounts: any[] = [];
-    let posts: any[] = [];
-    let subscriptions: any[] = [];
-    let workspaces: any[] = [];
-
-    // Real Supabase Auth & user profiles aggregation
-    const profiles: any[] = await fetchAggregatedUserProfiles();
-
-    if (supabase) {
-      try {
-        const [
-          { data: aData },
-          { data: postData },
-          { data: subData },
-          { data: wsData },
-        ] = await Promise.all([
-          supabase.from('connected_accounts').select('*'),
-          supabase.from('posts').select('*'),
-          supabase.from('subscriptions').select('*'),
-          supabase.from('workspaces').select('*'),
-        ]);
-
-        accounts = aData || [];
-        posts = postData || [];
-        subscriptions = subData || [];
-        workspaces = wsData || [];
-      } catch (e) {
-        console.warn('[AdminDataService] getUsers warning:', e);
-      }
-    }
+    const snapshot = await getAdminSnapshot(Boolean(params.fresh));
+    const profiles = snapshot.profiles;
+    const accounts = snapshot.accounts;
+    const posts = snapshot.posts;
+    const subscriptions = snapshot.subscriptions;
+    const workspaces = snapshot.workspaces;
+    const telemetrySessions = snapshot.telemetrySessions;
+    const telemetryEvents = snapshot.telemetryEvents;
 
     // Build user -> workspace mapping
     const userWorkspaceMap = new Map<string, Set<string>>();
+    const wsToUserMap = new Map<string, string>();
     for (const w of workspaces) {
-      if (w.user_id) {
+      if (w.user_id && w.id) {
         const uid = String(w.user_id).trim();
+        wsToUserMap.set(w.id, uid);
         let set = userWorkspaceMap.get(uid);
         if (!set) {
           set = new Set();
@@ -794,6 +1092,33 @@ export const AdminDataService = {
         set.add(w.id);
       }
     }
+
+    // Group telemetry sessions & events by user for daily activity + feature tracking
+    const sessionsByUser = new Map<string, AdminRawTelemetrySession[]>();
+    for (const s of telemetrySessions) {
+      if (!s.user_id) continue;
+      let list = sessionsByUser.get(s.user_id);
+      if (!list) {
+        list = [];
+        sessionsByUser.set(s.user_id, list);
+      }
+      list.push(s);
+    }
+
+    const eventsByUser = new Map<string, AdminRawTelemetryEvent[]>();
+    for (const ev of telemetryEvents) {
+      if (!ev.user_id) continue;
+      let list = eventsByUser.get(ev.user_id);
+      if (!list) {
+        list = [];
+        eventsByUser.set(ev.user_id, list);
+      }
+      list.push(ev);
+    }
+
+    const todayIso = toIstDateIso(new Date());
+    const cutoff7dIso = toIstDateIso(new Date(Date.now() - 6 * 24 * 60 * 60 * 1000));
+    const cutoff30dIso = toIstDateIso(new Date(Date.now() - 29 * 24 * 60 * 60 * 1000));
 
     // Filters
     let filtered = profiles;
@@ -820,12 +1145,11 @@ export const AdminDataService = {
     const startIndex = (page - 1) * limit;
     const paginated = filtered.slice(startIndex, startIndex + limit);
 
-    // Build rich profile view models
+    // Build rich profile view models with daily usage, Gmail auth method & features used
     const users: AdminCustomerProfile[] = paginated.map((p) => {
       const userWsSet = userWorkspaceMap.get(p.id) || new Set();
       const userEmailWsSet = p.email ? (userWorkspaceMap.get(p.email.toLowerCase()) || new Set()) : new Set();
 
-      // Match connected accounts strictly belonging to this customer
       const userAccounts = accounts.filter((a) => {
         return (
           a.user_id === p.id ||
@@ -834,7 +1158,6 @@ export const AdminDataService = {
         );
       });
 
-      // Match posts strictly belonging to this customer
       const userPosts = posts.filter((post) => {
         return (
           post.user_id === p.id ||
@@ -843,8 +1166,79 @@ export const AdminDataService = {
         );
       });
 
-      // Match subscription strictly belonging to this customer
       const userSub = subscriptions.find((s) => s.user_id === p.id || s.user_id === p.email);
+      const uSessions = sessionsByUser.get(p.id) || [];
+      const uEvents = eventsByUser.get(p.id) || [];
+
+      const activeDateSet = new Set<string>();
+      const addActiveDate = (ts?: string | null) => {
+        const d = toIstDateIso(ts);
+        if (d) activeDateSet.add(d);
+      };
+      addActiveDate(p.created_at);
+      addActiveDate(p.last_sign_in_at);
+      addActiveDate(p.last_active_at);
+      for (const s of uSessions) {
+        if (s.activity_date) activeDateSet.add(String(s.activity_date).slice(0, 10));
+      }
+      for (const ev of uEvents) addActiveDate(ev.created_at);
+      for (const acc of userAccounts) addActiveDate(acc.created_at);
+      for (const post of userPosts) {
+        addActiveDate(post.created_at);
+        if (post.published_at) addActiveDate(post.published_at);
+      }
+
+      const activeDates = Array.from(activeDateSet).sort((a, b) => (a > b ? -1 : 1));
+      const activeDays7d = activeDates.filter((d) => d >= cutoff7dIso && d <= todayIso).length;
+      const activeDays30d = activeDates.filter((d) => d >= cutoff30dIso && d <= todayIso).length;
+
+      // Calculate consecutive daily streak ending today or yesterday
+      let dailyStreak = 0;
+      const yesterdayIso = toIstDateIso(new Date(Date.now() - 24 * 60 * 60 * 1000));
+      let cursor = activeDateSet.has(todayIso) ? todayIso : activeDateSet.has(yesterdayIso) ? yesterdayIso : '';
+      while (cursor && activeDateSet.has(cursor)) {
+        dailyStreak++;
+        const dt = new Date(`${cursor}T00:00:00Z`);
+        dt.setUTCDate(dt.getUTCDate() - 1);
+        cursor = dt.toISOString().slice(0, 10);
+      }
+
+      const totalActiveSecs = uSessions.reduce((sum, s) => sum + (Number(s.active_seconds) || 0), 0);
+      const totalActiveMinutes = Math.round((totalActiveSecs / 60) * 10) / 10;
+
+      // Features used & exact human-readable timeline
+      const featureMap = new Map<string, { name: string; count: number; lastUsedAt: string }>();
+      for (const ev of uEvents) {
+        if (!['tab_view', 'post_created', 'post_published', 'post_scheduled', 'channel_connected'].includes(ev.event_type)) {
+          continue;
+        }
+        const formatted = formatTelemetryEventHuman(ev.event_type, ev.metadata);
+        const name = formatted.label.replace(/^Used\s+/i, '');
+        const existingFeat = featureMap.get(name);
+        if (existingFeat) {
+          existingFeat.count++;
+          if (ev.created_at > existingFeat.lastUsedAt) existingFeat.lastUsedAt = ev.created_at;
+        } else {
+          featureMap.set(name, { name, count: 1, lastUsedAt: ev.created_at });
+        }
+      }
+      const featuresUsed = Array.from(featureMap.values()).sort((a, b) => b.count - a.count);
+
+      const recentEvents = uEvents.slice(0, 25).map((ev) => {
+        const formatted = formatTelemetryEventHuman(ev.event_type, ev.metadata);
+        return {
+          id: ev.id,
+          eventType: ev.event_type,
+          label: formatted.label,
+          detail: formatted.detail,
+          createdAt: ev.created_at,
+        };
+      });
+
+      const latestTelemetryTs = uEvents[0]?.created_at || uSessions[0]?.last_seen_at;
+      const computedLastActive = [p.last_active_at, p.last_sign_in_at, latestTelemetryTs, p.created_at]
+        .filter((v): v is string => Boolean(v))
+        .sort((a, b) => new Date(b).getTime() - new Date(a).getTime())[0] || p.created_at;
 
       let pubCount = 0;
       let schedCount = 0;
@@ -858,28 +1252,47 @@ export const AdminDataService = {
         else if (post.status === 'failed') failCount++;
       }
 
+      const latestSess = uSessions[0];
+
       return {
         id: p.id,
         email: p.email,
         fullName: p.full_name || 'Customer',
         avatarUrl: p.avatar_url,
+        authProvider: p.auth_provider || (p.email?.toLowerCase().endsWith('@gmail.com') ? 'google' : 'email'),
         registeredAt: p.created_at,
-        lastActiveAt: p.last_active_at || p.created_at,
-        status: p.status || 'active',
+        lastSignInAt: p.last_sign_in_at || p.created_at,
+        lastActiveAt: computedLastActive,
+        status: (p.status === 'suspended' ? 'suspended' : p.status === 'inactive' ? 'inactive' : 'active') as 'active' | 'suspended' | 'inactive',
         plan: p.plan || 'free',
-        billingCycle: p.billing_cycle || 'monthly',
-        paymentStatus: p.payment_status || 'free',
-        country: p.country,
+        billingCycle: (p.billing_cycle === 'annual' ? 'annual' : 'monthly') as 'monthly' | 'annual',
+        paymentStatus: (
+          p.payment_status === 'paid' ||
+          p.payment_status === 'past_due' ||
+          p.payment_status === 'cancelled'
+            ? p.payment_status
+            : 'free'
+        ) as AdminCustomerProfile['paymentStatus'],
+        country: p.country || 'India',
         city: p.city,
-        device: p.device_category,
-        browser: p.browser,
-        os: p.os,
+        device: latestSess?.device_category || p.device_category || 'desktop',
+        browser: latestSess?.browser || p.browser || 'Chrome',
+        os: latestSess?.os || p.os || 'Windows',
+        totalActiveDays: activeDates.length,
+        activeDays7d,
+        activeDays30d,
+        dailyStreak,
+        totalActiveMinutes,
+        sessionsCount: uSessions.length,
+        activeDates,
+        featuresUsed,
+        recentEvents,
         connectedAccountsCount: userAccounts.length,
         connectedAccounts: userAccounts.map((a) => ({
           id: a.id,
           platform: a.platform,
-          displayName: a.display_name || a.username,
-          username: a.username,
+          displayName: a.display_name || a.username || a.platform || 'Channel',
+          username: a.username || a.display_name || '',
           avatarUrl: a.avatar_url,
           status: a.status || 'connected',
           connectedAt: a.created_at,
@@ -903,18 +1316,20 @@ export const AdminDataService = {
           publishedAt: post.published_at,
           createdAt: post.created_at,
           destinations: post.target_account_ids || [],
-          lastError: post.results ? ((Object.values(post.results).find((r: any) => r?.errorMessage) as any)?.errorMessage) : undefined,
+          lastError: post.results
+            ? Object.values(post.results).find((r) => Boolean(r?.errorMessage))?.errorMessage
+            : undefined,
         })),
         subscription: userSub
           ? {
               id: userSub.id,
               planName: userSub.plan_name,
               amount: Number(userSub.amount),
-              currency: userSub.currency,
-              billingInterval: userSub.billing_interval,
+              currency: userSub.currency || 'INR',
+              billingInterval: userSub.billing_interval || 'monthly',
               status: userSub.status,
-              provider: userSub.provider,
-              currentPeriodStart: userSub.current_period_start,
+              provider: userSub.provider || 'manual',
+              currentPeriodStart: userSub.current_period_start || p.created_at,
               currentPeriodEnd: userSub.current_period_end,
               cancelAtPeriodEnd: Boolean(userSub.cancel_at_period_end),
             }
@@ -958,7 +1373,7 @@ export const AdminDataService = {
     // 2. Update in Supabase public.user_profiles
     if (supabase) {
       try {
-        const dbUpdate: any = { updated_at: new Date().toISOString() };
+        const dbUpdate: Record<string, string> = { updated_at: new Date().toISOString() };
         if (updates.status) dbUpdate.status = updates.status;
         if (updates.plan) dbUpdate.plan = updates.plan;
         if (updates.billingCycle) dbUpdate.billing_cycle = updates.billingCycle;
@@ -976,6 +1391,7 @@ export const AdminDataService = {
         console.warn('Update user status error:', err);
       }
     }
+    invalidateAdminSnapshotCache();
     return { success: true, message: `Customer ${userId} updated successfully.` };
   },
 
@@ -987,32 +1403,17 @@ export const AdminDataService = {
     status?: string;
     search?: string;
     userId?: string;
-  }): Promise<Array<any>> {
-    let accounts: any[] = [];
-    let profiles: any[] = [];
-    let workspaces: any[] = [];
+  }): Promise<Array<Record<string, unknown>>> {
+    const snapshot = await getAdminSnapshot();
+    const profiles = snapshot.profiles;
+    const workspaces = snapshot.workspaces;
+    let accounts = snapshot.accounts;
 
-    if (supabase) {
-      try {
-        let query = supabase.from('connected_accounts').select('*').order('created_at', { ascending: false });
-        if (params.platform && params.platform !== 'all') {
-          query = query.eq('platform', params.platform);
-        }
-        if (params.status && params.status !== 'all') {
-          query = query.eq('status', params.status);
-        }
-
-        const [{ data: accData }, pData, { data: wsData }] = await Promise.all([
-          query,
-          fetchAggregatedUserProfiles(),
-          supabase.from('workspaces').select('*'),
-        ]);
-        accounts = accData || [];
-        profiles = pData || [];
-        workspaces = wsData || [];
-      } catch (e) {
-        console.warn('getConnectedAccounts error:', e);
-      }
+    if (params.platform && params.platform !== 'all') {
+      accounts = accounts.filter((a) => a.platform === params.platform);
+    }
+    if (params.status && params.status !== 'all') {
+      accounts = accounts.filter((a) => (a.status || 'connected') === params.status);
     }
 
     const wsToUserMap = new Map<string, string>();
@@ -1090,6 +1491,7 @@ export const AdminDataService = {
         console.warn('disconnectAccount error:', e);
       }
     }
+    invalidateAdminSnapshotCache();
     return { success: true, message: `Account ${accountId} disconnected.` };
   },
 
@@ -1103,32 +1505,17 @@ export const AdminDataService = {
     userId?: string;
     page?: number;
     limit?: number;
-  }): Promise<{ posts: any[]; total: number; page: number; limit: number }> {
+  }): Promise<{ posts: AdminMappedPost[]; total: number; page: number; limit: number }> {
     const page = params.page || 1;
     const limit = params.limit || 20;
 
-    let allPosts: any[] = [];
-    let profiles: any[] = [];
-    let workspaces: any[] = [];
+    const snapshot = await getAdminSnapshot();
+    const profiles = snapshot.profiles;
+    const workspaces = snapshot.workspaces;
+    let allPosts = snapshot.posts;
 
-    if (supabase) {
-      try {
-        let query = supabase.from('posts').select('*').order('created_at', { ascending: false });
-        if (params.status && params.status !== 'all') {
-          query = query.eq('status', params.status);
-        }
-
-        const [{ data: postsData }, pData, { data: wsData }] = await Promise.all([
-          query,
-          fetchAggregatedUserProfiles(),
-          supabase.from('workspaces').select('*'),
-        ]);
-        allPosts = postsData || [];
-        profiles = pData || [];
-        workspaces = wsData || [];
-      } catch (e) {
-        console.warn('getPosts error:', e);
-      }
+    if (params.status && params.status !== 'all') {
+      allPosts = allPosts.filter((p) => p.status === params.status);
     }
 
     const wsToUserMap = new Map<string, string>();
@@ -1148,7 +1535,7 @@ export const AdminDataService = {
 
     const mappedPosts = allPosts.map((p) => {
       const errorObj = p.results
-        ? Object.values(p.results).find((r: any) => r?.errorMessage)
+        ? Object.values(p.results).find((r) => Boolean(r?.errorMessage))
         : null;
 
       const customerUserId = p.user_id || (p.workspace_id ? wsToUserMap.get(p.workspace_id) : null);
@@ -1173,7 +1560,7 @@ export const AdminDataService = {
         isAiGenerated: Boolean(p.is_ai_generated),
         collaborators: p.collaborators,
         results: p.results || {},
-        lastError: (errorObj as any)?.errorMessage || null,
+        lastError: errorObj?.errorMessage || null,
         customerName: owner.name,
         customerEmail: owner.email,
       };
@@ -1233,6 +1620,7 @@ export const AdminDataService = {
         console.warn('retryPost error:', e);
       }
     }
+    invalidateAdminSnapshotCache();
     return { success: true, message: `Post #${postId} queued for automatic re-dispatch.` };
   },
 
@@ -1240,8 +1628,8 @@ export const AdminDataService = {
    * Returns billing & subscription records for Razorpay & Stripe.
    */
   async getBilling(): Promise<{
-    subscriptions: any[];
-    transactions: any[];
+    subscriptions: AdminRawSubscription[];
+    transactions: AdminRawTransaction[];
     stats: {
       mrr: number;
       totalRevenue: number;
@@ -1260,21 +1648,9 @@ export const AdminDataService = {
       };
     };
   }> {
-    let subscriptions: any[] = [];
-    let transactions: any[] = [];
-
-    if (supabase) {
-      try {
-        const [{ data: sData }, { data: tData }] = await Promise.all([
-          supabase.from('subscriptions').select('*').order('created_at', { ascending: false }),
-          supabase.from('payment_transactions').select('*').order('created_at', { ascending: false }),
-        ]);
-        subscriptions = sData || [];
-        transactions = tData || [];
-      } catch (e) {
-        console.warn('getBilling error:', e);
-      }
-    }
+    const snapshot = await getAdminSnapshot();
+    let subscriptions: AdminRawSubscription[] = [...snapshot.subscriptions];
+    let transactions: AdminRawTransaction[] = [...snapshot.transactions];
 
     let mrr = 0;
     let totalRevenue = 0;
@@ -1355,8 +1731,8 @@ export const AdminDataService = {
       } catch {}
     }
 
-    const allProfiles = await fetchAggregatedUserProfiles();
-    const freeUsersCount = Math.max(1, allProfiles.length - activeCount);
+    const allProfiles = snapshot.profiles;
+    const freeUsersCount = Math.max(0, allProfiles.length - activeCount);
     const arpu = activeCount > 0 ? Math.round(mrr / activeCount) : 0;
 
     return {
@@ -1389,61 +1765,30 @@ export const AdminDataService = {
     os: Array<{ name: string; count: number; percentage: number }>;
     totalSessions: number;
   }> {
-    let sessions: any[] = [];
+    const snapshot = await getAdminSnapshot();
+    let sessions: Array<{
+      country: string;
+      device_category: string;
+      browser: string;
+      os: string;
+    }> = [];
 
-    // 1. Check if user_device_sessions table exists and has real rows in Supabase
-    if (supabase) {
-      try {
-        const { data, error } = await supabase.from('user_device_sessions').select('*');
-        if (!error && Array.isArray(data) && data.length > 0) {
-          sessions = data;
-        }
-      } catch (_) {}
-    }
-
-    // 2. Read authentic registered & active customer sessions from persistent storage
-    if (sessions.length === 0) {
-      try {
-        const fs = await import('fs');
-        const path = await import('path');
-        const usersFile = path.resolve(process.cwd(), 'src/data/synced_users.json');
-        if (fs.existsSync(usersFile)) {
-          const raw = fs.readFileSync(usersFile, 'utf8');
-          const users = JSON.parse(raw);
-          if (Array.isArray(users) && users.length > 0) {
-            sessions = users.map((u: any) => ({
-              country: u.country || 'India',
-              device_category: u.device_category || 'desktop',
-              browser: u.browser || 'Chrome',
-              os: u.os || 'Windows',
-            }));
-          }
-        }
-      } catch (err) {
-        console.warn('[AdminDataService] Notice reading real users for devices:', err);
-      }
-    }
-
-    // 3. Fallback to Supabase user_profiles if present
-    if (sessions.length === 0 && supabase) {
-      try {
-        const { data: profiles, error } = await supabase.from('user_profiles').select('*');
-        if (!error && Array.isArray(profiles) && profiles.length > 0) {
-          sessions = profiles.map((p: any) => ({
-            country: p.country || 'India',
-            device_category: p.device_category || 'desktop',
-            browser: p.browser || 'Chrome',
-            os: p.os || 'Windows',
-          }));
-        }
-      } catch (_) {}
-    }
-
-    // 4. Fallback: authentic single Indian session if fresh database (NO false US / UK data)
-    if (sessions.length === 0) {
-      sessions = [
-        { country: 'India', device_category: 'desktop', browser: 'Chrome', os: 'Windows' },
-      ];
+    if (snapshot.telemetrySessions.length > 0) {
+      sessions = snapshot.telemetrySessions.map((s) => ({
+        country: 'India',
+        device_category: s.device_category || 'desktop',
+        browser: s.browser || 'Chrome',
+        os: s.os || 'Windows',
+      }));
+    } else if (snapshot.profiles.length > 0) {
+      sessions = snapshot.profiles.map((p) => ({
+        country: p.country || 'India',
+        device_category: p.device_category || 'desktop',
+        browser: p.browser || 'Chrome',
+        os: p.os || 'Windows',
+      }));
+    } else {
+      sessions = [{ country: 'India', device_category: 'desktop', browser: 'Chrome', os: 'Windows' }];
     }
 
     const total = sessions.length || 1;
@@ -1467,20 +1812,20 @@ export const AdminDataService = {
       osMap.set(os, (osMap.get(os) || 0) + 1);
     }
 
-    const formatList = (m: Map<string, number>, key: string) =>
+    const toPctEntries = (m: Map<string, number>) =>
       Array.from(m.entries())
-        .map(([k, count]) => ({
-          [key]: k,
+        .map(([label, count]) => ({
+          label,
           count,
           percentage: Math.round((count / total) * 100),
         }))
         .sort((a, b) => b.count - a.count);
 
     return {
-      countries: formatList(countryMap, 'country') as any,
-      devices: formatList(deviceMap, 'category') as any,
-      browsers: formatList(browserMap, 'name') as any,
-      os: formatList(osMap, 'name') as any,
+      countries: toPctEntries(countryMap).map(({ label, count, percentage }) => ({ country: label, count, percentage })),
+      devices: toPctEntries(deviceMap).map(({ label, count, percentage }) => ({ category: label, count, percentage })),
+      browsers: toPctEntries(browserMap).map(({ label, count, percentage }) => ({ name: label, count, percentage })),
+      os: toPctEntries(osMap).map(({ label, count, percentage }) => ({ name: label, count, percentage })),
       totalSessions: total,
     };
   },
@@ -1488,10 +1833,19 @@ export const AdminDataService = {
   /**
    * Returns immutable audit logs and activity events.
    */
-  async getActivityLogs(params: { eventType?: string; search?: string; limit?: number }): Promise<Array<any>> {
+  async getActivityLogs(params: { eventType?: string; search?: string; limit?: number }): Promise<Array<{
+    id: string;
+    source: string;
+    eventType: string;
+    actor: string;
+    details?: unknown;
+    status: string;
+    timestamp: string;
+    ipAddress?: string;
+  }>> {
     const limit = params.limit || 50;
-    let auditLogs: any[] = [];
-    let activityLogs: any[] = [];
+    let auditLogs: AdminRawActivityLog[] = [];
+    let activityLogs: AdminRawActivityLog[] = [];
 
     if (supabase) {
       try {
@@ -1511,9 +1865,9 @@ export const AdminDataService = {
         id: l.id,
         source: 'ADMIN_AUDIT',
         eventType: l.event_type,
-        actor: l.actor_email,
+        actor: l.actor_email || 'owner@planposter.com',
         details: l.details,
-        status: l.status,
+        status: l.status || 'success',
         timestamp: l.created_at,
         ipAddress: l.actor_ip || '127.0.0.1',
       })),
@@ -1521,7 +1875,7 @@ export const AdminDataService = {
         id: l.id,
         source: 'CUSTOMER_ACTIVITY',
         eventType: l.event_type,
-        actor: l.user_email || l.user_id,
+        actor: l.user_email || l.user_id || 'customer',
         details: l.details || { description: l.description },
         status: l.status || 'success',
         timestamp: l.created_at,
@@ -1578,7 +1932,7 @@ export const AdminDataService = {
     let pendingCount = 0;
     let processingCount = 0;
     let failedJobCount = 0;
-    let rawAccounts: any[] = [];
+    let rawAccounts: AdminRawAccount[] = [];
 
     if (supabase) {
       try {
@@ -1608,7 +1962,7 @@ export const AdminDataService = {
           else if (j.status === 'processing') processingCount++;
           else if (j.status === 'failed') failedJobCount++;
         }
-      } catch (e) {
+      } catch {
         dbLatency = Date.now() - startTime;
         dbStatus = 'error';
       }

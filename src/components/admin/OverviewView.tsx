@@ -3,46 +3,37 @@
 import React, { useState } from 'react';
 import {
   Users,
-  Share2,
-  Send,
   CreditCard,
   TrendingUp,
   AlertTriangle,
-  CheckCircle2,
   Calendar,
-  Clock,
   Sparkles,
   ArrowUpRight,
   ShieldAlert,
   DollarSign,
-  Activity,
   RefreshCw,
   Zap,
   UserCheck,
   UserPlus,
   ShieldCheck,
-  Layers,
   ArrowRight,
-  PieChart,
   BarChart3,
-  XCircle,
 } from 'lucide-react';
 import { AdminOverviewStats } from '@/lib/admin/service';
+import type { AdminTab } from './AdminSidebar';
 import {
   InteractiveAreaChart,
   DonutDistributionChart,
   HorizontalComparisonBar,
 } from './AdminCharts';
-import { PlatformLogo } from '@/components/SocialIcons';
 
 interface OverviewViewProps {
   stats: AdminOverviewStats | null;
   isLoading: boolean;
   onRefresh: () => void;
-  onNavigateTab: (tab: any) => void;
+  onNavigateTab: (tab: AdminTab) => void;
   currentTimeframe?: '7d' | '30d' | '90d' | 'all';
   onTimeframeChange?: (timeframe: '7d' | '30d' | '90d' | 'all') => void;
-  onOpenUserProfile?: (userEmailOrId: string) => void;
 }
 
 export const OverviewView: React.FC<OverviewViewProps> = ({
@@ -52,11 +43,10 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   onNavigateTab,
   currentTimeframe = '30d',
   onTimeframeChange,
-  onOpenUserProfile,
 }) => {
   const [signupChartMetric, setSignupChartMetric] = useState<'signups' | 'cumulative'>('signups');
 
-  if (isLoading || !stats) {
+  if (!stats) {
     return (
       <div className="space-y-6 animate-pulse p-6">
         <div className="h-8 w-48 bg-gray-200 rounded-lg" />
@@ -80,7 +70,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   }));
 
   // Format subscription segments with 5 official plans
-  const dist = (stats.subscriptionDistribution as any) || {};
+  const dist = (stats.subscriptionDistribution || {}) as Record<string, number | undefined>;
   const subscriptionSegments = [
     { label: 'Free (₹0)', count: stats.freePlanUsers || 0, color: '#94a3b8' },
     { label: 'Starter (₹999)', count: dist.starter || 0, color: '#0ea5e9' },
@@ -358,9 +348,9 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <div className="flex items-center space-x-2">
-              <h2 className="text-base font-extrabold text-gray-900 tracking-tight">Subscription &amp; Monetization Analytics</h2>
+              <h2 className="text-base font-extrabold text-gray-900 tracking-tight">Subscription &amp; Plan Analytics</h2>
               <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#CAE6D1]/65 text-[#1F3A28] border border-[#A4CEB0]">
-                Razorpay &amp; Stripe Verified
+                {stats.totalPaidSubscribers > 0 || stats.totalRevenue > 0 ? 'Razorpay & Stripe Verified' : 'Free Launch Mode'}
               </span>
             </div>
             <p className="text-xs text-gray-500 mt-0.5">

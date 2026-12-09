@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { AdminSidebar, AdminTab } from '@/components/admin/AdminSidebar';
 import { AdminLoginGate } from '@/components/admin/AdminLoginGate';
 import { OverviewView } from '@/components/admin/OverviewView';
@@ -17,6 +17,63 @@ import { UserDetailModal } from '@/components/admin/UserDetailModal';
 import { AdminOverviewStats, AdminCustomerProfile } from '@/lib/admin/service';
 import { Loader2 } from 'lucide-react';
 
+const VALID_ADMIN_TABS: AdminTab[] = [
+  'overview',
+  'growth',
+  'users',
+  'billing',
+  'devices',
+  'feedback',
+  'activity',
+  'system',
+  'security',
+];
+
+const ADMIN_SHELL_CACHE_KEY = 'pb_admin_shell_cache_v1';
+const TAB_STALE_MS = 30_000;
+const SHELL_CACHE_MAX_AGE_MS = 90_000;
+
+type BillingViewData = React.ComponentProps<typeof BillingView>['billingData'];
+type DevicesViewData = React.ComponentProps<typeof DevicesView>['deviceData'];
+type ActivityLogsData = React.ComponentProps<typeof ActivityLogsView>['logs'];
+type SystemHealthData = React.ComponentProps<typeof SystemHealthView>['health'];
+
+interface AdminShellCache {
+  ts: number;
+  overviewStats?: AdminOverviewStats | null;
+  growthData?: GrowthTelemetryPayload | null;
+  users?: AdminCustomerProfile[];
+  usersTotal?: number;
+  billingData?: BillingViewData;
+  devicesData?: DevicesViewData;
+  activityLogs?: ActivityLogsData;
+  systemHealth?: SystemHealthData;
+}
+
+function readAdminShellCache(): AdminShellCache | null {
+  try {
+    const raw = sessionStorage.getItem(ADMIN_SHELL_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as AdminShellCache;
+    if (!parsed?.ts || Date.now() - parsed.ts > SHELL_CACHE_MAX_AGE_MS) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function patchAdminShellCache(partial: Partial<AdminShellCache>) {
+  try {
+    const existing = readAdminShellCache() || { ts: Date.now() };
+    sessionStorage.setItem(
+      ADMIN_SHELL_CACHE_KEY,
+      JSON.stringify({ ...existing, ...partial, ts: Date.now() })
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
 export default function AdminPage() {
   // Auth state
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
@@ -27,33 +84,34 @@ export default function AdminPage() {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
       const tab = params.get('tab') as AdminTab;
-      const valid: AdminTab[] = [
-        'overview',
-        'growth',
-        'users',
-        'billing',
-        'devices',
-        'feedback',
-        'activity',
-        'system',
-        'security',
-      ];
-      if (tab && valid.includes(tab)) return tab;
+      if (tab && VALID_ADMIN_TABS.includes(tab)) return tab;
       try {
-        const stored = (sessionStorage.getItem('postingtube_admin_tab') || localStorage.getItem('postingtube_admin_tab')) as AdminTab;
-        if (stored && valid.includes(stored)) return stored;
-      } catch (e) {}
+        const stored = (sessionStorage.getItem('postingtube_admin_tab') ||
+          localStorage.getItem('postingtube_admin_tab')) as AdminTab;
+        if (stored && VALID_ADMIN_TABS.includes(stored)) return stored;
+      } catch {
+        // Ignore storage access errors
+      }
     }
     return 'overview';
   });
+  const [visitedTabs, setVisitedTabs] = useState<Set<AdminTab>>(() => new Set([activeTab]));
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
-  const handleAdminTabChange = (tab: AdminTab) => {
+  const handleAdminTabChange = useCallback((tab: AdminTab) => {
     setActiveTab(tab);
+    setVisitedTabs((prev) => {
+      if (prev.has(tab)) return prev;
+      const next = new Set(prev);
+      next.add(tab);
+      return next;
+    });
     try {
       localStorage.setItem('postingtube_admin_tab', tab);
       sessionStorage.setItem('postingtube_admin_tab', tab);
-    } catch (e) {}
+    } catch {
+      // Ignore storage access errors
+    }
     if (typeof window !== 'undefined') {
       const url = new URL(window.location.href);
       if (tab === 'overview') {
@@ -63,29 +121,21 @@ export default function AdminPage() {
       }
       window.history.pushState(null, '', url.pathname + (url.search ? url.search : ''));
     }
-  };
+  }, []);
 
   // Browser history listener
   useEffect(() => {
     const handlePopState = () => {
       const params = new URLSearchParams(window.location.search);
       const tab = params.get('tab') as AdminTab;
-      const valid: AdminTab[] = [
-        'overview',
-        'growth',
-        'users',
-        'billing',
-        'devices',
-        'feedback',
-        'activity',
-        'system',
-        'security',
-      ];
-      if (tab && valid.includes(tab)) {
-        setActiveTab(tab);
-      } else {
-        setActiveTab('overview');
-      }
+      const nextTab = tab && VALID_ADMIN_TABS.includes(tab) ? tab : 'overview';
+      setActiveTab(nextTab);
+      setVisitedTabs((prev) => {
+        if (prev.has(nextTab)) return prev;
+        const next = new Set(prev);
+        next.add(nextTab);
+        return next;
+      });
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
@@ -100,106 +150,85 @@ export default function AdminPage() {
   const [usersTotal, setUsersTotal] = useState(0);
   const [usersPage, setUsersPage] = useState(1);
   const [isUsersLoading, setIsUsersLoading] = useState(false);
-  const [userSearch, setUserSearch] = useState('');
+  const [userSearch, setUserSearch] = useState(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('search') || '';
+    }
+    return '';
+  });
   const [userStatusFilter, setUserStatusFilter] = useState('all');
   const [userPlanFilter, setUserPlanFilter] = useState('all');
-
-  // Connected accounts state
-  const [accounts, setAccounts] = useState<any[]>([]);
-  const [isAccountsLoading, setIsAccountsLoading] = useState(false);
-  const [accountPlatformFilter, setAccountPlatformFilter] = useState('all');
-  const [accountStatusFilter, setAccountStatusFilter] = useState('all');
-  const [accountSearch, setAccountSearch] = useState('');
 
   // Selected user profile for modal view across tabs
   const [selectedUserForModal, setSelectedUserForModal] = useState<AdminCustomerProfile | null>(null);
 
-  const handleOpenUserProfile = (userEmailOrId: string) => {
-    if (!userEmailOrId) return;
-    const lower = userEmailOrId.toLowerCase();
-    const found = users.find((u) => u.id === userEmailOrId || u.email.toLowerCase() === lower);
-    if (found) {
-      setSelectedUserForModal(found);
-      return;
-    }
-    const userAccs = accounts.filter(
-      (a) => a.user_id === userEmailOrId || a.ownerEmail?.toLowerCase() === lower
-    );
-    const userPosts = posts.filter(
-      (p) => p.user_id === userEmailOrId || p.customerEmail?.toLowerCase() === lower
-    );
-    const displayName =
-      userAccs[0]?.ownerName ||
-      userAccs[0]?.displayName ||
-      (userEmailOrId.includes('@') ? userEmailOrId.split('@')[0] : 'Customer');
+  const handleOpenUserProfile = useCallback(
+    async (userEmailOrId: string) => {
+      if (!userEmailOrId) return;
+      const lower = userEmailOrId.toLowerCase();
+      const found = users.find((u) => u.id === userEmailOrId || u.email.toLowerCase() === lower);
+      if (found) {
+        setSelectedUserForModal(found);
+        return;
+      }
 
-    setSelectedUserForModal({
-      id: userEmailOrId,
-      email: userEmailOrId.includes('@') ? userEmailOrId : `${userEmailOrId}@customer.com`,
-      fullName: displayName,
-      status: 'active',
-      plan: 'free',
-      billingCycle: 'monthly',
-      paymentStatus: 'free',
-      registeredAt: userAccs[0]?.createdAt || new Date().toISOString(),
-      lastActiveAt: userAccs[0]?.updatedAt || new Date().toISOString(),
-      connectedAccountsCount: userAccs.length,
-      connectedAccounts: userAccs.map((a) => ({
-        id: a.id,
-        platform: a.platform,
-        displayName: a.displayName || a.username,
-        username: a.username,
-        avatarUrl: a.avatarUrl,
-        status: a.status || 'connected',
-        connectedAt: a.createdAt,
-        tokenExpiry: a.status === 'expired' ? 'Expired' : 'Valid (Auto-Refreshed)',
-        hasErrors: a.status === 'expired' || a.status === 'error',
-      })),
-      postsCount: {
-        total: userPosts.length,
-        published: userPosts.filter((p) => p.status === 'published').length,
-        scheduled: userPosts.filter((p) => p.status === 'scheduled').length,
-        drafts: userPosts.filter((p) => p.status === 'draft').length,
-        failed: userPosts.filter((p) => p.status === 'failed').length,
-      },
-      recentPosts: userPosts.slice(0, 10).map((post) => ({
-        id: post.id,
-        content: post.content || '',
-        mediaUrl: post.media?.[0]?.url,
-        status: post.status,
-        scheduledFor: post.scheduledFor,
-        publishedAt: post.publishedAt,
-        createdAt: post.createdAt,
-        destinations: post.targetAccountIds || [],
-      })),
-      billingHistory: [],
-    });
-  };
+      try {
+        const res = await fetch(
+          `/api/admin/users?search=${encodeURIComponent(userEmailOrId)}&limit=10`
+        );
+        const json = await res.json();
+        if (json.success && Array.isArray(json.users) && json.users.length > 0) {
+          const exact = (json.users as AdminCustomerProfile[]).find(
+            (u) => u.id === userEmailOrId || u.email.toLowerCase() === lower
+          );
+          setSelectedUserForModal(exact || json.users[0]);
+          return;
+        }
+      } catch (e) {
+        console.warn('Lookup user profile error:', e);
+      }
 
-  // Posts state
-  const [posts, setPosts] = useState<any[]>([]);
-  const [postsTotal, setPostsTotal] = useState(0);
-  const [postsPage, setPostsPage] = useState(1);
-  const [isPostsLoading, setIsPostsLoading] = useState(false);
-  const [postStatusFilter, setPostStatusFilter] = useState('all');
-  const [postSearch, setPostSearch] = useState('');
+      const displayName = userEmailOrId.includes('@')
+        ? userEmailOrId.split('@')[0]
+        : 'Customer';
+
+      setSelectedUserForModal({
+        id: userEmailOrId,
+        email: userEmailOrId.includes('@') ? userEmailOrId : `${userEmailOrId}@customer.com`,
+        fullName: displayName,
+        status: 'active',
+        plan: 'free',
+        billingCycle: 'monthly',
+        paymentStatus: 'free',
+        registeredAt: new Date().toISOString(),
+        lastActiveAt: new Date().toISOString(),
+        connectedAccountsCount: 0,
+        connectedAccounts: [],
+        postsCount: { total: 0, published: 0, scheduled: 0, drafts: 0, failed: 0 },
+        recentPosts: [],
+        billingHistory: [],
+      });
+    },
+    [users]
+  );
 
   // Billing state
-  const [billingData, setBillingData] = useState<any | null>(null);
+  const [billingData, setBillingData] = useState<BillingViewData>(null);
   const [isBillingLoading, setIsBillingLoading] = useState(false);
 
   // Devices state
-  const [devicesData, setDevicesData] = useState<any | null>(null);
+  const [devicesData, setDevicesData] = useState<DevicesViewData>(null);
   const [isDevicesLoading, setIsDevicesLoading] = useState(false);
 
   // Activity logs state
-  const [activityLogs, setActivityLogs] = useState<any[]>([]);
+  const [activityLogs, setActivityLogs] = useState<ActivityLogsData>([]);
   const [isActivityLoading, setIsActivityLoading] = useState(false);
   const [activityEventFilter, setActivityEventFilter] = useState('all');
   const [activitySearch, setActivitySearch] = useState('');
 
   // System health state
-  const [systemHealth, setSystemHealth] = useState<any | null>(null);
+  const [systemHealth, setSystemHealth] = useState<SystemHealthData>(null);
   const [isHealthLoading, setIsHealthLoading] = useState(false);
 
   // Growth & cohort telemetry state
@@ -210,12 +239,49 @@ export default function AdminPage() {
   const [growthCustomEnd, setGrowthCustomEnd] = useState<string>('');
   const [growthAutoRefresh, setGrowthAutoRefresh] = useState<boolean>(true);
 
-  // 1. Check session upon initial mount
+  const tabLastFetchedRef = useRef<Partial<Record<AdminTab, number>>>({});
+  const prewarmStartedRef = useRef(false);
+  const growthPresetRef = useRef<GrowthPreset>('all');
+  const growthCustomStartRef = useRef<string>('');
+  const growthCustomEndRef = useRef<string>('');
+  const prevUsersFilterKeyRef = useRef(`${usersPage}|${userSearch}|${userStatusFilter}|${userPlanFilter}`);
+  const prevActivityFilterKeyRef = useRef(`${activityEventFilter}|${activitySearch}`);
+
+  // 1. Hydrate instant client cache & verify owner session upon initial mount
   useEffect(() => {
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      const cached = readAdminShellCache();
+      if (cached) {
+        if (cached.overviewStats) setOverviewStats(cached.overviewStats);
+        if (cached.growthData) {
+          setGrowthData(cached.growthData);
+          if (cached.growthData.window?.startDate) {
+            growthCustomStartRef.current = cached.growthData.window.startDate;
+            setGrowthCustomStart(cached.growthData.window.startDate);
+          }
+          if (cached.growthData.window?.endDate) {
+            growthCustomEndRef.current = cached.growthData.window.endDate;
+            setGrowthCustomEnd(cached.growthData.window.endDate);
+          }
+        }
+        if (cached.users && !userSearch) {
+          setUsers(cached.users);
+          setUsersTotal(cached.usersTotal || cached.users.length);
+        }
+        if (cached.billingData) setBillingData(cached.billingData);
+        if (cached.devicesData) setDevicesData(cached.devicesData);
+        if (cached.activityLogs) setActivityLogs(cached.activityLogs);
+        if (cached.systemHealth) setSystemHealth(cached.systemHealth);
+      }
+    });
+
     async function checkAuth() {
       try {
         const res = await fetch('/api/admin/auth/me');
         const data = await res.json();
+        if (!active) return;
         if (res.ok && data.authenticated) {
           setIsAuthenticated(true);
           if (data.email) setOwnerEmail(data.email);
@@ -223,21 +289,33 @@ export default function AdminPage() {
           setIsAuthenticated(false);
         }
       } catch {
-        setIsAuthenticated(false);
+        if (active) setIsAuthenticated(false);
       }
     }
-    checkAuth();
+    void checkAuth();
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // 2. Fetchers
   const [overviewTimeframe, setOverviewTimeframe] = useState<'7d' | '30d' | '90d' | 'all'>('30d');
 
-  const fetchOverview = useCallback(async (timeframe: string = '30d') => {
+  const fetchOverview = useCallback(async (timeframe: string = '30d', forceFresh = false) => {
     setIsOverviewLoading(true);
     try {
-      const res = await fetch(`/api/admin/overview?timeframe=${encodeURIComponent(timeframe)}`);
+      const res = await fetch(
+        `/api/admin/overview?timeframe=${encodeURIComponent(timeframe)}${forceFresh ? '&fresh=1' : ''}`
+      );
       const json = await res.json();
-      if (json.success && json.data) setOverviewStats(json.data);
+      if (json.success && json.data) {
+        setOverviewStats(json.data);
+        tabLastFetchedRef.current.overview = Date.now();
+        if (timeframe === '30d') {
+          patchAdminShellCache({ overviewStats: json.data });
+        }
+      }
     } catch (e) {
       console.warn('Overview fetch error:', e);
     } finally {
@@ -245,75 +323,47 @@ export default function AdminPage() {
     }
   }, []);
 
-  const fetchUsers = useCallback(async () => {
-    setIsUsersLoading(true);
-    try {
-      const params = new URLSearchParams({
-        page: usersPage.toString(),
-        limit: '20',
-        ...(userSearch ? { search: userSearch } : {}),
-        ...(userStatusFilter !== 'all' ? { status: userStatusFilter } : {}),
-        ...(userPlanFilter !== 'all' ? { plan: userPlanFilter } : {}),
-      });
-      const res = await fetch(`/api/admin/users?${params}`);
-      const json = await res.json();
-      if (json.success) {
-        setUsers(json.users || []);
-        setUsersTotal(json.total || 0);
+  const fetchUsers = useCallback(
+    async (forceFresh = false) => {
+      setIsUsersLoading(true);
+      try {
+        const params = new URLSearchParams({
+          page: usersPage.toString(),
+          limit: '20',
+          ...(userSearch ? { search: userSearch } : {}),
+          ...(userStatusFilter !== 'all' ? { status: userStatusFilter } : {}),
+          ...(userPlanFilter !== 'all' ? { plan: userPlanFilter } : {}),
+          ...(forceFresh ? { fresh: '1' } : {}),
+        });
+        const res = await fetch(`/api/admin/users?${params}`);
+        const json = await res.json();
+        if (json.success) {
+          setUsers(json.users || []);
+          setUsersTotal(json.total || 0);
+          tabLastFetchedRef.current.users = Date.now();
+          if (usersPage === 1 && !userSearch && userStatusFilter === 'all' && userPlanFilter === 'all') {
+            patchAdminShellCache({ users: json.users || [], usersTotal: json.total || 0 });
+          }
+        }
+      } catch (e) {
+        console.warn('Users fetch error:', e);
+      } finally {
+        setIsUsersLoading(false);
       }
-    } catch (e) {
-      console.warn('Users fetch error:', e);
-    } finally {
-      setIsUsersLoading(false);
-    }
-  }, [usersPage, userSearch, userStatusFilter, userPlanFilter]);
-
-  const fetchAccounts = useCallback(async () => {
-    setIsAccountsLoading(true);
-    try {
-      const params = new URLSearchParams({
-        ...(accountPlatformFilter !== 'all' ? { platform: accountPlatformFilter } : {}),
-        ...(accountStatusFilter !== 'all' ? { status: accountStatusFilter } : {}),
-        ...(accountSearch ? { search: accountSearch } : {}),
-      });
-      const res = await fetch(`/api/admin/accounts?${params}`);
-      const json = await res.json();
-      if (json.success) setAccounts(json.accounts || []);
-    } catch (e) {
-      console.warn('Accounts fetch error:', e);
-    } finally {
-      setIsAccountsLoading(false);
-    }
-  }, [accountPlatformFilter, accountStatusFilter, accountSearch]);
-
-  const fetchPosts = useCallback(async () => {
-    setIsPostsLoading(true);
-    try {
-      const params = new URLSearchParams({
-        page: postsPage.toString(),
-        limit: '20',
-        ...(postStatusFilter !== 'all' ? { status: postStatusFilter } : {}),
-        ...(postSearch ? { search: postSearch } : {}),
-      });
-      const res = await fetch(`/api/admin/posts?${params}`);
-      const json = await res.json();
-      if (json.success) {
-        setPosts(json.posts || []);
-        setPostsTotal(json.total || 0);
-      }
-    } catch (e) {
-      console.warn('Posts fetch error:', e);
-    } finally {
-      setIsPostsLoading(false);
-    }
-  }, [postsPage, postStatusFilter, postSearch]);
+    },
+    [usersPage, userSearch, userStatusFilter, userPlanFilter]
+  );
 
   const fetchBilling = useCallback(async () => {
     setIsBillingLoading(true);
     try {
       const res = await fetch('/api/admin/billing');
       const json = await res.json();
-      if (json.success) setBillingData(json);
+      if (json.success) {
+        setBillingData(json);
+        tabLastFetchedRef.current.billing = Date.now();
+        patchAdminShellCache({ billingData: json });
+      }
     } catch (e) {
       console.warn('Billing fetch error:', e);
     } finally {
@@ -326,7 +376,11 @@ export default function AdminPage() {
     try {
       const res = await fetch('/api/admin/devices');
       const json = await res.json();
-      if (json.success) setDevicesData(json);
+      if (json.success) {
+        setDevicesData(json);
+        tabLastFetchedRef.current.devices = Date.now();
+        patchAdminShellCache({ devicesData: json });
+      }
     } catch (e) {
       console.warn('Devices fetch error:', e);
     } finally {
@@ -344,7 +398,13 @@ export default function AdminPage() {
       });
       const res = await fetch(`/api/admin/activity?${params}`);
       const json = await res.json();
-      if (json.success) setActivityLogs(json.logs || []);
+      if (json.success) {
+        setActivityLogs(json.logs || []);
+        tabLastFetchedRef.current.activity = Date.now();
+        if (activityEventFilter === 'all' && !activitySearch) {
+          patchAdminShellCache({ activityLogs: json.logs || [] });
+        }
+      }
     } catch (e) {
       console.warn('Activity fetch error:', e);
     } finally {
@@ -357,7 +417,11 @@ export default function AdminPage() {
     try {
       const res = await fetch('/api/admin/system');
       const json = await res.json();
-      if (json.success) setSystemHealth(json.health);
+      if (json.success) {
+        setSystemHealth(json.health);
+        tabLastFetchedRef.current.system = Date.now();
+        patchAdminShellCache({ systemHealth: json.health });
+      }
     } catch (e) {
       console.warn('Health fetch error:', e);
     } finally {
@@ -367,9 +431,9 @@ export default function AdminPage() {
 
   const fetchGrowth = useCallback(
     async (
-      targetPreset: GrowthPreset = growthPreset,
-      start: string = growthCustomStart,
-      end: string = growthCustomEnd
+      targetPreset: GrowthPreset = growthPresetRef.current,
+      start: string = growthCustomStartRef.current,
+      end: string = growthCustomEndRef.current
     ) => {
       setIsGrowthLoading(true);
       try {
@@ -382,12 +446,19 @@ export default function AdminPage() {
         const res = await fetch(`/api/admin/growth?${params.toString()}`);
         const json = await res.json();
         if (json.success && json.data) {
-          setGrowthData(json.data as GrowthTelemetryPayload);
-          if (!growthCustomStart && json.data.window?.startDate) {
-            setGrowthCustomStart(json.data.window.startDate);
+          const payload = json.data as GrowthTelemetryPayload;
+          setGrowthData(payload);
+          tabLastFetchedRef.current.growth = Date.now();
+          if (targetPreset === 'all') {
+            patchAdminShellCache({ growthData: payload });
           }
-          if (!growthCustomEnd && json.data.window?.endDate) {
-            setGrowthCustomEnd(json.data.window.endDate);
+          if (!growthCustomStartRef.current && payload.window?.startDate) {
+            growthCustomStartRef.current = payload.window.startDate;
+            setGrowthCustomStart(payload.window.startDate);
+          }
+          if (!growthCustomEndRef.current && payload.window?.endDate) {
+            growthCustomEndRef.current = payload.window.endDate;
+            setGrowthCustomEnd(payload.window.endDate);
           }
         }
       } catch (e) {
@@ -396,49 +467,101 @@ export default function AdminPage() {
         setIsGrowthLoading(false);
       }
     },
-    [growthPreset, growthCustomStart, growthCustomEnd]
+    []
   );
 
-  // 3. Tab-based data trigger
+  // 3. Smart tab-based data trigger (reuses fresh <30s tab data for 0ms instant tab switches)
   useEffect(() => {
     if (!isAuthenticated) return;
 
-    if (activeTab === 'overview') fetchOverview(overviewTimeframe);
-    else if (activeTab === 'growth') fetchGrowth(growthPreset, growthCustomStart, growthCustomEnd);
-    else if (activeTab === 'users') {
-      fetchUsers();
-      fetchAccounts();
-      fetchPosts();
+    const usersFilterKey = `${usersPage}|${userSearch}|${userStatusFilter}|${userPlanFilter}`;
+    const usersFiltersChanged = prevUsersFilterKeyRef.current !== usersFilterKey;
+    prevUsersFilterKeyRef.current = usersFilterKey;
+
+    const activityFilterKey = `${activityEventFilter}|${activitySearch}`;
+    const activityFiltersChanged = prevActivityFilterKeyRef.current !== activityFilterKey;
+    prevActivityFilterKeyRef.current = activityFilterKey;
+
+    const now = Date.now();
+    const isStale = (tab: AdminTab) => {
+      const last = tabLastFetchedRef.current[tab] || 0;
+      return now - last > TAB_STALE_MS;
+    };
+
+    if (activeTab === 'overview' && isStale('overview')) {
+      void fetchOverview(overviewTimeframe);
+    } else if (activeTab === 'growth' && isStale('growth')) {
+      void fetchGrowth(
+        growthPresetRef.current,
+        growthCustomStartRef.current,
+        growthCustomEndRef.current
+      );
+    } else if (activeTab === 'users' && (usersFiltersChanged || isStale('users'))) {
+      void fetchUsers();
+    } else if (activeTab === 'billing' && isStale('billing')) {
+      void fetchBilling();
+    } else if (activeTab === 'devices' && isStale('devices')) {
+      void fetchDevices();
+    } else if (activeTab === 'activity' && (activityFiltersChanged || isStale('activity'))) {
+      void fetchActivity();
+    } else if (activeTab === 'system' && isStale('system')) {
+      void fetchSystemHealth();
     }
-    else if (activeTab === 'billing') fetchBilling();
-    else if (activeTab === 'devices') fetchDevices();
-    else if (activeTab === 'activity') fetchActivity();
-    else if (activeTab === 'system') fetchSystemHealth();
   }, [
     isAuthenticated,
     activeTab,
+    overviewTimeframe,
+    usersPage,
+    userSearch,
+    userStatusFilter,
+    userPlanFilter,
+    activityEventFilter,
+    activitySearch,
     fetchOverview,
     fetchGrowth,
-    growthPreset,
-    growthCustomStart,
-    growthCustomEnd,
     fetchUsers,
-    fetchAccounts,
-    fetchPosts,
     fetchBilling,
     fetchDevices,
     fetchActivity,
     fetchSystemHealth,
   ]);
 
+  // Background idle pre-warming for key tabs so subsequent tab clicks feel instantaneous
+  useEffect(() => {
+    if (!isAuthenticated || prewarmStartedRef.current) return;
+    prewarmStartedRef.current = true;
+    const timer = setTimeout(() => {
+      if (activeTab !== 'overview' && !tabLastFetchedRef.current.overview) {
+        void fetchOverview(overviewTimeframe);
+      }
+      if (activeTab !== 'growth' && !tabLastFetchedRef.current.growth) {
+        void fetchGrowth('all', '', '');
+      }
+      if (activeTab !== 'users' && !tabLastFetchedRef.current.users) {
+        void fetchUsers();
+      }
+      if (activeTab !== 'devices' && !tabLastFetchedRef.current.devices) {
+        void fetchDevices();
+      }
+      if (activeTab !== 'billing' && !tabLastFetchedRef.current.billing) {
+        void fetchBilling();
+      }
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [isAuthenticated, activeTab, overviewTimeframe, fetchOverview, fetchGrowth, fetchUsers, fetchDevices, fetchBilling]);
+
   // 30s live auto-refresh while inspecting Growth & Retention tab
   useEffect(() => {
     if (!isAuthenticated || activeTab !== 'growth' || !growthAutoRefresh) return;
     const id = setInterval(() => {
-      fetchGrowth(growthPreset, growthCustomStart, growthCustomEnd);
+      void fetchGrowth(
+        growthPresetRef.current,
+        growthCustomStartRef.current,
+        growthCustomEndRef.current
+      );
     }, 30_000);
     return () => clearInterval(id);
-  }, [isAuthenticated, activeTab, growthAutoRefresh, growthPreset, growthCustomStart, growthCustomEnd, fetchGrowth]);
+  }, [isAuthenticated, activeTab, growthAutoRefresh, fetchGrowth]);
 
   // Actions
   const handleLogout = async () => {
@@ -459,7 +582,7 @@ export default function AdminPage() {
       if (selectedUserForModal && selectedUserForModal.id === userId) {
         setSelectedUserForModal((prev) => (prev ? { ...prev, status: newStatus } : null));
       }
-      fetchUsers();
+      void fetchUsers(true);
     }
   };
 
@@ -482,12 +605,17 @@ export default function AdminPage() {
             paymentStatus: newPlan === 'free' ? 'free' : 'paid',
             subscription: {
               id: `sub_${userId}`,
-              planName: newPlan === 'creator_pro' ? 'Creator Pro Plan' : (newPlan === 'agency_scale' ? 'Agency Scale Plan' : 'Free Plan'),
-              amount: newPlan === 'creator_pro' ? 29 : (newPlan === 'agency_scale' ? 79 : 0),
+              planName:
+                newPlan === 'creator_pro'
+                  ? 'Creator Pro Plan'
+                  : newPlan === 'agency_scale'
+                  ? 'Agency Scale Plan'
+                  : 'Free Plan',
+              amount: newPlan === 'creator_pro' ? 29 : newPlan === 'agency_scale' ? 79 : 0,
               currency: 'USD',
               billingInterval: 'monthly',
               status: 'active',
-              provider: 'stripe',
+              provider: 'manual',
               currentPeriodStart: new Date().toISOString(),
               currentPeriodEnd: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
               cancelAtPeriodEnd: false,
@@ -495,26 +623,8 @@ export default function AdminPage() {
           };
         });
       }
-      fetchUsers();
-      fetchOverview();
-    }
-  };
-
-  const handleDisconnectAccount = async (accountId: string) => {
-    const res = await fetch(`/api/admin/accounts/${accountId}/disconnect`, {
-      method: 'POST',
-    });
-    if (res.ok) {
-      fetchAccounts();
-    }
-  };
-
-  const handleRetryPost = async (postId: string) => {
-    const res = await fetch(`/api/admin/posts/${postId}/retry`, {
-      method: 'POST',
-    });
-    if (res.ok) {
-      fetchPosts();
+      void fetchUsers(true);
+      void fetchOverview(overviewTimeframe, true);
     }
   };
 
@@ -553,107 +663,146 @@ export default function AdminPage() {
         onToggleCollapse={() => setSidebarCollapsed(!sidebarCollapsed)}
       />
 
-      {/* Main Content Pane */}
+      {/* Main Content Pane (visited tabs stay mounted for 0ms instant switching) */}
       <main className="flex-1 h-screen overflow-y-auto">
-        <div className="p-6 sm:p-8 max-w-7xl mx-auto space-y-6">
-          {activeTab === 'overview' && (
-            <OverviewView
-              stats={overviewStats}
-              isLoading={isOverviewLoading}
-              currentTimeframe={overviewTimeframe}
-              onTimeframeChange={(tf) => {
-                setOverviewTimeframe(tf);
-                fetchOverview(tf);
-              }}
-              onRefresh={() => fetchOverview(overviewTimeframe)}
-              onNavigateTab={handleAdminTabChange}
-            />
+        <div className="p-6 sm:p-8 max-w-7xl mx-auto">
+          {visitedTabs.has('overview') && (
+            <div className={activeTab === 'overview' ? 'block' : 'hidden'}>
+              <OverviewView
+                stats={overviewStats}
+                isLoading={isOverviewLoading}
+                currentTimeframe={overviewTimeframe}
+                onTimeframeChange={(tf) => {
+                  setOverviewTimeframe(tf);
+                  void fetchOverview(tf);
+                }}
+                onRefresh={() => void fetchOverview(overviewTimeframe, true)}
+                onNavigateTab={handleAdminTabChange}
+              />
+            </div>
           )}
 
-          {activeTab === 'growth' && (
-            <GrowthTelemetryView
-              data={growthData}
-              isLoading={isGrowthLoading}
-              preset={growthPreset}
-              customStart={growthCustomStart}
-              customEnd={growthCustomEnd}
-              autoRefresh={growthAutoRefresh}
-              onToggleAutoRefresh={() => setGrowthAutoRefresh((v) => !v)}
-              onPresetChange={(nextPreset) => {
-                setGrowthPreset(nextPreset);
-                if (nextPreset !== 'custom') {
-                  fetchGrowth(nextPreset, '', '');
+          {visitedTabs.has('growth') && (
+            <div className={activeTab === 'growth' ? 'block' : 'hidden'}>
+              <GrowthTelemetryView
+                data={growthData}
+                isLoading={isGrowthLoading}
+                preset={growthPreset}
+                customStart={growthCustomStart}
+                customEnd={growthCustomEnd}
+                autoRefresh={growthAutoRefresh}
+                onToggleAutoRefresh={() => setGrowthAutoRefresh((v) => !v)}
+                onPresetChange={(nextPreset) => {
+                  growthPresetRef.current = nextPreset;
+                  setGrowthPreset(nextPreset);
+                  if (nextPreset !== 'custom') {
+                    void fetchGrowth(nextPreset, '', '');
+                  }
+                }}
+                onCustomRangeApply={(s, e) => {
+                  growthCustomStartRef.current = s;
+                  growthCustomEndRef.current = e;
+                  growthPresetRef.current = 'custom';
+                  setGrowthCustomStart(s);
+                  setGrowthCustomEnd(e);
+                  setGrowthPreset('custom');
+                  void fetchGrowth('custom', s, e);
+                }}
+                onRefresh={() =>
+                  void fetchGrowth(
+                    growthPresetRef.current,
+                    growthCustomStartRef.current,
+                    growthCustomEndRef.current
+                  )
                 }
-              }}
-              onCustomRangeApply={(s, e) => {
-                setGrowthCustomStart(s);
-                setGrowthCustomEnd(e);
-                setGrowthPreset('custom');
-                fetchGrowth('custom', s, e);
-              }}
-              onRefresh={() => fetchGrowth(growthPreset, growthCustomStart, growthCustomEnd)}
-            />
+                onOpenUserProfile={handleOpenUserProfile}
+              />
+            </div>
           )}
 
-          {activeTab === 'users' && (
-            <UsersView
-              users={users}
-              total={usersTotal}
-              page={usersPage}
-              limit={20}
-              isLoading={isUsersLoading}
-              onPageChange={setUsersPage}
-              onSearchChange={setUserSearch}
-              onStatusFilterChange={setUserStatusFilter}
-              onPlanFilterChange={setUserPlanFilter}
-              onUpdateUserStatus={handleUpdateUserStatus}
-              onRefresh={fetchUsers}
-            />
+          {visitedTabs.has('users') && (
+            <div className={activeTab === 'users' ? 'block' : 'hidden'}>
+              <UsersView
+                users={users}
+                total={usersTotal}
+                page={usersPage}
+                limit={20}
+                isLoading={isUsersLoading}
+                onPageChange={setUsersPage}
+                onSearchChange={(q) => {
+                  setUsersPage(1);
+                  setUserSearch(q);
+                }}
+                onStatusFilterChange={(st) => {
+                  setUsersPage(1);
+                  setUserStatusFilter(st);
+                }}
+                onPlanFilterChange={(pl) => {
+                  setUsersPage(1);
+                  setUserPlanFilter(pl);
+                }}
+                onUpdateUserStatus={handleUpdateUserStatus}
+                onUpdateUserPlan={handleUpdateUserPlan}
+                onRefresh={() => void fetchUsers(true)}
+              />
+            </div>
           )}
 
-          {activeTab === 'billing' && (
-            <BillingView
-              billingData={billingData}
-              isLoading={isBillingLoading}
-              onRefresh={fetchBilling}
-            />
+          {visitedTabs.has('billing') && (
+            <div className={activeTab === 'billing' ? 'block' : 'hidden'}>
+              <BillingView
+                billingData={billingData}
+                isLoading={isBillingLoading}
+                onRefresh={fetchBilling}
+              />
+            </div>
           )}
 
-          {activeTab === 'devices' && (
-            <DevicesView
-              deviceData={devicesData}
-              isLoading={isDevicesLoading}
-              onRefresh={fetchDevices}
-            />
+          {visitedTabs.has('devices') && (
+            <div className={activeTab === 'devices' ? 'block' : 'hidden'}>
+              <DevicesView
+                deviceData={devicesData}
+                isLoading={isDevicesLoading}
+                onRefresh={fetchDevices}
+              />
+            </div>
           )}
 
-          {activeTab === 'feedback' && (
-            <FeedbackAdminView />
+          {visitedTabs.has('feedback') && (
+            <div className={activeTab === 'feedback' ? 'block' : 'hidden'}>
+              <FeedbackAdminView />
+            </div>
           )}
 
-          {activeTab === 'activity' && (
-            <ActivityLogsView
-              logs={activityLogs}
-              isLoading={isActivityLoading}
-              onRefresh={fetchActivity}
-              onEventTypeFilter={setActivityEventFilter}
-              onSearch={setActivitySearch}
-            />
+          {visitedTabs.has('activity') && (
+            <div className={activeTab === 'activity' ? 'block' : 'hidden'}>
+              <ActivityLogsView
+                logs={activityLogs}
+                isLoading={isActivityLoading}
+                onRefresh={fetchActivity}
+                onEventTypeFilter={setActivityEventFilter}
+                onSearch={setActivitySearch}
+              />
+            </div>
           )}
 
-          {activeTab === 'system' && (
-            <SystemHealthView
-              health={systemHealth}
-              isLoading={isHealthLoading}
-              onRefresh={fetchSystemHealth}
-            />
+          {visitedTabs.has('system') && (
+            <div className={activeTab === 'system' ? 'block' : 'hidden'}>
+              <SystemHealthView
+                health={systemHealth}
+                isLoading={isHealthLoading}
+                onRefresh={fetchSystemHealth}
+              />
+            </div>
           )}
 
-          {activeTab === 'security' && (
-            <SecuritySettingsView
-              ownerEmail={ownerEmail}
-              onLogout={handleLogout}
-            />
+          {visitedTabs.has('security') && (
+            <div className={activeTab === 'security' ? 'block' : 'hidden'}>
+              <SecuritySettingsView
+                ownerEmail={ownerEmail}
+                onLogout={handleLogout}
+              />
+            </div>
           )}
         </div>
       </main>
@@ -665,7 +814,7 @@ export default function AdminPage() {
           onClose={() => setSelectedUserForModal(null)}
           onUpdateStatus={handleUpdateUserStatus}
           onUpdatePlan={handleUpdateUserPlan}
-          onRefresh={fetchUsers}
+          onRefresh={() => void fetchUsers(true)}
         />
       )}
     </div>

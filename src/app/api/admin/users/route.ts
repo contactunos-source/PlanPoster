@@ -15,12 +15,14 @@ export async function GET(req: NextRequest) {
     const plan = url.searchParams.get('plan') || undefined;
     const page = parseInt(url.searchParams.get('page') || '1', 10);
     const limit = parseInt(url.searchParams.get('limit') || '20', 10);
+    const fresh = url.searchParams.get('fresh') === '1';
 
-    const result = await AdminDataService.getUsers({ search, status, plan, page, limit });
+    const result = await AdminDataService.getUsers({ search, status, plan, page, limit, fresh });
     return NextResponse.json({ success: true, ...result });
-  } catch (err: any) {
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Failed to query users';
     return NextResponse.json(
-      { success: false, error: err?.message || 'Failed to query users' },
+      { success: false, error: message },
       { status: 500 }
     );
   }
