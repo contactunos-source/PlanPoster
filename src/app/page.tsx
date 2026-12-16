@@ -958,6 +958,11 @@ export default function LandingPage() {
                     title: 'LinkedIn',
                     href: 'https://www.linkedin.com/company/145441582/',
                   },
+                  {
+                    platform: 'threads' as const,
+                    title: 'Threads',
+                    href: 'https://www.threads.com/@planposteroffical',
+                  },
                 ].map((social) => (
                   <a
                     key={social.platform}
