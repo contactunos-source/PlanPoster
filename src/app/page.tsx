@@ -341,17 +341,17 @@ export default function LandingPage() {
                 </div>
               </div>
 
-              {/* Capsule Well */}
+              {/* Capsule Well (Translucent Frosted Glass over Mint Whisper) */}
               <div
-                className="relative w-36 sm:w-52 lg:w-64 h-12 sm:h-16 lg:h-[74px] rounded-full overflow-hidden flex items-center justify-end pr-5 sm:pr-7 border border-[#D4D8DF]"
+                className="relative w-36 sm:w-52 lg:w-64 h-12 sm:h-16 lg:h-[74px] rounded-full overflow-hidden flex items-center justify-end pr-5 sm:pr-7 border border-[#CFE3D6]"
                 style={{
-                  background: 'linear-gradient(180deg, #E2E5EA 0%, #EEF0F3 54%, #E6E9EE 100%)',
+                  background: 'linear-gradient(180deg, #E4F0E8 0%, #F4FAF6 54%, #E8F3EC 100%)',
                   boxShadow:
-                    'inset 0 5px 12px rgba(15,23,42,0.12), inset 0 -2px 4px rgba(255,255,255,0.88), 0 8px 20px rgba(15,23,42,0.05)',
+                    'inset 0 5px 12px rgba(35,64,44,0.09), inset 0 -2px 5px rgba(255,255,255,0.94), 0 10px 24px rgba(56,102,70,0.07)',
                 }}
               >
                 {/* Tucked Glossy Threads Card */}
-                <div className="w-11 h-11 sm:w-14 sm:h-14 rounded-2xl bg-white border border-gray-200 shadow-md flex items-center justify-center rotate-[18deg] translate-y-2">
+                <div className="w-11 h-11 sm:w-14 sm:h-14 rounded-2xl bg-white border border-gray-200/90 shadow-md flex items-center justify-center rotate-[18deg] translate-y-2 transition-transform duration-300 hover:scale-105 hover:rotate-6">
                   <PlatformLogo platform="threads" className="w-5 h-5 sm:w-6 sm:h-6 text-gray-950" />
                 </div>
               </div>
@@ -361,7 +361,7 @@ export default function LandingPage() {
           {/* ROW 2: [Facebook Tile] + "social media" + [LinkedIn Tile] */}
           <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-6 lg:gap-8">
             {/* Floating Left Facebook Card */}
-            <div className="w-11 h-11 sm:w-16 sm:h-16 rounded-2xl bg-white border border-gray-100 shadow-[0_14px_32px_rgba(15,23,42,0.09),0_2px_6px_rgba(15,23,42,0.04)] flex items-center justify-center -rotate-6 shrink-0">
+            <div className="w-11 h-11 sm:w-16 sm:h-16 rounded-2xl bg-white border border-gray-100 shadow-[0_14px_32px_rgba(15,23,42,0.09),0_2px_6px_rgba(15,23,42,0.04)] flex items-center justify-center -rotate-6 shrink-0 transition-transform duration-300 hover:scale-110 hover:rotate-0">
               <PlatformLogo platform="facebook" className="w-5 h-5 sm:w-7 sm:h-7 text-[#1877F2]" />
             </div>
 
@@ -370,35 +370,35 @@ export default function LandingPage() {
             </span>
 
             {/* Floating Right LinkedIn Card */}
-            <div className="w-11 h-11 sm:w-16 sm:h-16 rounded-2xl bg-white border border-gray-100 shadow-[0_14px_32px_rgba(15,23,42,0.09),0_2px_6px_rgba(15,23,42,0.04)] flex items-center justify-center rotate-6 shrink-0">
+            <div className="w-11 h-11 sm:w-16 sm:h-16 rounded-2xl bg-white border border-gray-100 shadow-[0_14px_32px_rgba(15,23,42,0.09),0_2px_6px_rgba(15,23,42,0.04)] flex items-center justify-center rotate-6 shrink-0 transition-transform duration-300 hover:scale-110 hover:rotate-0">
               <PlatformLogo platform="linkedin" className="w-5 h-5 sm:w-7 sm:h-7 text-[#0A66C2]" />
             </div>
           </div>
 
-          {/* ROW 3: Glossy Dark Capsule 2 with Floating Cards + "publishing platform." */}
+          {/* ROW 3: Translucent Frosted Mint Capsule 2 with Floating Cards + "publishing platform." */}
           <div className="flex flex-wrap lg:flex-nowrap items-center justify-center lg:justify-end gap-4 sm:gap-6 pt-1">
-            {/* Bottom Soft Platinum Gray 3D Capsule Slot */}
+            {/* Bottom Mint Whisper Frosted Glass Capsule Slot */}
             <div className="relative inline-flex items-center order-2 sm:order-1 shrink-0">
               <div
-                className="relative w-32 sm:w-48 lg:w-52 h-12 sm:h-16 lg:h-[74px] rounded-full overflow-hidden flex items-center justify-start pl-5 sm:pl-6 border border-[#D4D8DF]"
+                className="relative w-32 sm:w-48 lg:w-52 h-12 sm:h-16 lg:h-[74px] rounded-full overflow-hidden flex items-center justify-start pl-5 sm:pl-6 border border-[#CFE3D6]"
                 style={{
-                  background: 'linear-gradient(180deg, #E2E5EA 0%, #EEF0F3 54%, #E6E9EE 100%)',
+                  background: 'linear-gradient(180deg, #E4F0E8 0%, #F4FAF6 54%, #E8F3EC 100%)',
                   boxShadow:
-                    'inset 0 5px 12px rgba(15,23,42,0.12), inset 0 -2px 4px rgba(255,255,255,0.88), 0 8px 20px rgba(15,23,42,0.05)',
+                    'inset 0 5px 12px rgba(35,64,44,0.09), inset 0 -2px 5px rgba(255,255,255,0.94), 0 10px 24px rgba(56,102,70,0.07)',
                 }}
               >
                 {/* Tucked LinkedIn Card Inside Slot */}
-                <div className="w-10 h-10 sm:w-14 sm:h-14 rounded-2xl bg-white border border-gray-200 shadow-md flex items-center justify-center -rotate-12 -translate-y-1">
+                <div className="w-10 h-10 sm:w-14 sm:h-14 rounded-2xl bg-white border border-gray-200/90 shadow-md flex items-center justify-center -rotate-12 -translate-y-1 transition-transform duration-300 hover:scale-105 hover:rotate-0">
                   <PlatformLogo platform="linkedin" className="w-5 h-5 sm:w-6 sm:h-6 text-[#0A66C2]" />
                 </div>
               </div>
 
               {/* Popping Out Foreground Facebook & Threads Cards */}
-              <div className="absolute -bottom-5 sm:-bottom-6 right-5 sm:right-7 z-20 w-11 h-11 sm:w-14 sm:h-14 rounded-2xl bg-white border border-gray-100 shadow-[0_14px_30px_rgba(15,23,42,0.13)] flex items-center justify-center rotate-[-10deg]">
+              <div className="absolute -bottom-5 sm:-bottom-6 right-5 sm:right-7 z-20 w-11 h-11 sm:w-14 sm:h-14 rounded-2xl bg-white border border-gray-100 shadow-[0_14px_30px_rgba(15,23,42,0.13)] flex items-center justify-center rotate-[-10deg] transition-transform duration-300 hover:scale-110 hover:rotate-0">
                 <PlatformLogo platform="facebook" className="w-5 h-5 sm:w-6 sm:h-6 text-[#1877F2]" />
               </div>
 
-              <div className="hidden sm:flex absolute -bottom-10 -right-5 z-10 w-12 h-12 rounded-2xl bg-white border border-gray-100 shadow-[0_14px_28px_rgba(15,23,42,0.11)] items-center justify-center rotate-[14deg]">
+              <div className="hidden sm:flex absolute -bottom-10 -right-5 z-10 w-12 h-12 rounded-2xl bg-white border border-gray-100 shadow-[0_14px_28px_rgba(15,23,42,0.11)] items-center justify-center rotate-[14deg] transition-transform duration-300 hover:scale-110 hover:rotate-0">
                 <PlatformLogo platform="threads" className="w-5 h-5 text-gray-950" />
               </div>
             </div>
@@ -409,10 +409,10 @@ export default function LandingPage() {
                 .
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute -bottom-2 -right-3 w-10 h-10 rounded-full opacity-55"
+                  className="pointer-events-none absolute -bottom-2 -right-3 w-10 h-10 rounded-full opacity-65"
                   style={{
                     background:
-                      'radial-gradient(circle, rgba(209,213,219,0.7) 0%, rgba(255,255,255,0) 72%)',
+                      'radial-gradient(circle, rgba(202,230,209,0.75) 0%, rgba(255,255,255,0) 72%)',
                   }}
                 />
               </span>
@@ -420,18 +420,18 @@ export default function LandingPage() {
           </div>
         </div>
 
-        {/* Centered Primary Hero CTA */}
+        {/* Centered Primary Hero CTA (Matching Mint Whisper Frosted Polish) */}
         <div className="mt-14 sm:mt-16 flex justify-center">
           <Link
             href={isLoggedIn ? '/dashboard' : '/login?mode=signup'}
-            className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full text-xs sm:text-sm font-bold text-[#14161A] border border-[#D1D5DB] hover:border-[#BFC5CF] transition-all hover:scale-[1.02] active:scale-[0.99]"
+            className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full text-xs sm:text-sm font-bold text-[#182B1E] border border-[#C6DED0] hover:border-[#9CC7A8] transition-all hover:scale-[1.02] active:scale-[0.99]"
             style={{
-              background: 'linear-gradient(180deg, #F5F6F8 0%, #E6E8EC 100%)',
-              boxShadow: '0 8px 22px rgba(15,23,42,0.08), inset 0 1px 0 rgba(255,255,255,0.95)',
+              background: 'linear-gradient(180deg, #F6FAF7 0%, #E7F2EB 100%)',
+              boxShadow: '0 8px 22px rgba(35,64,44,0.09), inset 0 1px 0 rgba(255,255,255,0.96)',
             }}
           >
             <span>{isLoggedIn ? 'Open Dashboard' : 'Start Free'}</span>
-            <ArrowRight className="w-4 h-4 stroke-[2.25] text-[#14161A]" />
+            <ArrowRight className="w-4 h-4 stroke-[2.25] text-[#182B1E]" />
           </Link>
         </div>
       </section>
