@@ -78,6 +78,31 @@ const COMPARISON_ROWS: Array<{
   },
 ];
 
+interface CachedBillingSummary {
+  subscription: BillingSubscriptionRecord | null;
+  usage: BillingUsageRecord | null;
+}
+
+function readCachedBillingSummary(cacheKey: string): CachedBillingSummary | null {
+  if (typeof window === 'undefined' || !cacheKey) return null;
+  try {
+    const raw = sessionStorage.getItem(cacheKey);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as CachedBillingSummary;
+    if (parsed && (parsed.subscription || parsed.usage)) {
+      return parsed;
+    }
+  } catch {}
+  return null;
+}
+
+function writeCachedBillingSummary(cacheKey: string, payload: CachedBillingSummary): void {
+  if (typeof window === 'undefined' || !cacheKey) return;
+  try {
+    sessionStorage.setItem(cacheKey, JSON.stringify(payload));
+  } catch {}
+}
+
 export const PlansAndBillingsView: React.FC<PlansAndBillingsViewProps> = ({
   authUser,
   accounts = [],
@@ -85,12 +110,22 @@ export const PlansAndBillingsView: React.FC<PlansAndBillingsViewProps> = ({
 }) => {
   const authUserId = authUser?.id || '';
   const authUserEmail = authUser?.email || '';
+  const billingCacheKey = authUserId
+    ? `pb_billing_summary_v1_${authUserId}_${workspaceId || 'default'}`
+    : '';
+  const initialCachedBilling = billingCacheKey ? readCachedBillingSummary(billingCacheKey) : null;
 
   const [billingInterval, setBillingInterval] = useState<BillingInterval>('monthly');
   const [showYearlyToast, setShowYearlyToast] = useState(false);
-  const [subscriptionData, setSubscriptionData] = useState<BillingSubscriptionRecord | null>(null);
-  const [usageData, setUsageData] = useState<BillingUsageRecord | null>(null);
-  const [isLoadingBilling, setIsLoadingBilling] = useState(Boolean(authUserId));
+  const [subscriptionData, setSubscriptionData] = useState<BillingSubscriptionRecord | null>(
+    () => initialCachedBilling?.subscription || null
+  );
+  const [usageData, setUsageData] = useState<BillingUsageRecord | null>(
+    () => initialCachedBilling?.usage || null
+  );
+  const [isLoadingBilling, setIsLoadingBilling] = useState(
+    () => Boolean(authUserId) && !initialCachedBilling
+  );
   const [isCancelling, setIsCancelling] = useState(false);
   const [statusBanner, setStatusBanner] = useState<string | null>(null);
 
@@ -118,7 +153,9 @@ export const PlansAndBillingsView: React.FC<PlansAndBillingsViewProps> = ({
       return;
     }
 
-    setIsLoadingBilling(true);
+    if (!readCachedBillingSummary(billingCacheKey)) {
+      setIsLoadingBilling(true);
+    }
     try {
       const headers = await getAuthHeaders();
       const res = await fetch(
@@ -130,8 +167,14 @@ export const PlansAndBillingsView: React.FC<PlansAndBillingsViewProps> = ({
       if (res.ok) {
         const data = await res.json();
         if (data?.success) {
-          setSubscriptionData(data.subscription || null);
-          setUsageData(data.usage || null);
+          const nextSub = data.subscription || null;
+          const nextUsage = data.usage || null;
+          setSubscriptionData(nextSub);
+          setUsageData(nextUsage);
+          writeCachedBillingSummary(billingCacheKey, {
+            subscription: nextSub,
+            usage: nextUsage,
+          });
         }
       }
     } catch (err) {
@@ -139,7 +182,7 @@ export const PlansAndBillingsView: React.FC<PlansAndBillingsViewProps> = ({
     } finally {
       setIsLoadingBilling(false);
     }
-  }, [authUserId, authUserEmail, workspaceId]);
+  }, [authUserId, authUserEmail, workspaceId, billingCacheKey]);
 
   useEffect(() => {
     if (!authUserId) return;
@@ -157,8 +200,14 @@ export const PlansAndBillingsView: React.FC<PlansAndBillingsViewProps> = ({
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (!active || !data?.success) return;
-        setSubscriptionData(data.subscription || null);
-        setUsageData(data.usage || null);
+        const nextSub = data.subscription || null;
+        const nextUsage = data.usage || null;
+        setSubscriptionData(nextSub);
+        setUsageData(nextUsage);
+        writeCachedBillingSummary(billingCacheKey, {
+          subscription: nextSub,
+          usage: nextUsage,
+        });
       })
       .catch((err) => console.warn('[PlansAndBillings] Notice loading billing:', err))
       .finally(() => {
@@ -168,7 +217,7 @@ export const PlansAndBillingsView: React.FC<PlansAndBillingsViewProps> = ({
     return () => {
       active = false;
     };
-  }, [authUserId, authUserEmail, workspaceId]);
+  }, [authUserId, authUserEmail, workspaceId, billingCacheKey]);
 
   // Reveal comparison matrix smoothly on scroll
   useEffect(() => {

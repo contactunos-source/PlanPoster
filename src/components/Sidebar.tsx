@@ -19,6 +19,7 @@ import {
   CreditCard,
 } from 'lucide-react';
 import { SocialAccount } from '@/types/social';
+import { AuthUserLike } from '@/lib/organizationClient';
 import { UserAvatar } from './UserAvatar';
 import { PlatformLogo } from './SocialIcons';
 import { PlanPosterLogo } from './PlanPosterLogo';
@@ -50,7 +51,7 @@ interface SidebarProps {
   draftCount: number;
   failedCount: number;
   totalPostsCount?: number;
-  authUser?: any;
+  authUser?: (AuthUserLike & { user_metadata?: AuthUserLike['user_metadata'] & { picture?: string } }) | null;
   accounts?: SocialAccount[];
   workspaceId?: string;
   selectedInsightsAccountId?: string;
@@ -61,7 +62,7 @@ interface SidebarProps {
   onUpgradeClick?: () => void;
 }
 
-export const Sidebar: React.FC<SidebarProps> = ({
+export const Sidebar: React.FC<SidebarProps> = React.memo(function Sidebar({
   activeTab,
   setActiveTab,
   openCreateModal,
@@ -78,7 +79,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onCloseMobile,
   onLogoClick,
   onUpgradeClick,
-}) => {
+}) {
   const connectedAccounts = accounts.filter((a) => a.status === 'connected' || !a.status);
   const displayName =
     authUser?.user_metadata?.full_name ||
@@ -201,9 +202,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
   };
 
   const activeNavPillClass =
-    'bg-white/85 backdrop-blur-md text-gray-900 font-semibold border border-white ring-1 ring-[#386646]/[0.09] shadow-[0_4px_14px_rgba(15,23,42,0.06),0_1px_2px_rgba(15,23,42,0.03),inset_0_1px_0_rgba(255,255,255,1)]';
+    'bg-white/95 text-gray-900 font-semibold border border-gray-200/80 ring-1 ring-[#386646]/[0.09] shadow-[0_3px_10px_rgba(15,23,42,0.05),0_1px_2px_rgba(15,23,42,0.03)]';
   const inactiveNavPillClass =
-    'text-gray-600 border border-transparent hover:bg-white/55 hover:text-gray-950 hover:shadow-[0_2px_8px_rgba(15,23,42,0.04)]';
+    'text-gray-600 border border-transparent hover:bg-white/80 hover:text-gray-950';
 
   return (
     <>
@@ -217,7 +218,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-72 sm:w-80 lg:w-64 bg-white lg:bg-gradient-to-b lg:from-white/85 lg:via-white/75 lg:to-[#F4F8F5]/85 lg:backdrop-blur-xl border-r border-gray-200/80 lg:border lg:border-white/95 lg:ring-1 lg:ring-slate-900/[0.05] lg:my-2.5 lg:ml-2.5 lg:h-[calc(100vh-1.25rem)] lg:rounded-3xl shadow-[0_10px_32px_rgba(15,23,42,0.05),0_2px_10px_rgba(15,23,42,0.03)] flex flex-col h-screen select-none shrink-0 font-sans transition-transform duration-200 ease-out lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 w-72 sm:w-80 lg:w-64 bg-white lg:bg-gradient-to-b lg:from-white lg:via-white lg:to-[#F6FAF7] border-r border-gray-200/80 lg:border lg:border-gray-200/80 lg:ring-1 lg:ring-slate-900/[0.04] lg:my-2.5 lg:ml-2.5 lg:h-[calc(100vh-1.25rem)] lg:rounded-3xl shadow-[0_8px_24px_rgba(15,23,42,0.05),0_2px_8px_rgba(15,23,42,0.03)] flex flex-col h-screen select-none shrink-0 font-sans transition-transform duration-150 ease-out will-change-transform lg:static lg:translate-x-0 ${
           isMobileOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full lg:translate-x-0'
         }`}
       >
@@ -251,7 +252,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <nav className="space-y-1">
               <button
                 onClick={() => handleTabClick('new-post')}
-                className={`w-full flex items-center space-x-2.5 px-3 py-2 rounded-full text-xs font-medium transition-all cursor-pointer ${
+                className={`w-full flex items-center space-x-2.5 px-3 py-2 rounded-full text-xs font-medium transition-colors duration-150 cursor-pointer ${
                   activeTab === 'new-post' || activeTab === 'create-composer'
                     ? activeNavPillClass
                     : inactiveNavPillClass
@@ -271,7 +272,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <nav className="space-y-1">
               <button
                 onClick={() => handleTabClick('posts-all')}
-                className={`w-full flex items-center space-x-2.5 px-3 py-2 rounded-full text-xs font-medium transition-all cursor-pointer ${
+                className={`w-full flex items-center space-x-2.5 px-3 py-2 rounded-full text-xs font-medium transition-colors duration-150 cursor-pointer ${
                   activeTab.startsWith('posts-')
                     ? activeNavPillClass
                     : inactiveNavPillClass
@@ -282,7 +283,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </button>
               <button
                 onClick={() => handleTabClick('calendar')}
-                className={`w-full flex items-center space-x-2.5 px-3 py-2 rounded-full text-xs font-medium transition-all cursor-pointer ${
+                className={`w-full flex items-center space-x-2.5 px-3 py-2 rounded-full text-xs font-medium transition-colors duration-150 cursor-pointer ${
                   activeTab === 'calendar'
                     ? activeNavPillClass
                     : inactiveNavPillClass
@@ -302,7 +303,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 handleTabClick('insights');
                 if (onSelectInsightsAccount) onSelectInsightsAccount('all');
               }}
-              className={`w-full flex items-center justify-between px-3 py-2 rounded-full text-xs font-medium transition-all cursor-pointer ${
+              className={`w-full flex items-center justify-between px-3 py-2 rounded-full text-xs font-medium transition-colors duration-150 cursor-pointer ${
                 activeTab === 'insights'
                   ? activeNavPillClass
                   : inactiveNavPillClass
@@ -364,7 +365,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <nav className="space-y-1">
               <button
                 onClick={() => handleTabClick('connections')}
-                className={`w-full flex items-center space-x-2.5 px-3 py-2 rounded-full text-xs font-medium transition-all cursor-pointer ${
+                className={`w-full flex items-center space-x-2.5 px-3 py-2 rounded-full text-xs font-medium transition-colors duration-150 cursor-pointer ${
                   activeTab === 'connections'
                     ? activeNavPillClass
                     : inactiveNavPillClass
@@ -375,7 +376,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </button>
               <button
                 onClick={() => handleTabClick('analytics')}
-                className={`w-full flex items-center space-x-2.5 px-3 py-2 rounded-full text-xs font-medium transition-all cursor-pointer ${
+                className={`w-full flex items-center space-x-2.5 px-3 py-2 rounded-full text-xs font-medium transition-colors duration-150 cursor-pointer ${
                   activeTab === 'analytics'
                     ? activeNavPillClass
                     : inactiveNavPillClass
@@ -386,7 +387,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </button>
               <button
                 onClick={() => handleTabClick('plans-billings')}
-                className={`w-full flex items-center space-x-2.5 px-3 py-2 rounded-full text-xs font-medium transition-all cursor-pointer ${
+                className={`w-full flex items-center space-x-2.5 px-3 py-2 rounded-full text-xs font-medium transition-colors duration-150 cursor-pointer ${
                   activeTab === 'plans-billings'
                     ? activeNavPillClass
                     : inactiveNavPillClass
@@ -397,7 +398,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </button>
               <button
                 onClick={() => handleTabClick('settings')}
-                className={`w-full flex items-center space-x-2.5 px-3 py-2 rounded-full text-xs font-medium transition-all cursor-pointer ${
+                className={`w-full flex items-center space-x-2.5 px-3 py-2 rounded-full text-xs font-medium transition-colors duration-150 cursor-pointer ${
                   activeTab === 'settings'
                     ? activeNavPillClass
                     : inactiveNavPillClass
@@ -532,4 +533,4 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </aside>
     </>
   );
-};
+});

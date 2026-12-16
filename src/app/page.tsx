@@ -2,297 +2,223 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import {
   ArrowRight,
-  Sparkles,
-  CheckCircle2,
-  Clock,
-  ShieldCheck,
-  Zap,
-  Share2,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
+  ArrowUpRight,
+  Calendar,
   Check,
-  Eye,
-  Lightbulb,
+  CheckCircle2,
+  ChevronDown,
+  Layers,
+  Menu,
+  ShieldCheck,
+  Sparkles,
+  Star,
+  TrendingUp,
+  X,
 } from 'lucide-react';
+import { PlanPosterLogo } from '@/components/PlanPosterLogo';
 import { PlatformLogo } from '@/components/SocialIcons';
-import { PlanPosterLogo, PlanPosterIcon } from '@/components/PlanPosterLogo';
 import { OFFICIAL_PLANS, BillingInterval } from '@/lib/pricing-config';
+import { SocialPlatform } from '@/types/social';
 
-// Supported channels for integration arc
-const INTEGRATION_PLATFORMS = [
-  {
-    id: 'youtube',
-    name: 'YouTube Studio API',
-    subtitle: 'Direct 4K video uploads, custom thumbnail frame extraction, tags & official analytics',
-    badge: 'Official Partner API',
-    color: '#FF0000',
-    capabilities: 'Shorts • Long-Form • Thumbnails • COPPA',
-  },
+interface ChannelShowcaseItem {
+  id: Extract<SocialPlatform, 'instagram' | 'facebook' | 'linkedin' | 'threads'>;
+  name: string;
+  tag: string;
+  headline: string;
+  summary: string;
+  formats: string[];
+  accentBg: string;
+  accentText: string;
+}
+
+const SUPPORTED_CHANNELS: ChannelShowcaseItem[] = [
   {
     id: 'instagram',
-    name: 'Instagram Professional',
-    subtitle: 'Direct feed scheduling, automatic 9:16 reels, carousels, and first-comment auto-pinning',
-    badge: 'Meta Graph v20.0',
-    color: '#E4405F',
-    capabilities: 'Reels • Carousels • Single Photo • Insights',
+    name: 'Instagram',
+    tag: 'Visual Publishing',
+    headline: 'Reels, Carousels & Stories on schedule',
+    summary:
+      'Plan your visual grid, set cover frames, tag collaborators, and schedule Reels or Stories effortlessly.',
+    formats: ['Feed Posts & Carousels', 'HD Reels with Custom Covers', 'Automated Stories'],
+    accentBg: 'bg-pink-50 border-pink-200/80',
+    accentText: 'text-pink-700',
   },
   {
     id: 'facebook',
-    name: 'Facebook Pages API',
-    subtitle: 'Multi-page publishing, HD video reels, link previews, and engagement tracking',
-    badge: 'Meta Graph v20.0',
-    color: '#1877F2',
-    capabilities: 'Business Pages • Creator Profiles • Video Feed',
+    name: 'Facebook',
+    tag: 'Page Growth',
+    headline: 'Consistent Page updates & video distribution',
+    summary:
+      'Publish photo posts, Reels, Stories, and community announcements to your Pages without manual uploads.',
+    formats: ['Page Photo & Link Posts', 'Facebook Reels & Videos', 'Page Stories'],
+    accentBg: 'bg-blue-50 border-blue-200/80',
+    accentText: 'text-blue-700',
   },
   {
     id: 'linkedin',
-    name: 'LinkedIn REST API',
-    subtitle: 'Company page & personal profile updates, technical articles, and rich document carousels',
-    badge: 'Community Management API',
-    color: '#0A66C2',
-    capabilities: 'Company Updates • Article Sharing • Analytics',
+    name: 'LinkedIn',
+    tag: 'Authority & B2B',
+    headline: 'Professional articles, carousels & company posts',
+    summary:
+      'Build executive presence across personal profiles and company pages with clean formatting and timed delivery.',
+    formats: ['Personal Profile Updates', 'Company Page Publishing', 'Video & Document Posts'],
+    accentBg: 'bg-sky-50 border-sky-200/80',
+    accentText: 'text-sky-700',
   },
   {
-    id: 'tiktok',
-    name: 'TikTok Direct Share',
-    subtitle: 'Vertical 9:16 video publishing, sound hooks, and creator analytics',
-    badge: 'Direct Share API',
-    color: '#000000',
-    capabilities: 'Vertical Reels • Video Hooks • Reach Metrics',
+    id: 'threads',
+    name: 'Threads',
+    tag: 'Conversations',
+    headline: 'Fast conversation starters & rich media',
+    summary:
+      'Share crisp updates, high-resolution images, and short videos to stay top of mind throughout the week.',
+    formats: ['Text Updates & Notes', 'Image & Carousel Posts', 'Short-Form Video'],
+    accentBg: 'bg-gray-100 border-gray-300/80',
+    accentText: 'text-gray-900',
   },
 ];
 
-// Testimonials data for the Envelope showcase
-const TESTIMONIALS = [
+const CORE_CAPABILITIES = [
   {
-    name: 'Sarah Mitchell',
-    role: 'Head of Content at Nova Studios',
-    avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=160&auto=format&fit=crop&q=80',
-    rating: 5.0,
-    quote:
-      'Plan Poster has completely streamlined our video distribution. What used to take our agency 3 hours across 5 open tabs every morning now takes 3 minutes. The custom thumbnail frame extractor for YouTube alone is worth the subscription.',
+    code: '01',
+    icon: Calendar,
+    title: 'Visual Content Calendar',
+    summary:
+      'Plan days or weeks in one clear timeline, drag to adjust dates, and keep every channel consistently active.',
   },
   {
-    name: 'James Carter',
-    role: 'YouTube Creator & Founder (180K Subs)',
-    avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=160&auto=format&fit=crop&q=80',
-    rating: 5.0,
-    quote:
-      'The platform is incredibly smooth and easy to use. The autonomous scheduler publishes faithfully even when my laptop is shut. Our cross-platform impressions grew by 240% in our first 60 days.',
+    code: '02',
+    icon: Layers,
+    title: 'Tailored Multi-Channel Composer',
+    summary:
+      'Create once and fine-tune captions, media formats, and post types individually for Instagram, Facebook, LinkedIn, and Threads.',
   },
   {
-    name: 'Elena Rostova',
-    role: 'Growth Marketing Director at ScaleFlow',
-    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=160&auto=format&fit=crop&q=80',
-    rating: 5.0,
-    quote:
-      'The multi-tenant workspace separation is a lifesaver for managing client brand accounts. No token expiration panics, no broken aspect ratios—everything publishes deterministically.',
+    code: '03',
+    icon: TrendingUp,
+    title: 'Clear Performance Insights',
+    summary:
+      'See reach, engagement trends, and top-performing posts across every connected account in one calm dashboard.',
   },
 ];
 
-const FAQS = [
+const COMPARISON_ITEMS = [
   {
-    q: 'Do I need to keep my laptop open or browser tab running for posts to publish?',
-    a: 'No. Plan Poster runs an autonomous background scheduling daemon that continuously monitors scheduled queues every 10 seconds. Once scheduled, your post dispatches deterministically to the target networks on time, even if your device is completely powered down.',
+    criterion: 'Post allowance on paid plans',
+    planPoster: 'Unlimited posts on every paid plan',
+    buffer: 'Capped queues or steep per-channel upgrades',
+    postiz: 'Varies by tier and seat limits',
   },
   {
-    q: 'How does YouTube, Instagram, and Facebook connection work?',
-    a: 'We integrate with official Google YouTube Data API v3 and Meta Graph API v20.0 using OAuth 2.0. In one click, you approve access, and Plan Poster discovers all verified YouTube channels, Instagram accounts, and Facebook Pages you manage with official long-lived security tokens.',
+    criterion: 'Setup experience',
+    planPoster: 'Ready in seconds, zero configuration needed',
+    buffer: 'Simple web app, legacy split workflows',
+    postiz: 'Requires hosting or extra setup steps',
   },
   {
-    q: 'Are my client workspaces isolated from other accounts?',
-    a: 'Yes, 100%. Every user account is bound to a dedicated workspace ID in Supabase PostgreSQL with strict Row-Level Security. Connected credentials, drafts, media, and scheduler queues are completely isolated to guarantee zero cross-tenant leakage.',
+    criterion: 'Failed post policy',
+    planPoster: 'Failed posts never count toward free quota',
+    buffer: 'Manual queue recovery required',
+    postiz: 'Basic retry handling',
   },
   {
-    q: 'How does the YouTube custom thumbnail frame extractor work?',
-    a: 'When you upload a video in the Plan Poster Studio composer, our client-side video processor extracts timestamped video frames across the video and offers an interactive scrubber so you can choose any exact second of your video as the official thumbnail, or upload your own 16:9 image.',
+    criterion: 'Multi-format studio',
+    planPoster: 'Posts, Reels, Stories & Carousels built in',
+    buffer: 'Higher pricing required for advanced scheduling',
+    postiz: 'Plugin-heavy interface for routine publishing',
   },
   {
-    q: 'Where are my media attachments and images stored?',
-    a: 'Images and videos are stored in dedicated cloud storage with permanent Content-Type headers, ensuring instant previews and flawless delivery to YouTube, Meta, and LinkedIn.',
+    criterion: 'Pricing clarity',
+    planPoster: 'Free plan + transparent plans from ₹999/mo',
+    buffer: 'Per-channel pricing multiplies quickly',
+    postiz: 'Higher monthly commitment per workspace',
   },
 ];
 
-function IntegrationShowcase() {
-  const [activeIntegrationIndex, setActiveIntegrationIndex] = useState(0);
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setActiveIntegrationIndex((prev) => (prev + 1) % INTEGRATION_PLATFORMS.length);
-    }, 4500);
-    return () => clearInterval(timer);
-  }, []);
-
-  const activeIntegration = INTEGRATION_PLATFORMS[activeIntegrationIndex];
-
-  return (
-    <div className="relative pt-16 pb-8 max-w-2xl mx-auto">
-      {/* Subtle curved arc baseline */}
-      <div className="flex items-center justify-center gap-3 sm:gap-6">
-        {INTEGRATION_PLATFORMS.map((platform, idx) => {
-          const isActive = idx === activeIntegrationIndex;
-          const distance = Math.abs(idx - 2);
-          const translateY =
-            distance === 0 ? '-translate-y-4 scale-110' : distance === 1 ? '-translate-y-1' : 'translate-y-3 opacity-60';
-
-          return (
-            <button
-              key={platform.id}
-              type="button"
-              onClick={() => setActiveIntegrationIndex(idx)}
-              className={`w-16 h-16 sm:w-20 sm:h-20 rounded-3xl bg-white border-2 flex items-center justify-center transition-all duration-300 cursor-pointer shadow-sm ${translateY} ${
-                isActive
-                  ? 'border-gray-900 ring-4 ring-gray-100 shadow-lg'
-                  : 'border-gray-200/80 hover:border-gray-400'
-              }`}
-              title={platform.name}
-            >
-              <PlatformLogo platform={platform.id as any} className="w-8 h-8 sm:w-10 sm:h-10" />
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Active Platform Information Card */}
-      <div className="mt-8 p-6 bg-white rounded-3xl border border-gray-200/80 shadow-xs max-w-md mx-auto transition-all">
-        <div className="inline-flex items-center space-x-1.5 px-3 py-0.5 rounded-full bg-gray-100 text-gray-700 text-[10px] font-bold uppercase tracking-wider mb-2">
-          <span>{activeIntegration.badge}</span>
-        </div>
-        <h4 className="text-base font-bold text-gray-900">{activeIntegration.name}</h4>
-        <p className="text-xs text-gray-500 mt-1 leading-relaxed">
-          {activeIntegration.subtitle}
-        </p>
-        <div className="mt-3 text-[11px] font-mono text-[#1F3A28] font-semibold">
-          ✓ {activeIntegration.capabilities}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function TestimonialsShowcase() {
-  const [activeTestimonialIndex, setActiveTestimonialIndex] = useState(0);
-  const current = TESTIMONIALS[activeTestimonialIndex];
-
-  return (
-    <div className="relative mt-12 max-w-lg mx-auto">
-      <div className="relative bg-white border-2 border-gray-200 rounded-3xl p-6 sm:p-8 shadow-lg text-center transition-all">
-        <div className="w-16 h-16 rounded-full overflow-hidden mx-auto mb-3 border-2 border-white shadow-md bg-gray-100">
-          <img
-            src={current.avatar}
-            alt={current.name}
-            loading="lazy"
-            decoding="async"
-            width={64}
-            height={64}
-            onError={(e) => {
-              const target = e.target as HTMLImageElement;
-              target.onerror = null;
-              target.src = '/images/default-avatar.png';
-            }}
-            className="w-full h-full object-cover"
-          />
-        </div>
-
-        <h4 className="text-sm font-bold text-gray-900">{current.name}</h4>
-        <p className="text-[11px] text-gray-500">{current.role}</p>
-
-        <div className="flex items-center justify-center space-x-1 mt-2 text-amber-400">
-          {[...Array(5)].map((_, i) => (
-            <span key={i} className="text-sm">★</span>
-          ))}
-          <span className="text-xs font-bold text-gray-700 ml-1">5.0</span>
-        </div>
-
-        <p className="mt-4 text-xs sm:text-sm text-gray-600 leading-relaxed italic">
-          &ldquo;{current.quote}&rdquo;
-        </p>
-
-        <div className="mt-6 pt-4 border-t border-gray-100 flex items-center justify-center space-x-3">
-          <button
-            type="button"
-            onClick={() =>
-              setActiveTestimonialIndex((prev) =>
-                prev === 0 ? TESTIMONIALS.length - 1 : prev - 1
-              )
-            }
-            className="w-8 h-8 rounded-full border border-gray-200 bg-gray-50 hover:bg-gray-100 text-gray-700 flex items-center justify-center cursor-pointer transition-colors shadow-2xs"
-            title="Previous testimonial"
-          >
-            <ChevronLeft className="w-4 h-4" />
-          </button>
-
-          <div className="flex items-center space-x-1.5">
-            {TESTIMONIALS.map((_, i) => (
-              <button
-                key={i}
-                onClick={() => setActiveTestimonialIndex(i)}
-                aria-label={`View testimonial ${i + 1}`}
-                className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                  i === activeTestimonialIndex ? 'w-5 bg-gray-900' : 'w-1.5 bg-gray-300'
-                }`}
-              />
-            ))}
-          </div>
-
-          <button
-            type="button"
-            onClick={() =>
-              setActiveTestimonialIndex((prev) => (prev + 1) % TESTIMONIALS.length)
-            }
-            className="w-8 h-8 rounded-full border border-gray-200 bg-gray-50 hover:bg-gray-100 text-gray-700 flex items-center justify-center cursor-pointer transition-colors shadow-2xs"
-            title="Next testimonial"
-          >
-            <ChevronRight className="w-4 h-4" />
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function FaqAccordionSection() {
-  const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
-
-  return (
-    <div className="space-y-3">
-      {FAQS.map((faq, index) => {
-        const isOpen = openFaqIndex === index;
-        return (
-          <div
-            key={index}
-            className="rounded-2xl bg-white border border-gray-200/80 overflow-hidden transition-colors shadow-2xs"
-          >
-            <button
-              onClick={() => setOpenFaqIndex(isOpen ? null : index)}
-              className="w-full p-5 text-left flex items-center justify-between text-sm font-bold text-gray-900 hover:text-black transition-colors cursor-pointer"
-            >
-              <span>{faq.q}</span>
-              <ChevronDown
-                className={`w-4 h-4 text-gray-500 transition-transform ${
-                  isOpen ? 'rotate-180 text-black' : ''
-                }`}
-              />
-            </button>
-            {isOpen && (
-              <div className="px-5 pb-5 text-xs text-gray-600 leading-relaxed border-t border-gray-100 pt-3">
-                {faq.a}
-              </div>
-            )}
-          </div>
-        );
-      })}
-    </div>
-  );
-}
+const LANDING_FAQS = [
+  {
+    q: 'Why is Plan Poster better than Buffer?',
+    a: 'Buffer charges per connected channel and restricts advanced workflows on lower plans. Plan Poster gives you a generous free starter plan and unlocks unlimited monthly posts across every paid tier with modern Reel, Story, Carousel, and Threads scheduling in one clean workspace.',
+  },
+  {
+    q: 'Why choose Plan Poster over Postiz?',
+    a: 'Plan Poster is built for speed and clarity right out of the box. You get a refined, clutter-free studio with instant channel connection, visual calendar planning, and clear insights without managing complex setups or extra tools.',
+  },
+  {
+    q: 'Which social media channels does Plan Poster support?',
+    a: 'You can connect and schedule content directly to Instagram, Facebook Pages, LinkedIn, and Threads from one unified dashboard.',
+  },
+  {
+    q: 'How does the Free plan work?',
+    a: 'The Free plan lets you connect up to 3 social channels and publish or schedule up to 10 posts per month free forever. Failed posts never count against your allowance. Paid plans unlock unlimited posts.',
+  },
+  {
+    q: 'Can I customize my post differently for each platform?',
+    a: 'Yes. Write your core post once and customize captions, formats, and media details individually for Instagram, Facebook, LinkedIn, and Threads in the same view.',
+  },
+  {
+    q: 'Are my social accounts safe with Plan Poster?',
+    a: 'Yes. You sign in using each platform’s official authorization screen without sharing passwords, and you can connect or disconnect channels anytime with one click.',
+  },
+];
 
 export default function LandingPage() {
-  const [currentUser, setCurrentUser] = useState<any>(null);
   const [billingInterval, setBillingInterval] = useState<BillingInterval>('monthly');
   const [showYearlyToast, setShowYearlyToast] = useState(false);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [activeChannelIdx, setActiveChannelIdx] = useState(0);
+  const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const footerWordmarkBoxRef = useRef<HTMLDivElement>(null);
+  const footerWordmarkTextRef = useRef<HTMLDivElement>(null);
+
+  // Lazy session check only when user appears signed in
+  useEffect(() => {
+    if (typeof document === 'undefined' || !document.cookie.includes('pb_auth_session=1')) {
+      return;
+    }
+    let mounted = true;
+    import('@/lib/supabase')
+      .then(({ supabase }) => {
+        if (!supabase) return;
+        supabase.auth.getSession().then(({ data: { session } }) => {
+          if (mounted && session?.user) {
+            setIsLoggedIn(true);
+          }
+        });
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  // Auto-fit massive footer wordmark cleanly to container width without overflow
+  useEffect(() => {
+    const box = footerWordmarkBoxRef.current;
+    const text = footerWordmarkTextRef.current;
+    if (!box || !text) return;
+
+    const fit = () => {
+      const boxWidth = box.clientWidth;
+      if (boxWidth <= 0) return;
+      const currentSize = parseFloat(getComputedStyle(text).fontSize) || 100;
+      const textWidth = text.scrollWidth;
+      if (textWidth > 0) {
+        const target = Math.floor(Math.min(210, Math.max(40, (boxWidth * 0.96) * (currentSize / textWidth))));
+        text.style.fontSize = `${target}px`;
+      }
+    };
+
+    fit();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null;
+    ro?.observe(box);
+    return () => ro?.disconnect();
+  }, []);
 
   const handleToggleInterval = (interval: BillingInterval) => {
     if (interval === billingInterval) return;
@@ -305,543 +231,467 @@ export default function LandingPage() {
     }
   };
 
-  // Check if user is already authenticated without pulling Supabase SDK for cold anonymous visitors
-  useEffect(() => {
-    try {
-      const rawGuest = localStorage.getItem('pb_guest_session');
-      if (rawGuest) {
-        const parsedGuest = JSON.parse(rawGuest);
-        if (parsedGuest) {
-          queueMicrotask(() => setCurrentUser(parsedGuest));
-          return;
-        }
-      }
-    } catch {}
-
-    if (typeof document === 'undefined' || !document.cookie.includes('pb_auth_session=1')) {
-      return;
-    }
-
-    let unsubscribe: (() => void) | undefined;
-    import('@/lib/supabase')
-      .then(({ supabase }) => {
-        if (!supabase) return;
-        supabase.auth.getSession().then(({ data: { session } }) => {
-          if (session?.user) {
-            setCurrentUser(session.user);
-          }
-        });
-        const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
-          setCurrentUser(session?.user || null);
-        });
-        unsubscribe = () => listener.subscription.unsubscribe();
-      })
-      .catch(() => {});
-
-    return () => {
-      unsubscribe?.();
-    };
-  }, []);
-
-  // Scale footer brand wordmark edge-to-edge across every viewport width cleanly
-  const footerWordmarkBoxRef = useRef<HTMLDivElement>(null);
-  const footerWordmarkTextRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const box = footerWordmarkBoxRef.current;
-    const textEl = footerWordmarkTextRef.current;
-    if (!box || !textEl) return;
-
-    let rafId = 0;
-    const fitWordmark = () => {
-      cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(() => {
-        const availableWidth = box.clientWidth;
-        if (availableWidth <= 0) return;
-        const probeSize = 100;
-        textEl.style.fontSize = `${probeSize}px`;
-        const measuredWidth = textEl.getBoundingClientRect().width;
-        if (measuredWidth > 0) {
-          const fitted = Math.floor(probeSize * (availableWidth / measuredWidth) * 0.985 * 10) / 10;
-          textEl.style.fontSize = `${fitted}px`;
-        }
-      });
-    };
-
-    fitWordmark();
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fitWordmark) : null;
-    ro?.observe(box);
-    document.fonts?.ready?.then(fitWordmark).catch(() => {});
-
-    return () => {
-      cancelAnimationFrame(rafId);
-      ro?.disconnect();
-    };
-  }, []);
+  const activeChannel = SUPPORTED_CHANNELS[activeChannelIdx] || SUPPORTED_CHANNELS[0];
 
   return (
-    <div className="min-h-screen bg-[#fafafa] text-gray-900 font-sans selection:bg-gray-900 selection:text-white relative overflow-x-hidden">
-      {/* ================= 1. FLOATING PILL NAVBAR (Inspired by Reference Video) ================= */}
-      <div className="fixed top-4 left-0 right-0 z-50 px-4 pointer-events-none">
-        <nav className="max-w-4xl mx-auto bg-white/95 md:bg-white/90 md:backdrop-blur-md border border-gray-200/80 rounded-full px-5 py-2.5 shadow-sm shadow-gray-200/50 flex items-center justify-between pointer-events-auto transition-all">
-          {/* Logo */}
-          <PlanPosterLogo size="sm" href="/" />
-
-          {/* Navigation Items */}
-          <div className="hidden md:flex items-center space-x-7 text-xs font-semibold text-gray-600">
-            <a href="#features" className="hover:text-black transition-colors">
-              Product
+    <div className="min-h-screen bg-white text-gray-950 font-sans selection:bg-gray-950 selection:text-white relative overflow-x-hidden">
+      {/* ================= 1. CLEAN ARCHITECTURAL HEADER ================= */}
+      <header className="sticky top-0 z-50 bg-white/95 border-b border-gray-100">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+          {/* Left: Circular Dark Jump Button + Navigation Links */}
+          <div className="flex items-center gap-6">
+            <a
+              href="#channels"
+              aria-label="Explore channels"
+              className="w-9 h-9 rounded-full bg-gray-950 hover:bg-black text-white flex items-center justify-center transition-transform hover:scale-105 shrink-0"
+            >
+              <Sparkles className="w-4 h-4" />
             </a>
-            <a href="#features" className="hover:text-black transition-colors">
+
+            <nav className="hidden md:flex items-center gap-6 text-xs font-semibold text-gray-600">
+              <a href="#features" className="hover:text-gray-950 transition-colors">
+                Features
+              </a>
+              <a href="#channels" className="hover:text-gray-950 transition-colors">
+                Channels
+              </a>
+              <a href="#compare" className="hover:text-gray-950 transition-colors">
+                Compare
+              </a>
+              <a href="#pricing" className="hover:text-gray-950 transition-colors">
+                Pricing
+              </a>
+              <a href="#faq" className="hover:text-gray-950 transition-colors">
+                FAQ
+              </a>
+            </nav>
+          </div>
+
+          {/* Center: Plan Poster Brand Mark */}
+          <div className="shrink-0">
+            <PlanPosterLogo size="md" href="/" />
+          </div>
+
+          {/* Right: Circular Pill CTAs (Matching Reference Aesthetic) */}
+          <div className="flex items-center gap-2.5">
+            {!isLoggedIn && (
+              <Link
+                href="/login"
+                className="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-full border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-900 transition-colors"
+              >
+                <span>Sign in</span>
+              </Link>
+            )}
+
+            <Link
+              href={isLoggedIn ? '/dashboard' : '/login?mode=signup'}
+              className="inline-flex items-center gap-2.5 pl-4 pr-1.5 py-1.5 rounded-full bg-gray-950 hover:bg-black text-white text-xs font-semibold transition-all shadow-xs group"
+            >
+              <span>{isLoggedIn ? 'Dashboard' : 'Start Free'}</span>
+              <span className="w-7 h-7 rounded-full bg-white text-gray-950 flex items-center justify-center group-hover:scale-105 transition-transform">
+                <ArrowUpRight className="w-3.5 h-3.5 stroke-[2.25]" />
+              </span>
+            </Link>
+
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-label="Toggle menu"
+              className="md:hidden w-9 h-9 rounded-full border border-gray-200 flex items-center justify-center text-gray-800 hover:bg-gray-50 cursor-pointer"
+            >
+              {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile Nav Drawer */}
+        {mobileMenuOpen && (
+          <div className="md:hidden border-t border-gray-100 bg-white px-4 py-4 space-y-2 text-sm font-semibold text-gray-700">
+            <a href="#features" onClick={() => setMobileMenuOpen(false)} className="block py-1.5 hover:text-black">
               Features
             </a>
-            <a href="#integrations" className="hover:text-black transition-colors">
+            <a href="#channels" onClick={() => setMobileMenuOpen(false)} className="block py-1.5 hover:text-black">
               Channels
             </a>
-            <a href="#pricing" className="hover:text-black transition-colors">
+            <a href="#compare" onClick={() => setMobileMenuOpen(false)} className="block py-1.5 hover:text-black">
+              Why Plan Poster
+            </a>
+            <a href="#pricing" onClick={() => setMobileMenuOpen(false)} className="block py-1.5 hover:text-black">
               Pricing
             </a>
-            <a href="#faq" className="hover:text-black transition-colors">
+            <a href="#faq" onClick={() => setMobileMenuOpen(false)} className="block py-1.5 hover:text-black">
               FAQ
             </a>
-          </div>
-
-          {/* Right Action Button */}
-          <div className="flex items-center space-x-3">
-            {currentUser ? (
-              <Link
-                href="/dashboard"
-                className="px-4 py-1.5 rounded-full text-xs font-bold bg-black hover:bg-gray-800 text-white flex items-center space-x-1.5 shadow-xs transition-all cursor-pointer"
-              >
-                <span>Dashboard</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+            {!isLoggedIn && (
+              <Link href="/login" className="block py-1.5 text-black">
+                Sign in
               </Link>
-            ) : (
-              <>
-                <Link
-                  href="/login"
-                  className="px-3 py-1.5 rounded-full text-xs font-semibold text-gray-700 hover:text-black transition-colors"
-                >
-                  Sign in
-                </Link>
-                <Link
-                  href="/login?mode=signup"
-                  className="px-4 py-1.5 rounded-full text-xs font-bold bg-black hover:bg-gray-800 text-white flex items-center space-x-1.5 shadow-xs hover:shadow-md transition-all cursor-pointer"
-                >
-                  <span>Start Free</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
-              </>
             )}
           </div>
-        </nav>
-      </div>
+        )}
+      </header>
 
-      {/* ================= 2. HERO SECTION WITH CONNECTED NODE NETWORK (Video Frame 00:00) ================= */}
-      <section className="pt-32 pb-20 px-6 max-w-5xl mx-auto text-center relative">
-        {/* Lightweight Ambient Glow (no GPU blur filter on mobile) */}
-        <div className="absolute top-12 left-1/2 -translate-x-1/2 w-[26rem] h-[26rem] rounded-full -z-10 pointer-events-none bg-[radial-gradient(circle,rgba(202,230,209,0.5)_0%,rgba(255,255,255,0)_70%)]" />
-
-        {/* Central Interactive Node with Bus Connection Lines (Frame 00:00 visual recreated) */}
-        <div className="relative w-full max-w-xl mx-auto h-56 mb-8 flex items-center justify-center">
-          {/* SVG Connection Lines / Circuit Network */}
-          <svg
-            className="absolute inset-0 w-full h-full pointer-events-none stroke-gray-200/90"
-            viewBox="0 0 576 224"
-            fill="none"
-          >
-            {/* Left Connections */}
-            <path d="M 288 112 C 220 112, 180 40, 100 40" strokeWidth="1.5" strokeDasharray="3 3" />
-            <path d="M 288 112 C 200 112, 170 112, 80 112" strokeWidth="1.5" />
-            <path d="M 288 112 C 210 112, 180 184, 110 184" strokeWidth="1.5" strokeDasharray="4 4" />
-
-            {/* Right Connections */}
-            <path d="M 288 112 C 356 112, 396 40, 476 40" strokeWidth="1.5" strokeDasharray="3 3" />
-            <path d="M 288 112 C 376 112, 406 112, 496 112" strokeWidth="1.5" />
-            <path d="M 288 112 C 366 112, 396 184, 466 184" strokeWidth="1.5" strokeDasharray="4 4" />
-          </svg>
-
-          {/* Central Main Hub Squircle Card */}
-          <div className="relative z-10 w-20 h-20 sm:w-24 sm:h-24 rounded-3xl bg-gradient-to-tr from-purple-600 via-indigo-600 to-purple-500 text-white shadow-xl shadow-purple-500/25 flex items-center justify-center transform hover:scale-105 transition-transform duration-300">
-            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-white/20 flex items-center justify-center border border-white/30 shadow-inner">
-              <Check className="w-6 h-6 sm:w-7 sm:h-7 stroke-[3] text-white" />
-            </div>
-          </div>
-
-          {/* Floating Orbit Node 1: Top Left (AI Lightbulb) */}
-          <div className="absolute top-2 left-16 sm:left-20 w-11 h-11 rounded-2xl bg-amber-400 text-amber-950 shadow-md shadow-amber-400/25 flex items-center justify-center sm:animate-bounce [animation-duration:3.2s] motion-reduce:animate-none">
-            <Lightbulb className="w-5 h-5 fill-amber-950/20" />
-          </div>
-
-          {/* Floating Orbit Node 2: Mid Left (Creator Avatar) */}
-          <div className="absolute top-1/2 -translate-y-1/2 left-4 sm:left-8 w-12 h-12 rounded-2xl bg-white p-0.5 shadow-md border border-gray-100">
-            <img
-              src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&auto=format&fit=crop&q=80"
-              alt="Creator"
-              loading="lazy"
-              decoding="async"
-              fetchPriority="low"
-              width={48}
-              height={48}
-              onError={(e) => {
-                const target = e.target as HTMLImageElement;
-                target.onerror = null;
-                target.src = '/images/default-avatar.png';
-              }}
-              className="w-full h-full object-cover rounded-[14px]"
-            />
-          </div>
-
-          {/* Floating Orbit Node 3: Bottom Left (Social Cyan Pill) */}
-          <div className="absolute bottom-2 left-18 sm:left-24 w-11 h-11 rounded-2xl bg-cyan-400 text-white shadow-md shadow-cyan-400/25 flex items-center justify-center sm:animate-bounce [animation-duration:3.8s] motion-reduce:animate-none">
-            <Share2 className="w-5 h-5" />
-          </div>
-
-          {/* Floating Orbit Node 4: Top Right (YouTube Red Bolt) */}
-          <div className="absolute top-2 right-16 sm:right-20 w-11 h-11 rounded-2xl bg-red-600 text-white shadow-md shadow-red-600/25 flex items-center justify-center sm:animate-bounce [animation-duration:3.4s] motion-reduce:animate-none">
-            <Zap className="w-5 h-5 fill-white" />
-          </div>
-
-          {/* Floating Orbit Node 5: Mid Right (Real-time Vision Glasses) */}
-          <div className="absolute top-1/2 -translate-y-1/2 right-4 sm:right-8 w-12 h-12 rounded-2xl bg-white shadow-md border border-gray-100 flex items-center justify-center text-gray-800">
-            <Eye className="w-6 h-6 stroke-[2]" />
-          </div>
-
-          {/* Floating Orbit Node 6: Bottom Right (Creator Portrait) */}
-          <div className="absolute bottom-2 right-18 sm:right-24 w-11 h-11 rounded-2xl bg-white p-0.5 shadow-md border border-gray-100">
-            <img
-              src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=120&auto=format&fit=crop&q=80"
-              alt="Creator"
-              loading="lazy"
-              decoding="async"
-              fetchPriority="low"
-              width={44}
-              height={44}
-              onError={(e) => {
-                const target = e.target as HTMLImageElement;
-                target.onerror = null;
-                target.src = '/images/default-avatar.png';
-              }}
-              className="w-full h-full object-cover rounded-[14px]"
-            />
-          </div>
-        </div>
-
-        {/* Big Bold Headline */}
-        <h1 className="text-4xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight text-gray-900 leading-[1.08]">
-          All-in-one social<br />
-          <span className="text-gray-900">publishing platform</span>
-        </h1>
-
-        {/* Clean Subtitle */}
-        <p className="mt-5 text-sm sm:text-base text-gray-600 max-w-xl mx-auto leading-relaxed">
-          Plan Poster is a modern, all-in-one social media publishing platform designed to perfectly schedule,
-          adapt, and grow across YouTube, Instagram, Facebook, and LinkedIn.
-        </p>
-
-        {/* CTA Button Group */}
-        <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
-          <Link
-            href="/login?mode=signup"
-            className="w-full sm:w-auto px-7 py-3 rounded-full text-xs font-bold bg-red-600 hover:bg-red-700 active:scale-[0.98] text-white flex items-center justify-center space-x-2 shadow-md shadow-red-600/20 transition-all cursor-pointer"
-          >
-            <span>Get Started Free</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
-
-          <a
-            href="#features"
-            className="w-full sm:w-auto px-6 py-3 rounded-full text-xs font-bold bg-white hover:bg-gray-50 border border-gray-200 text-gray-800 flex items-center justify-center space-x-2 transition-all cursor-pointer shadow-2xs"
-          >
-            <span>Explore Studio Features</span>
-          </a>
-        </div>
-
-        {/* Trust Badges */}
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-4 text-xs text-gray-500 font-medium">
-          <span className="flex items-center space-x-1.5">
-            <CheckCircle2 className="w-3.5 h-3.5 text-[#386646]" />
-            <span>No credit card required</span>
-          </span>
-          <span className="text-gray-300">•</span>
-          <span className="flex items-center space-x-1.5">
-            <CheckCircle2 className="w-3.5 h-3.5 text-[#386646]" />
-            <span>Official Google &amp; Meta OAuth 2.0</span>
-          </span>
-          <span className="text-gray-300">•</span>
-          <span className="flex items-center space-x-1.5">
-            <CheckCircle2 className="w-3.5 h-3.5 text-[#386646]" />
-            <span>100% Isolated Client Workspaces</span>
-          </span>
-        </div>
-      </section>
-
-      {/* ================= 3. BENTO GRID: "BUILT FOR EVERYONE" (Video Frame 00:04 - 00:06) ================= */}
-      <section id="features" className="py-20 px-6 max-w-6xl mx-auto">
-        <div className="text-center mb-14">
-          <h2 className="text-3xl sm:text-5xl font-black text-gray-900 tracking-tight">
-            Built for everyone
-          </h2>
-          <p className="mt-2 text-xs sm:text-sm text-gray-500 max-w-lg mx-auto">
-            Thousands of creators, from solo podcasters to global digital agencies, use Plan Poster to automate publishing.
-          </p>
-        </div>
-
-        {/* Bento Grid (Exactly matching 3 top cards + 2 wide bottom cards from reference) */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-          {/* Card 1: Visual Bar Chart / Analytics Report */}
-          <div className="bg-white rounded-3xl border border-gray-200/80 p-6 shadow-xs flex flex-col justify-between hover:shadow-md transition-shadow">
-            <div>
-              {/* Graphic Preview */}
-              <div className="h-36 bg-gray-50 rounded-2xl p-4 border border-gray-100 flex flex-col justify-between mb-5">
-                <div className="flex items-center justify-between text-[11px] font-bold text-gray-700">
-                  <span>Reach Report</span>
-                  <span className="text-[#386646] font-mono">+38.4%</span>
-                </div>
-                {/* Visual bar chart columns */}
-                <div className="flex items-end justify-between h-20 px-2 gap-2">
-                  {[35, 60, 45, 80, 65, 95, 75].map((height, i) => (
-                    <div key={i} className="flex-1 flex flex-col items-center gap-1">
-                      <div
-                        style={{ height: `${height}%` }}
-                        className={`w-full rounded-t-md transition-all ${
-                          i === 5 ? 'bg-red-500' : 'bg-red-200'
-                        }`}
-                      />
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <h3 className="text-base font-bold text-gray-900">For video creators</h3>
-              <p className="text-xs text-gray-500 mt-1.5 leading-relaxed">
-                Dedicated YouTube Studio composer with custom thumbnail frame extraction, tags, and COPPA settings.
+      {/* ================= 2. ARCHITECTURAL HERO (MATCHING WHITE + SCULPTED GRAY REFERENCE) ================= */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-10 pb-14">
+        <div className="bg-white rounded-[32px] border border-gray-200/80 shadow-[0_18px_50px_rgba(15,23,42,0.05)] p-5 sm:p-8 lg:p-10">
+          {/* Upper Royal White Row: Headline Left + Rating Widget Right */}
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-6 sm:pb-8">
+            <div className="max-w-2xl">
+              <h1 className="text-4xl sm:text-5xl lg:text-[3.5rem] font-extrabold tracking-tight text-gray-950 leading-[1.06]">
+                All-in-one social
+                <br />
+                publishing platform
+              </h1>
+              <p className="mt-4 text-sm sm:text-base text-gray-600 max-w-xl leading-relaxed">
+                Plan Poster is a modern, all-in-one social media publishing platform designed to perfectly schedule, adapt, and grow across Instagram, Facebook, LinkedIn, and Threads.
               </p>
             </div>
-          </div>
 
-          {/* Card 2: Interactive Real-Time Pills */}
-          <div className="bg-white rounded-3xl border border-gray-200/80 p-6 shadow-xs flex flex-col justify-between hover:shadow-md transition-shadow">
-            <div>
-              {/* Graphic Preview */}
-              <div className="h-36 bg-gray-50 rounded-2xl p-4 border border-gray-100 flex flex-col items-center justify-center space-y-2 mb-5">
-                <div className="inline-flex items-center space-x-2 px-3 py-1.5 rounded-full bg-white border border-gray-200 shadow-2xs text-xs font-bold text-gray-800">
-                  <Zap className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
-                  <span>Track Performance in Real Time</span>
-                </div>
-                <div className="inline-flex items-center space-x-2 px-3 py-1.5 rounded-full bg-[#CAE6D1]/65 border border-[#A4CEB0] text-xs font-bold text-[#1F3A28]">
-                  <Clock className="w-3.5 h-3.5 text-[#386646]" />
-                  <span>Scheduled for 8:00 PM</span>
-                </div>
-              </div>
-
-              <h3 className="text-base font-bold text-gray-900">For managers &amp; leaders</h3>
-              <p className="text-xs text-gray-500 mt-1.5 leading-relaxed">
-                Schedule multi-platform campaigns ahead of time with frame-accurate calendar queues and automatic execution.
-              </p>
-            </div>
-          </div>
-
-          {/* Card 3: Compliant Stacked Official APIs */}
-          <div className="bg-white rounded-3xl border border-gray-200/80 p-6 shadow-xs flex flex-col justify-between hover:shadow-md transition-shadow">
-            <div>
-              {/* Graphic Preview */}
-              <div className="h-36 bg-gray-50 rounded-2xl p-4 border border-gray-100 flex items-center justify-center mb-5">
-                <div className="relative w-24 h-24">
-                  <div className="absolute inset-0 rounded-2xl bg-purple-100 border border-purple-200 transform -rotate-6" />
-                  <div className="absolute inset-0 rounded-2xl bg-white border border-gray-200 shadow-xs flex items-center justify-center transform rotate-3">
-                    <ShieldCheck className="w-8 h-8 text-purple-600" />
-                  </div>
-                </div>
-              </div>
-
-              <h3 className="text-base font-bold text-gray-900">For legal &amp; agency teams</h3>
-              <p className="text-xs text-gray-500 mt-1.5 leading-relaxed">
-                Plan Poster adheres 100% to official platform terms of service. No scrapers, zero risk of account bans.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Bottom 2 Bento Cards (1 Wide + 1 Circular Orbit) */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {/* Card 4 (Wide 2-col): All channel data at once */}
-          <div className="md:col-span-2 bg-white rounded-3xl border border-gray-200/80 p-6 sm:p-7 shadow-xs hover:shadow-md transition-shadow">
-            {/* Visual Table of Connected Accounts */}
-            <div className="bg-gray-50/80 rounded-2xl p-4 border border-gray-100 mb-5 overflow-x-auto">
-              <div className="text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-3">
-                Connected Social Destinations
-              </div>
-              <div className="space-y-2">
+            {/* Compact Right Review Pill (Zero Emojis) */}
+            <div className="flex flex-col sm:items-end shrink-0">
+              <div className="flex items-center -space-x-2">
                 {[
-                  { name: 'U NOS AI', platform: 'youtube', followers: '18.4K', status: 'Connected' },
-                  { name: 'U NOS Digital Marketing', platform: 'facebook', followers: '42.1K', status: 'Active' },
-                  { name: '@image_rescaler', platform: 'instagram', followers: '12.8K', status: 'Active' },
-                ].map((ch, i) => (
+                  { label: 'AR', bg: 'bg-gray-900 text-white' },
+                  { label: 'MK', bg: 'bg-[#386646] text-white' },
+                  { label: 'SN', bg: 'bg-gray-200 text-gray-900' },
+                ].map((av) => (
                   <div
-                    key={i}
-                    className="flex items-center justify-between p-2.5 bg-white rounded-xl border border-gray-200/70 text-xs"
+                    key={av.label}
+                    className={`w-8 h-8 rounded-full ${av.bg} border-2 border-white flex items-center justify-center text-[10px] font-bold shadow-2xs`}
                   >
-                    <div className="flex items-center space-x-2.5">
-                      <PlatformLogo platform={ch.platform as any} className="w-4 h-4" />
-                      <span className="font-bold text-gray-900">{ch.name}</span>
-                    </div>
-                    <div className="flex items-center space-x-3 text-[11px] text-gray-500">
-                      <span>{ch.followers} subscribers</span>
-                      <span className="px-2 py-0.5 rounded-full bg-[#CAE6D1]/65 text-[#1F3A28] font-bold border border-[#A4CEB0]">
-                        {ch.status}
-                      </span>
-                    </div>
+                    {av.label}
                   </div>
+                ))}
+                <div className="w-8 h-8 rounded-full bg-gray-100 border-2 border-white flex items-center justify-center text-[11px] font-bold text-gray-700">
+                  +
+                </div>
+              </div>
+              <p className="mt-2 text-xs font-semibold text-gray-800">
+                Built for creators &amp; brand teams
+              </p>
+              <div className="flex items-center gap-0.5 mt-1" aria-label="5 out of 5 rating">
+                {[0, 1, 2, 3, 4].map((i) => (
+                  <Star key={i} className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
                 ))}
               </div>
             </div>
-
-            <h3 className="text-base font-bold text-gray-900">All channel data at once</h3>
-            <p className="text-xs text-gray-500 mt-1 leading-relaxed">
-              Connect accounts once via official OAuth. Secure automated token refresh keeps your scheduling uninterrupted.
-            </p>
           </div>
 
-          {/* Card 5 (1-col): Team & Orbit Wheel */}
-          <div className="bg-white rounded-3xl border border-gray-200/80 p-6 sm:p-7 shadow-xs flex flex-col justify-between hover:shadow-md transition-shadow">
-            <div>
-              {/* Circular Orbit Wheel (Visual from Frame 00:06) */}
-              <div className="h-36 bg-gray-50 rounded-2xl p-4 border border-gray-100 flex items-center justify-center relative mb-5 overflow-hidden">
-                <div className="w-24 h-24 rounded-full border border-dashed border-gray-300 flex items-center justify-center relative sm:animate-[spin_20s_linear_infinite] motion-reduce:animate-none">
-                  <div className="w-8 h-8 rounded-full bg-white border border-gray-200/90 shadow-xs flex items-center justify-center">
-                    <PlanPosterIcon size={20} theme="light" />
+          {/* Sculpted Soft Gray Stage with Carved White Corner Notches & Centered Large Bird Mark */}
+          <div className="relative rounded-[28px] bg-[#ECEEF1] border border-gray-200/80 min-h-[380px] sm:min-h-[430px] overflow-hidden flex flex-col justify-between">
+            {/* Subtle Architectural Grid Lines Inside Gray Finish */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 opacity-45"
+              style={{
+                backgroundImage:
+                  'radial-gradient(circle at 50% 48%, rgba(255,255,255,0.85) 0%, rgba(236,238,241,0) 62%)',
+              }}
+            />
+
+            {/* Top-Right White Corner Shelf Cutout (Matching Reference Notch Silhouette) */}
+            <div className="relative z-10 flex justify-end">
+              <div className="bg-white rounded-bl-[26px] pl-5 pr-5 pt-3 pb-3 border-b border-l border-gray-200/70 hidden sm:flex items-center gap-3">
+                <span className="w-2 h-2 rounded-full bg-[#386646]" />
+                <span className="text-[11px] font-bold tracking-wide uppercase text-gray-700">
+                  Instagram · Facebook · LinkedIn · Threads
+                </span>
+              </div>
+            </div>
+
+            {/* Centerpiece: Large Bold PlanPoster Bird Mark ("our bud") with Clean Space */}
+            <div className="relative z-10 flex-1 flex flex-col items-center justify-center px-6 py-8 sm:py-10">
+              <div className="relative flex items-center justify-center">
+                {/* Clean Soft Architectural Halo Behind Bird */}
+                <div
+                  aria-hidden="true"
+                  className="absolute w-52 h-52 sm:w-64 sm:h-64 lg:w-72 lg:h-72 rounded-full border border-white/80 bg-white/45 shadow-sm"
+                />
+                <Image
+                  src="/images/plan-poster-bird-black.png"
+                  alt="Plan Poster Bird Emblem"
+                  width={260}
+                  height={260}
+                  priority
+                  draggable={false}
+                  className="relative z-10 w-40 h-40 sm:w-52 sm:h-52 lg:w-64 lg:h-64 object-contain select-none drop-shadow-[0_14px_24px_rgba(15,23,42,0.12)]"
+                />
+              </div>
+            </div>
+
+            {/* Bottom Row Inside Sculpted Stage: Left White Cutout Card + Right Channel Switcher Card */}
+            <div className="relative z-20 flex flex-col md:flex-row md:items-end justify-between gap-4">
+              {/* Bottom-Left White Cutout Corner Card (Matching Skot C45 Corner Block) */}
+              <div className="bg-white rounded-tr-[28px] border-t border-r border-gray-200/80 pt-5 pr-6 pb-5 pl-5 sm:pl-6 max-w-sm">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <div className="text-2xl sm:text-3xl font-extrabold tracking-tight text-gray-950">
+                      Studio
+                    </div>
+                    <div className="text-xs font-medium text-gray-400 mt-0.5">
+                      Unified Workflow
+                    </div>
                   </div>
-                  {/* Orbiting mini avatars */}
-                  <div className="absolute -top-3 w-6 h-6 rounded-full overflow-hidden border border-white shadow-xs">
-                    <img
-                      src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=60&auto=format&fit=crop&q=80"
-                      alt="team"
-                      loading="lazy"
-                      decoding="async"
-                      fetchPriority="low"
-                      width={24}
-                      height={24}
-                      onError={(e) => {
-                        const target = e.target as HTMLImageElement;
-                        target.onerror = null;
-                        target.src = '/images/default-avatar.png';
-                      }}
-                    />
-                  </div>
-                  <div className="absolute -bottom-3 w-6 h-6 rounded-full overflow-hidden border border-white shadow-xs">
-                    <img
-                      src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=60&auto=format&fit=crop&q=80"
-                      alt="team"
-                      loading="lazy"
-                      decoding="async"
-                      fetchPriority="low"
-                      width={24}
-                      height={24}
-                      onError={(e) => {
-                        const target = e.target as HTMLImageElement;
-                        target.onerror = null;
-                        target.src = '/images/default-avatar.png';
-                      }}
-                    />
-                  </div>
-                  <div className="absolute -left-3 w-6 h-6 rounded-full overflow-hidden border border-white shadow-xs">
-                    <img
-                      src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=60&auto=format&fit=crop&q=80"
-                      alt="team"
-                      loading="lazy"
-                      decoding="async"
-                      fetchPriority="low"
-                      width={24}
-                      height={24}
-                      onError={(e) => {
-                        const target = e.target as HTMLImageElement;
-                        target.onerror = null;
-                        target.src = '/images/default-avatar.png';
-                      }}
-                    />
-                  </div>
-                  <div className="absolute -right-3 w-6 h-6 rounded-full overflow-hidden border border-white shadow-xs">
-                    <img
-                      src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=60&auto=format&fit=crop&q=80"
-                      alt="team"
-                      loading="lazy"
-                      decoding="async"
-                      fetchPriority="low"
-                      width={24}
-                      height={24}
-                      onError={(e) => {
-                        const target = e.target as HTMLImageElement;
-                        target.onerror = null;
-                        target.src = '/images/default-avatar.png';
-                      }}
-                    />
-                  </div>
+                  <Link
+                    href={isLoggedIn ? '/dashboard' : '/login?mode=signup'}
+                    aria-label="Open Studio"
+                    className="w-10 h-10 rounded-full bg-[#386646] hover:bg-[#23402C] text-white flex items-center justify-center transition-colors shrink-0 shadow-xs"
+                  >
+                    <ArrowRight className="w-4 h-4" />
+                  </Link>
+                </div>
+
+                <p className="mt-3 text-xs text-gray-600 leading-relaxed">
+                  Craft once, preview every format, and publish on exact schedule without switching between social apps.
+                </p>
+
+                <div className="mt-4 flex flex-wrap items-center gap-2">
+                  <Link
+                    href={isLoggedIn ? '/dashboard' : '/login?mode=signup'}
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gray-950 hover:bg-black text-white text-xs font-semibold transition-colors"
+                  >
+                    <span>{isLoggedIn ? 'Go to Workspace' : 'Start Publishing Free'}</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                  <a
+                    href="#pricing"
+                    className="inline-flex items-center px-3.5 py-2 rounded-full border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-800 transition-colors"
+                  >
+                    View Plans
+                  </a>
                 </div>
               </div>
 
-              <h3 className="text-base font-bold text-gray-900">For teams &amp; agencies</h3>
-              <p className="text-xs text-gray-500 mt-1 leading-relaxed">
-                Isolate client workspaces, collaborate on post drafts, and maintain brand approvals effortlessly.
-              </p>
+              {/* Bottom-Right Compact Interactive Channel Card (Matching Reference Corner Preview Tile) */}
+              <div className="m-4 sm:m-6 bg-white/95 rounded-2xl border border-gray-200/90 shadow-sm p-3.5 sm:p-4 max-w-xs w-full self-start md:self-end">
+                <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-gray-100">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500">
+                    Active Channel
+                  </span>
+                  <div className="flex items-center gap-1">
+                    {SUPPORTED_CHANNELS.map((ch, idx) => (
+                      <button
+                        key={ch.id}
+                        type="button"
+                        onClick={() => setActiveChannelIdx(idx)}
+                        aria-label={`Select ${ch.name}`}
+                        className={`w-7 h-7 rounded-full flex items-center justify-center border transition-colors cursor-pointer ${
+                          activeChannelIdx === idx
+                            ? 'bg-gray-950 text-white border-gray-950'
+                            : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100'
+                        }`}
+                      >
+                        <PlatformLogo
+                          platform={ch.id}
+                          className="w-3.5 h-3.5"
+                        />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="pt-2.5 flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-gray-100 border border-gray-200 flex items-center justify-center shrink-0">
+                    <PlatformLogo platform={activeChannel.id} className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-gray-950 truncate">{activeChannel.name}</div>
+                    <div className="text-[11px] text-gray-500 truncate">{activeChannel.tag}</div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* ================= 5. CURVED ARC INTEGRATION CAROUSEL (Video Frame 00:07 - 00:10) ================= */}
-      <section id="integrations" className="py-20 px-6 max-w-5xl mx-auto text-center">
-        {/* Category Pill */}
-        <div className="w-10 h-10 rounded-2xl bg-red-50 text-red-600 border border-red-100 flex items-center justify-center mx-auto mb-3 shadow-2xs">
-          <Share2 className="w-5 h-5" />
-        </div>
-
-        <h2 className="text-3xl sm:text-5xl font-black text-gray-900 tracking-tight">
-          Integrate with your existing<br />channels in seconds
-        </h2>
-
-        <p className="mt-2 text-xs sm:text-sm text-gray-500 max-w-md mx-auto">
-          Direct platform APIs with official OAuth authorization. No third-party scrapers, zero security risks.
-        </p>
-
-        {/* Curved Arc Layout (Isolated state so 4.5s auto-rotation does not re-render landing page) */}
-        <IntegrationShowcase />
-      </section>
-
-      {/* ================= 6. ENVELOPE TESTIMONIALS SLIDER (Video Frame 00:11 - 00:14) ================= */}
-      <section className="py-20 px-6 max-w-4xl mx-auto text-center">
-        <h2 className="text-3xl sm:text-5xl font-black text-gray-900 tracking-tight">
-          Words of Appreciation
-        </h2>
-        <p className="mt-2 text-xs sm:text-sm text-gray-500 max-w-md mx-auto">
-          Thousands of businesses, from startups to enterprises, use Plan Poster to schedule and scale social content.
-        </p>
-
-        {/* Envelope Container Visual (Isolated state) */}
-        <TestimonialsShowcase />
-      </section>
-
-      {/* ================= 7. OFFICIAL PRICING SECTION ================= */}
-      <section id="pricing" className="py-20 px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 2xl:px-16 w-full max-w-[1920px] mx-auto border-t border-gray-200/80">
-        <div className="text-center mb-8">
-          <span className="text-xs font-bold text-gray-500 uppercase tracking-wider block mb-2">
-            Official Plan Poster Plans
-          </span>
-          <h2 className="text-3xl sm:text-5xl font-black text-gray-900 tracking-tight">
-            Simple, transparent plans for creators &amp; teams
-          </h2>
-          <p className="text-xs sm:text-sm text-gray-500 mt-2 max-w-xl mx-auto">
-            Start completely free with 3 channels, or unlock unlimited publishing across Instagram, Facebook, and YouTube with verified official Meta &amp; Google APIs.
+      {/* ================= 3. CORE STUDIO CAPABILITIES ================= */}
+      <section id="features" className="py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+          <div>
+            <span className="text-[11px] font-bold uppercase tracking-widest text-[#386646]">
+              Focused Studio
+            </span>
+            <h2 className="mt-1 text-3xl sm:text-4xl font-extrabold text-gray-950 tracking-tight">
+              Everything you need, nothing in the way
+            </h2>
+          </div>
+          <p className="text-xs sm:text-sm text-gray-600 max-w-md">
+            Designed for calm daily publishing with clean previews, fast scheduling, and straightforward reporting.
           </p>
         </div>
 
-        {/* Monthly / Yearly Billing Toggle (Strictly INR - Clean Pills) */}
-        <div className="flex flex-col items-center justify-center space-y-3 mb-12">
-          <div className="inline-flex items-center bg-gray-100 p-1.5 rounded-2xl border border-gray-200/90 shadow-2xs">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          {CORE_CAPABILITIES.map((cap) => {
+            const Icon = cap.icon;
+            return (
+              <div
+                key={cap.code}
+                className="rounded-3xl bg-[#F7F8FA] border border-gray-200/80 p-6 sm:p-7 hover:bg-white hover:shadow-md transition-all"
+              >
+                <div className="flex items-center justify-between mb-6">
+                  <div className="w-11 h-11 rounded-2xl bg-white border border-gray-200 flex items-center justify-center text-gray-950 shadow-2xs">
+                    <Icon className="w-5 h-5 text-[#386646]" />
+                  </div>
+                  <span className="text-xs font-bold text-gray-400">{cap.code}</span>
+                </div>
+                <h3 className="text-lg font-bold text-gray-950">{cap.title}</h3>
+                <p className="mt-2 text-xs sm:text-sm text-gray-600 leading-relaxed">{cap.summary}</p>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* ================= 4. SUPPORTED CHANNELS SHOWCASE (IG, FB, LINKEDIN, THREADS ONLY) ================= */}
+      <section id="channels" className="py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto border-t border-gray-100">
+        <div className="text-center max-w-2xl mx-auto mb-10">
+          <span className="text-[11px] font-bold uppercase tracking-widest text-[#386646]">
+            Supported Channels
+          </span>
+          <h2 className="mt-1 text-3xl sm:text-4xl font-extrabold text-gray-950 tracking-tight">
+            Connect your channels in seconds
+          </h2>
+          <p className="mt-2 text-xs sm:text-sm text-gray-600">
+            Schedule and track content across Instagram, Facebook, LinkedIn, and Threads from one unified queue.
+          </p>
+        </div>
+
+        {/* Channel Filter Tabs */}
+        <div className="flex flex-wrap items-center justify-center gap-2 mb-8">
+          {SUPPORTED_CHANNELS.map((ch, idx) => (
+            <button
+              key={ch.id}
+              type="button"
+              onClick={() => setActiveChannelIdx(idx)}
+              className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
+                activeChannelIdx === idx
+                  ? 'bg-gray-950 text-white border-gray-950 shadow-xs'
+                  : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+              }`}
+            >
+              <PlatformLogo
+                platform={ch.id}
+                className="w-4 h-4"
+              />
+              <span>{ch.name}</span>
+            </button>
+          ))}
+        </div>
+
+        {/* Active Channel Detail Panel */}
+        <div className="rounded-3xl bg-[#F7F8FA] border border-gray-200/80 p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div className="lg:col-span-7 space-y-4">
+            <span
+              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold border ${activeChannel.accentBg} ${activeChannel.accentText}`}
+            >
+              {activeChannel.tag}
+            </span>
+            <h3 className="text-2xl sm:text-3xl font-extrabold text-gray-950 tracking-tight">
+              {activeChannel.headline}
+            </h3>
+            <p className="text-sm text-gray-600 leading-relaxed max-w-xl">{activeChannel.summary}</p>
+            <div className="pt-2">
+              <Link
+                href={isLoggedIn ? '/connections' : '/login?mode=signup'}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gray-950 hover:bg-black text-white text-xs font-semibold transition-colors"
+              >
+                <span>Connect {activeChannel.name}</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+          </div>
+
+          <div className="lg:col-span-5 bg-white rounded-2xl border border-gray-200 p-5 space-y-3 shadow-2xs">
+            <div className="flex items-center gap-3 pb-3 border-b border-gray-100">
+              <div className="w-10 h-10 rounded-xl bg-gray-50 border border-gray-200 flex items-center justify-center">
+                <PlatformLogo platform={activeChannel.id} className="w-5 h-5" />
+              </div>
+              <div>
+                <div className="text-sm font-bold text-gray-950">{activeChannel.name}</div>
+                <div className="text-[11px] text-gray-500">Ready to schedule</div>
+              </div>
+            </div>
+            <ul className="space-y-2.5 pt-1">
+              {activeChannel.formats.map((formatLabel) => (
+                <li key={formatLabel} className="flex items-center gap-2.5 text-xs font-medium text-gray-700">
+                  <span className="w-5 h-5 rounded-full bg-[#CAE6D1]/70 text-[#182B1E] flex items-center justify-center shrink-0">
+                    <Check className="w-3 h-3 stroke-[2.5]" />
+                  </span>
+                  <span>{formatLabel}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      {/* ================= 5. WHY PLAN POSTER VS BUFFER & POSTIZ ================= */}
+      <section id="compare" className="py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto border-t border-gray-100">
+        <div className="text-center max-w-2xl mx-auto mb-10">
+          <span className="text-[11px] font-bold uppercase tracking-widest text-[#386646]">
+            Honest Comparison
+          </span>
+          <h2 className="mt-1 text-3xl sm:text-4xl font-extrabold text-gray-950 tracking-tight">
+            Built cleaner than Buffer &amp; Postiz
+          </h2>
+          <p className="mt-2 text-xs sm:text-sm text-gray-600">
+            Save more every month with transparent plans, faster setup, and unlimited publishing on every paid tier.
+          </p>
+        </div>
+
+        <div className="rounded-3xl border border-gray-200 bg-white overflow-hidden shadow-xs">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse min-w-[640px]">
+              <thead>
+                <tr className="border-b border-gray-200 bg-[#F7F8FA] text-xs font-bold text-gray-700">
+                  <th className="py-4 px-5">What Matters</th>
+                  <th className="py-4 px-5 bg-[#CAE6D1]/35 text-[#182B1E]">Plan Poster</th>
+                  <th className="py-4 px-5 text-gray-500">Buffer</th>
+                  <th className="py-4 px-5 text-gray-500">Postiz</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100 text-xs sm:text-[13px]">
+                {COMPARISON_ITEMS.map((row) => (
+                  <tr key={row.criterion} className="hover:bg-gray-50/70 transition-colors">
+                    <td className="py-4 px-5 font-semibold text-gray-900">{row.criterion}</td>
+                    <td className="py-4 px-5 bg-[#CAE6D1]/15 font-semibold text-[#182B1E]">
+                      <span className="inline-flex items-start gap-2">
+                        <CheckCircle2 className="w-4 h-4 text-[#386646] shrink-0 mt-0.5" />
+                        <span>{row.planPoster}</span>
+                      </span>
+                    </td>
+                    <td className="py-4 px-5 text-gray-500">{row.buffer}</td>
+                    <td className="py-4 px-5 text-gray-500">{row.postiz}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      {/* ================= 6. OFFICIAL PRICING SECTION ================= */}
+      <section id="pricing" className="py-16 px-4 sm:px-6 lg:px-8 max-w-[1440px] mx-auto border-t border-gray-100">
+        <div className="text-center mb-8">
+          <span className="text-[11px] font-bold uppercase tracking-widest text-[#386646] block mb-1.5">
+            Transparent Plans
+          </span>
+          <h2 className="text-3xl sm:text-4xl font-extrabold text-gray-950 tracking-tight">
+            Simple plans for creators &amp; teams
+          </h2>
+          <p className="text-xs sm:text-sm text-gray-600 mt-2 max-w-xl mx-auto">
+            Start free with 3 connected channels, or unlock unlimited publishing across Instagram, Facebook, LinkedIn, and Threads.
+          </p>
+        </div>
+
+        {/* Monthly / Yearly Toggle */}
+        <div className="flex flex-col items-center justify-center space-y-3 mb-10">
+          <div className="inline-flex items-center bg-[#F3F4F6] p-1.5 rounded-full border border-gray-200">
             <button
               type="button"
               onClick={() => handleToggleInterval('monthly')}
-              className={`px-5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              className={`px-5 py-2 rounded-full text-xs font-bold transition-colors cursor-pointer ${
                 billingInterval === 'monthly'
                   ? 'bg-white text-gray-950 shadow-xs'
                   : 'text-gray-600 hover:text-gray-950'
@@ -852,7 +702,7 @@ export default function LandingPage() {
             <button
               type="button"
               onClick={() => handleToggleInterval('yearly')}
-              className={`px-5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              className={`px-5 py-2 rounded-full text-xs font-bold transition-colors cursor-pointer ${
                 billingInterval === 'yearly'
                   ? 'bg-[#CAE6D1] text-[#182B1E] shadow-xs'
                   : 'text-gray-600 hover:text-gray-950'
@@ -862,24 +712,24 @@ export default function LandingPage() {
             </button>
           </div>
 
-          {/* Confirmation Toast when Yearly Selected (Positioned cleanly under toggle) */}
           {showYearlyToast && (
-            <div className="bg-gray-900 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-xl flex items-center space-x-2 animate-in fade-in slide-in-from-top-1 duration-200 whitespace-nowrap">
+            <div className="bg-gray-950 text-white text-xs font-semibold px-4 py-2 rounded-full shadow-lg flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-[#CAE6D1] shrink-0" />
-              <span>Your yearly discount has been applied!</span>
+              <span>Your yearly discount has been applied.</span>
               <button
                 type="button"
                 onClick={() => setShowYearlyToast(false)}
-                className="text-gray-400 hover:text-white ml-1.5 cursor-pointer"
+                aria-label="Dismiss message"
+                className="text-gray-400 hover:text-white ml-1 cursor-pointer"
               >
-                ✕
+                <X className="w-3.5 h-3.5" />
               </button>
             </div>
           )}
         </div>
 
-        {/* 5-Plan Responsive Pricing Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 lg:gap-5 xl:gap-6 items-stretch w-full">
+        {/* 5-Plan Pricing Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 lg:gap-5 items-stretch">
           {[
             OFFICIAL_PLANS.free,
             OFFICIAL_PLANS.starter,
@@ -901,226 +751,232 @@ export default function LandingPage() {
             return (
               <div
                 key={plan.id}
-                className={`relative flex flex-col justify-between bg-white rounded-3xl transition-all duration-200 ${
+                className={`relative flex flex-col justify-between bg-white rounded-3xl p-5 sm:p-6 transition-shadow ${
                   isPro
-                    ? 'border-2 border-[#7AAE8A] shadow-xl ring-4 ring-[#CAE6D1]/45 scale-[1.02] z-10'
+                    ? 'border-2 border-[#386646] shadow-lg'
                     : isGrowth
-                    ? 'border-2 border-blue-500 shadow-xl ring-4 ring-blue-500/10 scale-[1.01] z-10'
-                    : 'border border-gray-200/90 shadow-xs hover:shadow-md hover:border-gray-300'
-                } p-5 sm:p-6 lg:p-6 xl:p-7`}
+                    ? 'border-2 border-gray-950 shadow-md'
+                    : 'border border-gray-200 hover:shadow-md'
+                }`}
               >
-                {/* Badges */}
                 {isPro && (
-                  <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-[#CAE6D1] text-[#182B1E] text-[10px] font-black tracking-wider uppercase px-3.5 py-1 rounded-full shadow-md flex items-center space-x-1 whitespace-nowrap">
-                    <Sparkles className="w-3 h-3" />
-                    <span>MOST POPULAR</span>
+                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-[#CAE6D1] text-[#182B1E] border border-[#9CC7A8] text-[10px] font-black tracking-wider uppercase px-3 py-0.5 rounded-full whitespace-nowrap">
+                    MOST POPULAR
                   </div>
                 )}
                 {isGrowth && (
-                  <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-blue-600 text-white text-[10px] font-black tracking-wider uppercase px-3.5 py-1 rounded-full shadow-md flex items-center space-x-1 whitespace-nowrap">
-                    <Zap className="w-3 h-3 fill-white" />
-                    <span>BEST VALUE</span>
+                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-gray-950 text-white text-[10px] font-black tracking-wider uppercase px-3 py-0.5 rounded-full whitespace-nowrap">
+                    BEST VALUE
                   </div>
                 )}
 
                 <div className="space-y-4">
-                  {/* Plan Header */}
                   <div>
-                    <h3 className="text-xl font-black text-gray-950">{plan.name}</h3>
-                    <p className="text-xs text-gray-500 font-medium mt-0.5">{plan.tagline}</p>
+                    <h3 className="text-lg font-extrabold text-gray-950">{plan.name}</h3>
+                    <p className="text-xs text-gray-500 mt-0.5">{plan.tagline}</p>
                   </div>
 
-                  {/* Price Display */}
-                  <div className="pt-2 pb-2 border-b border-gray-100">
-                    {/* Normal annual price strikethrough in yearly mode */}
+                  <div className="pt-2 pb-3 border-b border-gray-100">
                     {isYearly && plan.id !== 'free' && (
-                      <div className="text-xs text-gray-400 font-medium line-through">
+                      <div className="text-xs text-gray-400 line-through">
                         ₹{plan.normalAnnualPriceInr.toLocaleString('en-IN')}/year
                       </div>
                     )}
-
-                    <div className="flex items-baseline space-x-1">
-                      <span className="text-3xl sm:text-4xl font-black text-gray-950">
-                        {priceFormatted}
-                      </span>
+                    <div className="flex items-baseline gap-1">
+                      <span className="text-3xl font-black text-gray-950">{priceFormatted}</span>
                       <span className="text-xs font-semibold text-gray-500">{periodLabel}</span>
                     </div>
-
-                    {/* Actual Yearly Savings Badge */}
                     {isYearly && plan.id !== 'free' && (
                       <div className="mt-1.5">
-                        <span className="inline-flex items-center text-[10px] font-black px-2 py-0.5 rounded-full bg-[#CAE6D1]/65 text-[#1F3A28] border border-[#A4CEB0]">
+                        <span className="inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#CAE6D1]/65 text-[#182B1E]">
                           Save ₹{plan.yearlySavingsInr.toLocaleString('en-IN')} yearly
                         </span>
                       </div>
                     )}
-
-                    <p className="text-[11px] text-gray-400 font-medium mt-1">
+                    <p className="text-[11px] text-gray-400 mt-1">
                       {plan.id === 'free'
                         ? 'Free forever'
                         : isYearly
-                        ? 'Billed yearly in INR'
-                        : 'Billed monthly in INR'}
+                        ? 'Billed yearly'
+                        : 'Billed monthly'}
                     </p>
                   </div>
 
-                  {/* Core Capacity Highlights */}
-                  <div className="bg-gray-50/90 rounded-2xl p-3.5 border border-gray-150 space-y-2.5">
+                  <div className="bg-[#F7F8FA] rounded-2xl p-3.5 border border-gray-100 space-y-2">
                     <div>
-                      <div className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">
+                      <div className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">
                         Connected Channels
                       </div>
-                      <div className="text-sm font-black text-gray-950 mt-0.5">
-                        {plan.channelsLimit} Channels
-                      </div>
+                      <div className="text-sm font-extrabold text-gray-950">{plan.channelsLimit} Channels</div>
                     </div>
-
                     <div className="pt-2 border-t border-gray-200/70">
-                      <div className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">
+                      <div className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">
                         Monthly Posts
                       </div>
-                      <div className="mt-0.5">
-                        <div
-                          className={`text-sm font-black ${
-                            plan.id === 'free' ? 'text-gray-950' : 'text-[#1F3A28] font-extrabold'
-                          }`}
-                        >
-                          {plan.id === 'free' ? '10 posts / month' : 'Unlimited posts'}
-                        </div>
-                        <div className="text-[11px] font-medium text-gray-500 mt-0.5">
-                          {plan.id === 'free' ? 'Shared across all channels' : 'No scheduling caps'}
-                        </div>
+                      <div className="text-sm font-extrabold text-[#182B1E]">
+                        {plan.id === 'free' ? '10 posts / month' : 'Unlimited posts'}
                       </div>
                     </div>
                   </div>
 
-                  {/* Features List */}
-                  <div className="space-y-2.5 pt-2">
-                    <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Included Benefits</p>
-                    <ul className="space-y-2">
-                      {plan.features.map((feat, idx) => (
-                        <li key={idx} className="flex items-start text-xs sm:text-[13px] text-gray-700 leading-normal">
-                          <Check
-                            className={`w-4 h-4 mr-2.5 shrink-0 mt-0.5 ${
-                              isPro ? 'text-[#386646]' : isGrowth ? 'text-blue-600' : 'text-gray-700'
-                            }`}
-                          />
-                          <span className="break-normal">{feat}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
+                  <ul className="space-y-2 pt-1">
+                    {plan.features.map((feat, idx) => (
+                      <li key={idx} className="flex items-start text-xs text-gray-700 leading-normal">
+                        <Check className="w-4 h-4 mr-2 shrink-0 mt-0.5 text-[#386646]" />
+                        <span>{feat}</span>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
 
-                {/* CTA Button */}
                 <div className="pt-6">
-                  {plan.id === 'free' ? (
-                    <Link
-                      href="/login?mode=signup"
-                      className="w-full py-3 px-3.5 rounded-xl text-xs font-bold bg-gray-100 hover:bg-gray-200 text-gray-900 flex items-center justify-center space-x-2 transition-all cursor-pointer shadow-2xs whitespace-nowrap"
-                    >
-                      <span>Get Started Free</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </Link>
-                  ) : (
-                    <Link
-                      href="/pricing"
-                      className={`w-full py-3 px-3.5 rounded-xl text-xs font-bold flex items-center justify-center space-x-2 transition-all cursor-pointer shadow-md whitespace-nowrap ${
-                        isPro
-                          ? 'bg-[#CAE6D1] hover:bg-[#B5D9BF] text-[#182B1E] border border-[#9CC7A8] shadow-[#CAE6D1]/50'
-                          : isGrowth
-                          ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-blue-600/20'
-                          : 'bg-gray-900 hover:bg-black text-white'
-                      }`}
-                    >
-                      <span>Upgrade to {plan.name}</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </Link>
-                  )}
+                  <Link
+                    href={plan.id === 'free' ? '/login?mode=signup' : '/pricing'}
+                    className={`w-full py-2.5 px-4 rounded-full text-xs font-bold flex items-center justify-center gap-1.5 transition-colors ${
+                      isPro
+                        ? 'bg-[#CAE6D1] hover:bg-[#B5D9BF] text-[#182B1E]'
+                        : plan.id === 'free'
+                        ? 'bg-gray-100 hover:bg-gray-200 text-gray-950'
+                        : 'bg-gray-950 hover:bg-black text-white'
+                    }`}
+                  >
+                    <span>{plan.id === 'free' ? 'Get Started Free' : `Choose ${plan.name}`}</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
                 </div>
               </div>
             );
           })}
         </div>
 
-        {/* Footnote / Trust Badges */}
-        <div className="mt-12 text-center text-xs text-gray-500 space-y-2">
-          <p className="flex items-center justify-center flex-wrap gap-x-6 gap-y-2 font-medium">
-            <span className="flex items-center gap-1.5">
+        <div className="mt-10 text-center text-xs text-gray-500 space-y-2">
+          <p className="flex items-center justify-center flex-wrap gap-x-5 gap-y-2 font-medium">
+            <span className="inline-flex items-center gap-1.5">
               <ShieldCheck className="w-4 h-4 text-[#386646]" />
-              Verified official Meta &amp; Google APIs
+              Direct channel connections
             </span>
-            <span>•</span>
-            <span>All paid plans include unlimited posts</span>
-            <span>•</span>
-            <span>No hidden fees • Cancel anytime</span>
+            <span>·</span>
+            <span>Unlimited publishing on all paid plans</span>
+            <span>·</span>
+            <span>Cancel anytime</span>
           </p>
-          <div className="pt-2">
-            <Link
-              href="/pricing"
-              className="text-[#1F3A28] hover:text-[#182B1E] font-bold underline inline-flex items-center gap-1 text-xs"
-            >
-              <span>View full plan comparison &amp; checkout options</span>
-              <ArrowRight className="w-3 h-3" />
-            </Link>
-          </div>
         </div>
       </section>
 
-      {/* ================= 8. FAQ ACCORDION ================= */}
-      <section id="faq" className="py-20 px-6 max-w-3xl mx-auto border-t border-gray-200/80">
-        <div className="text-center mb-12">
-          <span className="text-xs font-bold text-gray-500 uppercase tracking-wider block mb-2">
+      {/* ================= 7. PLAIN-ENGLISH FAQ ACCORDION ================= */}
+      <section id="faq" className="py-16 px-4 sm:px-6 lg:px-8 max-w-3xl mx-auto border-t border-gray-100">
+        <div className="text-center mb-10">
+          <span className="text-[11px] font-bold uppercase tracking-widest text-[#386646] block mb-1.5">
             Common Questions
           </span>
-          <h2 className="text-3xl font-black text-gray-900 tracking-tight">
+          <h2 className="text-3xl font-extrabold text-gray-950 tracking-tight">
             Frequently Asked Questions
           </h2>
         </div>
 
-        <FaqAccordionSection />
+        <div className="space-y-3">
+          {LANDING_FAQS.map((item, idx) => {
+            const isOpen = openFaqIdx === idx;
+            return (
+              <div
+                key={item.q}
+                className="rounded-2xl border border-gray-200 bg-white overflow-hidden"
+              >
+                <button
+                  type="button"
+                  onClick={() => setOpenFaqIdx(isOpen ? null : idx)}
+                  aria-expanded={isOpen}
+                  className="w-full px-5 py-4 flex items-center justify-between text-left gap-4 hover:bg-gray-50/80 transition-colors cursor-pointer"
+                >
+                  <span className="text-sm font-bold text-gray-950">{item.q}</span>
+                  <ChevronDown
+                    className={`w-4 h-4 text-gray-500 shrink-0 transition-transform duration-200 ${
+                      isOpen ? 'rotate-180 text-gray-950' : ''
+                    }`}
+                  />
+                </button>
+                {isOpen && (
+                  <div className="px-5 pb-4 text-xs sm:text-sm text-gray-600 leading-relaxed border-t border-gray-100 pt-3">
+                    {item.a}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
       </section>
 
-      {/* ================= 9. GIANT BRAND FOOTER ================= */}
-      <footer className="px-4 sm:px-6 pb-8 sm:pb-12 pt-8 max-w-6xl mx-auto">
-        <div className="rounded-3xl bg-white border border-gray-200/80 pt-8 px-6 pb-4 sm:pt-12 sm:px-10 sm:pb-6 shadow-sm relative overflow-hidden">
-          {/* Top Row: Brand Info + Nav Columns + Follow Us */}
+      {/* ================= 8. ARCHITECTURAL FOOTER WITH MONUMENTAL THEME WORDMARK ================= */}
+      <footer className="px-4 sm:px-6 pb-8 sm:pb-12 pt-8 max-w-7xl mx-auto">
+        <div className="rounded-[28px] bg-[#F7F8FA] border border-gray-200/80 pt-8 px-6 pb-4 sm:pt-12 sm:px-10 sm:pb-6 relative overflow-hidden">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-8 pb-8 relative z-10">
-            {/* Column 1: Brand Statement */}
-            <div className="md:col-span-1 space-y-3">
+            <div className="space-y-3">
               <PlanPosterLogo size="sm" />
-              <p className="text-xs text-gray-500 leading-relaxed">
-                Plan Poster is the all-in-one social scheduling platform that helps creators and teams build a thriving audience across YouTube, Instagram, Facebook, and LinkedIn.
+              <p className="text-xs text-gray-600 leading-relaxed">
+                Plan Poster helps creators and brand teams schedule posts, customize formats, and grow across Instagram, Facebook, LinkedIn, and Threads.
               </p>
             </div>
 
-            {/* Column 2: Product */}
             <div className="space-y-2 text-xs">
-              <p className="font-bold text-gray-900">Product</p>
-              <ul className="space-y-1.5 text-gray-500">
-                <li><a href="#features" className="hover:text-black transition-colors">YouTube Studio</a></li>
-                <li><a href="#features" className="hover:text-black transition-colors">Calendar Queue</a></li>
-                <li><a href="#features" className="hover:text-black transition-colors">Frame Extractor</a></li>
-                <li><a href="#features" className="hover:text-black transition-colors">Insights &amp; Analytics</a></li>
+              <p className="font-bold text-gray-950">Product</p>
+              <ul className="space-y-1.5 text-gray-600">
+                <li>
+                  <a href="#features" className="hover:text-black transition-colors">
+                    Visual Calendar
+                  </a>
+                </li>
+                <li>
+                  <a href="#channels" className="hover:text-black transition-colors">
+                    Supported Channels
+                  </a>
+                </li>
+                <li>
+                  <a href="#compare" className="hover:text-black transition-colors">
+                    Compare Plans
+                  </a>
+                </li>
+                <li>
+                  <a href="#pricing" className="hover:text-black transition-colors">
+                    Pricing
+                  </a>
+                </li>
               </ul>
             </div>
 
-            {/* Column 3: Trust & Legal */}
             <div className="space-y-2 text-xs">
-              <p className="font-bold text-gray-900">Trust &amp; Legal</p>
-              <ul className="space-y-1.5 text-gray-500">
-                <li><Link href="/privacy" className="hover:text-black transition-colors">Privacy Policy</Link></li>
-                <li><Link href="/terms" className="hover:text-black transition-colors">Terms of Service</Link></li>
-                <li><Link href="/security" className="hover:text-black transition-colors">Security Architecture</Link></li>
-                <li><Link href="/legal" className="hover:text-black transition-colors">Legal Center</Link></li>
-                <li><Link href="/sitemap" className="hover:text-black transition-colors">Sitemap</Link></li>
+              <p className="font-bold text-gray-950">Trust &amp; Legal</p>
+              <ul className="space-y-1.5 text-gray-600">
+                <li>
+                  <Link href="/privacy" className="hover:text-black transition-colors">
+                    Privacy Policy
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/terms" className="hover:text-black transition-colors">
+                    Terms of Service
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/security" className="hover:text-black transition-colors">
+                    Security Overview
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/legal" className="hover:text-black transition-colors">
+                    Legal Center
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/sitemap" className="hover:text-black transition-colors">
+                    Sitemap
+                  </Link>
+                </li>
               </ul>
             </div>
 
-            {/* Column 4: Follow Us */}
             <div className="space-y-2 text-xs">
-              <p className="font-bold text-gray-900">Follow us</p>
-              <div className="flex items-center space-x-2 pt-1">
+              <p className="font-bold text-gray-950">Follow us</p>
+              <div className="flex items-center gap-2 pt-1">
                 {[
                   {
                     platform: 'instagram' as const,
@@ -1143,7 +999,7 @@ export default function LandingPage() {
                     href={social.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-8 h-8 rounded-xl bg-gray-50 hover:bg-gray-100 border border-gray-200 flex items-center justify-center transition-colors"
+                    className="w-8 h-8 rounded-full bg-white hover:bg-gray-100 border border-gray-200 flex items-center justify-center transition-colors"
                     title={social.title}
                     aria-label={social.title}
                   >
@@ -1154,23 +1010,32 @@ export default function LandingPage() {
             </div>
           </div>
 
-          {/* Copyright & Legal Bar */}
-          <div className="relative z-10 py-4 border-t border-gray-100 flex flex-col sm:flex-row items-center justify-between text-[11px] text-gray-400 gap-2">
+          <div className="relative z-10 py-4 border-t border-gray-200/80 flex flex-col sm:flex-row items-center justify-between text-[11px] text-gray-500 gap-2">
             <span>&copy; 2026 Plan Poster Technologies Inc. All rights reserved.</span>
-            <div className="flex items-center space-x-3 text-gray-500">
-              <Link href="/privacy" className="hover:text-black transition-colors">Privacy</Link>
-              <span>•</span>
-              <Link href="/terms" className="hover:text-black transition-colors">Terms</Link>
-              <span>•</span>
-              <Link href="/security" className="hover:text-black transition-colors">Security</Link>
-              <span>•</span>
-              <Link href="/legal" className="hover:text-black transition-colors">Legal Hub</Link>
-              <span>•</span>
-              <Link href="/sitemap" className="hover:text-black transition-colors">Sitemap</Link>
+            <div className="flex items-center space-x-3">
+              <Link href="/privacy" className="hover:text-black transition-colors">
+                Privacy
+              </Link>
+              <span>·</span>
+              <Link href="/terms" className="hover:text-black transition-colors">
+                Terms
+              </Link>
+              <span>·</span>
+              <Link href="/security" className="hover:text-black transition-colors">
+                Security
+              </Link>
+              <span>·</span>
+              <Link href="/legal" className="hover:text-black transition-colors">
+                Legal Hub
+              </Link>
+              <span>·</span>
+              <Link href="/sitemap" className="hover:text-black transition-colors">
+                Sitemap
+              </Link>
             </div>
           </div>
 
-          {/* Monumental Full-Width Theme Brand Wordmark Anchoring Footer */}
+          {/* Monumental Full-Width Theme Brand Wordmark */}
           <div
             ref={footerWordmarkBoxRef}
             aria-hidden="true"

@@ -1,7 +1,7 @@
 'use client';
 
 import { getLocalDateString, formatLocalToUtcIso } from '@/lib/dateUtils';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import { Sidebar, ActiveTab } from '@/components/Sidebar';
 import { NewPostLaunchpad } from '@/components/NewPostLaunchpad';
@@ -38,6 +38,49 @@ import Link from 'next/link';
 import { FeedbackModal } from '@/components/FeedbackModal';
 
 const ViewLoadingSkeleton = () => <DashboardSkeletonLoader fullPage={false} message="" />;
+
+/**
+ * Sync browser address bar directly via native History.prototype methods so tab switches
+ * never trigger Next.js App Router reconciliation or synchronous layout re-evaluation.
+ */
+function syncBrowserUrl(targetPath: string, replace = false) {
+  if (typeof window === 'undefined') return;
+  try {
+    const proto = window.History?.prototype;
+    if (replace) {
+      if (proto?.replaceState) {
+        proto.replaceState.call(window.history, null, '', targetPath);
+      } else {
+        window.history.replaceState(null, '', targetPath);
+      }
+    } else if (proto?.pushState) {
+      proto.pushState.call(window.history, null, '', targetPath);
+    } else {
+      window.history.pushState(null, '', targetPath);
+    }
+  } catch {
+    if (replace) {
+      window.history.replaceState(null, '', targetPath);
+    } else {
+      window.history.pushState(null, '', targetPath);
+    }
+  }
+}
+
+/**
+ * Keep-alive panel isolation: skips React reconciliation for already-mounted hidden tabs
+ * so switching tabs feels instantaneous across both mobile and desktop.
+ */
+const KeepAliveSlot = React.memo(
+  function KeepAliveSlot({ isActive, children }: { isActive: boolean; children: React.ReactNode }) {
+    return (
+      <div className={isActive ? 'block' : 'hidden'} aria-hidden={!isActive}>
+        {children}
+      </div>
+    );
+  },
+  (prev, next) => !prev.isActive && !next.isActive
+);
 
 // Code-split heavy views for massive performance & fast initial load on mobile/desktop
 const CalendarView = dynamic(() => import('@/components/CalendarView').then((m) => m.CalendarView), {
@@ -655,7 +698,7 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
           : pathToTabMap[cleanPath]
           ? cleanPath
           : tabToPathMap[resolveInitialTab()] || '/dashboard';
-        window.history.replaceState(null, '', targetCleanPath);
+        syncBrowserUrl(targetCleanPath, true);
       }
     }
   }, [resolveInitialTab]);
@@ -676,7 +719,7 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
     return () => window.removeEventListener('popstate', handlePopState);
   }, [resolveInitialTab]);
 
-  // Preload interactive route chunks during browser idle so tab switches happen with 0ms download lag
+  // Preload interactive route chunks right after dashboard hydration so tab switches happen with 0ms download lag
   useEffect(() => {
     if (!isLoaded || typeof window === 'undefined') return;
     let cancelled = false;
@@ -685,6 +728,7 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
       import('@/components/PostsManager').catch(() => {});
       import('@/components/CalendarView').catch(() => {});
       import('@/components/InsightsView').catch(() => {});
+      import('@/components/AnalyticsView').catch(() => {});
       import('@/components/ConnectedAccounts').catch(() => {});
       import('@/components/CreatePostDashboard').catch(() => {});
       import('@/components/SettingsView').catch(() => {});
@@ -696,13 +740,13 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
       cancelIdleCallback?: (id: number) => void;
     };
     if (typeof win.requestIdleCallback === 'function') {
-      const idleId = win.requestIdleCallback(warmChunks, { timeout: 1500 });
+      const idleId = win.requestIdleCallback(warmChunks, { timeout: 350 });
       return () => {
         cancelled = true;
         win.cancelIdleCallback?.(idleId);
       };
     }
-    const timer = setTimeout(warmChunks, 600);
+    const timer = setTimeout(warmChunks, 120);
     return () => {
       cancelled = true;
       clearTimeout(timer);
@@ -807,20 +851,22 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
     if (typeof window !== 'undefined') {
       const targetPath = tabToPathMap[activeTab] || '/dashboard';
       if (window.location.pathname !== targetPath) {
-        window.history.replaceState(null, '', targetPath);
+        syncBrowserUrl(targetPath, true);
       }
     }
   }, [activeTab]);
 
   // Centralized tab changer: Synchronizes clean Buffer-style URL and localStorage across refresh
-  const handleTabChange = (tab: ActiveTab) => {
-    if (activeTab !== tab) {
-      setPreviousTab(activeTab);
-    }
+  const handleTabChange = useCallback((tab: ActiveTab) => {
+    setActiveTab((prev) => {
+      if (prev !== tab) {
+        setPreviousTab(prev);
+      }
+      return tab;
+    });
     markTabVisited(tab);
-    setActiveTab(tab);
 
-    if (mainScrollRef.current) {
+    if (mainScrollRef.current && mainScrollRef.current.scrollTop > 0) {
       mainScrollRef.current.scrollTop = 0;
     }
 
@@ -837,19 +883,21 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
     } catch (e) {}
 
     if (typeof window !== 'undefined') {
-      window.history.pushState(null, '', targetPath);
+      if (window.location.pathname !== targetPath) {
+        syncBrowserUrl(targetPath, false);
+      }
       document.title = pageTitle;
     }
-  };
+  }, []);
 
   // Plan Poster Logo Click Navigation: Always routes directly to main dashboard / Create Post launchpad
-  const handleLogoClick = () => {
+  const handleLogoClick = useCallback(() => {
     setEditingPost(null);
     setPreviousTab('new-post');
     markTabVisited('new-post');
     setActiveTab('new-post');
     setIsMobileMenuOpen(false);
-    if (mainScrollRef.current) {
+    if (mainScrollRef.current && mainScrollRef.current.scrollTop > 0) {
       mainScrollRef.current.scrollTop = 0;
     }
 
@@ -861,10 +909,12 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
     } catch (e) {}
 
     if (typeof window !== 'undefined') {
-      window.history.pushState(null, '', '/dashboard');
+      if (window.location.pathname !== '/dashboard') {
+        syncBrowserUrl('/dashboard', false);
+      }
       document.title = tabToTitleMap['new-post'];
     }
-  };
+  }, []);
 
   const handleCreateTypeSelected = (type: 'text' | 'image' | 'video') => {
     setPreviousTab('new-post');
@@ -889,15 +939,17 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
     } catch (e) {}
 
     if (typeof window !== 'undefined') {
-      window.history.pushState(null, '', '/dashboard');
+      syncBrowserUrl('/dashboard', false);
     }
   };
 
-  const handleOpenCreateModal = (type: 'text' | 'image' | 'video' = 'image') => {
-    setPreviousTab(activeTab);
+  const handleOpenCreateModal = useCallback((type: 'text' | 'image' | 'video' = 'image') => {
+    setActiveTab((prev) => {
+      setPreviousTab(prev);
+      return 'create-composer';
+    });
     setEditingPost(null);
     setCreateDashboardType(type);
-    setActiveTab('create-composer');
 
     try {
       localStorage.setItem('postingtube_active_tab', 'create-composer');
@@ -907,9 +959,27 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
     } catch (e) {}
 
     if (typeof window !== 'undefined') {
-      window.history.pushState(null, '', '/dashboard');
+      syncBrowserUrl('/dashboard', false);
     }
-  };
+  }, []);
+
+  const handleOpenDefaultCreateModal = useCallback(() => {
+    handleOpenCreateModal('image');
+  }, [handleOpenCreateModal]);
+
+  const handleCloseMobileMenu = useCallback(() => {
+    setIsMobileMenuOpen(false);
+  }, []);
+
+  const handleSelectInsightsAccount = useCallback((accId: string) => {
+    setSelectedInsightsAccountId(accId);
+    try {
+      sessionStorage.setItem('postingtube_insights_account', accId);
+    } catch {}
+    if (typeof window !== 'undefined' && window.location.pathname !== '/analytics') {
+      syncBrowserUrl('/analytics', true);
+    }
+  }, []);
 
   const handleBackFromComposer = () => {
     setEditingPost(null);
@@ -1079,7 +1149,7 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
     } catch (e) {}
 
     if (typeof window !== 'undefined') {
-      window.history.pushState(null, '', '/dashboard');
+      syncBrowserUrl('/dashboard', false);
     }
   };
 
@@ -1358,7 +1428,7 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
       <Sidebar
         activeTab={activeTab}
         setActiveTab={handleTabChange}
-        openCreateModal={() => handleOpenCreateModal('image')}
+        openCreateModal={handleOpenDefaultCreateModal}
         scheduledCount={scheduledCount}
         draftCount={draftCount}
         failedCount={failedCount}
@@ -1367,17 +1437,9 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
         accounts={accounts}
         workspaceId={currentWorkspaceId}
         selectedInsightsAccountId={selectedInsightsAccountId}
-        onSelectInsightsAccount={(accId) => {
-          setSelectedInsightsAccountId(accId);
-          try {
-            sessionStorage.setItem('postingtube_insights_account', accId);
-          } catch {}
-          if (activeTab === 'insights' && typeof window !== 'undefined') {
-            window.history.replaceState(null, '', '/analytics');
-          }
-        }}
+        onSelectInsightsAccount={handleSelectInsightsAccount}
         isMobileOpen={isMobileMenuOpen}
-        onCloseMobile={() => setIsMobileMenuOpen(false)}
+        onCloseMobile={handleCloseMobileMenu}
         onLogoClick={handleLogoClick}
       />
 
@@ -1455,13 +1517,13 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
 
         <div className="flex-1">
           {(activeTab === 'new-post' || visitedViewGroups.has('new-post')) && (
-            <div className={activeTab === 'new-post' ? 'block' : 'hidden'}>
+            <KeepAliveSlot isActive={activeTab === 'new-post'}>
               <NewPostLaunchpad
                 onSelectType={handleCreateTypeSelected}
                 onGoToConnections={() => handleTabChange('connections')}
                 connectedCount={accounts.length}
               />
-            </div>
+            </KeepAliveSlot>
           )}
 
           {activeTab === 'create-composer' && (
@@ -1485,7 +1547,7 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
           )}
 
           {(activeTab === 'connections' || visitedViewGroups.has('connections')) && (
-            <div className={activeTab === 'connections' ? 'block' : 'hidden'}>
+            <KeepAliveSlot isActive={activeTab === 'connections'}>
               <ConnectedAccounts
                 accounts={accounts}
                 posts={posts}
@@ -1504,11 +1566,11 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
                 }}
                 authUser={authUser}
               />
-            </div>
+            </KeepAliveSlot>
           )}
 
           {(activeTab === 'calendar' || visitedViewGroups.has('calendar')) && (
-            <div className={activeTab === 'calendar' ? 'block' : 'hidden'}>
+            <KeepAliveSlot isActive={activeTab === 'calendar'}>
               <CalendarView
                 posts={posts}
                 accounts={accounts}
@@ -1518,7 +1580,7 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
                 onPublishNow={(post) => handlePublishNow(post, { force: true })}
                 onRetryPost={handleRetryPost}
                 onNavigateToTab={(tab) => handleTabChange(tab as ActiveTab)}
-                openCreateModal={() => handleOpenCreateModal('image')}
+                openCreateModal={handleOpenDefaultCreateModal}
                 onRefreshData={() => handleRefreshUserData({ skipAvatarSync: true })}
                 onCreateAtDate={(d) => {
                   setPreviousTab('calendar');
@@ -1547,16 +1609,16 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
                     sessionStorage.setItem('postingtube_active_tab', 'create-composer');
                   } catch (e) {}
                   if (typeof window !== 'undefined') {
-                    window.history.pushState(null, '', '/dashboard');
+                    syncBrowserUrl('/dashboard', false);
                   }
                 }}
                 onDeletePost={handleDeletePost}
               />
-            </div>
+            </KeepAliveSlot>
           )}
 
           {(activeTab.startsWith('posts-') || visitedViewGroups.has('posts')) && (
-            <div className={activeTab.startsWith('posts-') ? 'block' : 'hidden'}>
+            <KeepAliveSlot isActive={activeTab.startsWith('posts-')}>
               <PostsManager
                 posts={posts}
                 accounts={accounts}
@@ -1582,13 +1644,13 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
                 onDeletePost={handleDeletePost}
                 onPublishNow={handlePublishNow}
                 onRetryPost={handleRetryPost}
-                openCreateModal={() => handleOpenCreateModal('image')}
+                openCreateModal={handleOpenDefaultCreateModal}
               />
-            </div>
+            </KeepAliveSlot>
           )}
 
           {(activeTab === 'analytics' || visitedViewGroups.has('analytics')) && (
-            <div className={activeTab === 'analytics' ? 'block' : 'hidden'}>
+            <KeepAliveSlot isActive={activeTab === 'analytics'}>
               <AnalyticsView
                 accounts={accounts}
                 posts={posts}
@@ -1600,11 +1662,11 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
                   }, 0);
                 }}
               />
-            </div>
+            </KeepAliveSlot>
           )}
 
           {(activeTab === 'insights' || visitedViewGroups.has('insights')) && (
-            <div className={activeTab === 'insights' ? 'block' : 'hidden'}>
+            <KeepAliveSlot isActive={activeTab === 'insights'}>
               <InsightsView
                 posts={posts}
                 accounts={accounts}
@@ -1616,21 +1678,21 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
                 }}
                 onSelectPost={handleEditExistingPost}
               />
-            </div>
+            </KeepAliveSlot>
           )}
 
           {(activeTab === 'plans-billings' || visitedViewGroups.has('plans-billings')) && (
-            <div className={activeTab === 'plans-billings' ? 'block' : 'hidden'}>
+            <KeepAliveSlot isActive={activeTab === 'plans-billings'}>
               <PlansAndBillingsView
                 authUser={authUser}
                 accounts={accounts}
                 workspaceId={currentWorkspaceId}
               />
-            </div>
+            </KeepAliveSlot>
           )}
 
           {(activeTab === 'settings' || visitedViewGroups.has('settings')) && (
-            <div className={activeTab === 'settings' ? 'block' : 'hidden'}>
+            <KeepAliveSlot isActive={activeTab === 'settings'}>
               <SettingsView
                 currentWorkspace={{
                   ...INITIAL_WORKSPACES[0],
@@ -1641,7 +1703,7 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
                 onRemoveAccount={handleRemoveAccount}
                 onUpdateWorkspace={() => {}}
               />
-            </div>
+            </KeepAliveSlot>
           )}
         </div>
         {/* Mobile Native Bottom Navigation Bar */}
