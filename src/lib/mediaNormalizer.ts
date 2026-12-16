@@ -1,8 +1,73 @@
 /**
- * Normalizes raster images on the client before uploading to cloud storage so
- * social platform crawlers (Meta Threads, Instagram, Facebook, LinkedIn) never
- * reject oversized (>1440px) Canva PNG exports, RGBA transparency issues, or WebP files.
+ * Normalizes and optimizes raster images on the client before uploading to cloud storage so
+ * social platform crawlers (Meta Threads, Instagram, Facebook, LinkedIn) never reject
+ * oversized (>1440px) photos, RGBA PNGs, WebP, or heavy multi-megabyte mobile camera files.
  */
+async function decodeImageSource(file: File): Promise<{
+  width: number;
+  height: number;
+  draw: (ctx: CanvasRenderingContext2D, targetW: number, targetH: number) => void;
+  cleanup: () => void;
+} | null> {
+  let objectUrl = '';
+  try {
+    objectUrl = URL.createObjectURL(file);
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('Image element decode failed'));
+      el.src = objectUrl;
+    });
+
+    const width = img.naturalWidth || img.width;
+    const height = img.naturalHeight || img.height;
+    if (width > 0 && height > 0) {
+      return {
+        width,
+        height,
+        draw: (ctx, targetW, targetH) => ctx.drawImage(img, 0, 0, targetW, targetH),
+        cleanup: () => {
+          if (objectUrl) {
+            try {
+              URL.revokeObjectURL(objectUrl);
+            } catch {}
+          }
+        },
+      };
+    }
+  } catch {
+    if (objectUrl) {
+      try {
+        URL.revokeObjectURL(objectUrl);
+      } catch {}
+    }
+  }
+
+  // Fallback for mobile camera photos / Bitmaps where HTMLImageElement fails
+  if (typeof createImageBitmap === 'function') {
+    try {
+      const bitmap = await createImageBitmap(file);
+      if (bitmap.width > 0 && bitmap.height > 0) {
+        return {
+          width: bitmap.width,
+          height: bitmap.height,
+          draw: (ctx, targetW, targetH) => ctx.drawImage(bitmap, 0, 0, targetW, targetH),
+          cleanup: () => {
+            try {
+              bitmap.close();
+            } catch {}
+          },
+        };
+      }
+      bitmap.close();
+    } catch {
+      // Un-decodable format (e.g., unsupported raw/HEIC without codec)
+    }
+  }
+
+  return null;
+}
+
 export async function normalizeImageForSocialUpload(file: File): Promise<File> {
   if (typeof window === 'undefined' || typeof document === 'undefined') {
     return file;
@@ -12,36 +77,29 @@ export async function normalizeImageForSocialUpload(file: File): Promise<File> {
   const ext = file.name.split('.').pop()?.toLowerCase() || '';
   const isImage =
     mime.startsWith('image/') ||
-    ['jpg', 'jpeg', 'png', 'webp', 'bmp', 'avif'].includes(ext);
+    ['jpg', 'jpeg', 'png', 'webp', 'bmp', 'avif', 'heic', 'heif'].includes(ext);
 
   if (!isImage || mime === 'image/gif' || mime === 'image/svg+xml' || ext === 'gif' || ext === 'svg') {
     return file;
   }
 
-  let objectUrl = '';
+  const decoded = await decodeImageSource(file);
+  if (!decoded) {
+    return file;
+  }
+
   try {
-    objectUrl = URL.createObjectURL(file);
-    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const el = new Image();
-      el.onload = () => resolve(el);
-      el.onerror = () => reject(new Error('Failed to decode image dimensions'));
-      el.src = objectUrl;
-    });
-
-    const srcW = img.naturalWidth || img.width;
-    const srcH = img.naturalHeight || img.height;
-    if (!srcW || !srcH) {
-      return file;
-    }
-
+    const { width: srcW, height: srcH } = decoded;
     const MAX_WIDTH = 1440;
     const MAX_HEIGHT = 2560;
     const needsResize = srcW > MAX_WIDTH || srcH > MAX_HEIGHT;
     const isJpeg = mime === 'image/jpeg' || mime === 'image/jpg' || ext === 'jpg' || ext === 'jpeg';
-    const isSmallJpeg = isJpeg && !needsResize && file.size <= 7 * 1024 * 1024;
-    const isSmallPng = (mime === 'image/png' || ext === 'png') && !needsResize && file.size <= 900 * 1024;
+    const isPng = mime === 'image/png' || ext === 'png';
 
-    if (!needsResize && (isSmallJpeg || isSmallPng)) {
+    // Only bypass re-encoding for already compact JPEG/PNG files so heavy 2-10 MB mobile photos upload fast
+    const isCompactJpeg = isJpeg && !needsResize && file.size <= 1.2 * 1024 * 1024;
+    const isCompactPng = isPng && !needsResize && file.size <= 700 * 1024;
+    if (isCompactJpeg || isCompactPng) {
       return file;
     }
 
@@ -57,22 +115,23 @@ export async function normalizeImageForSocialUpload(file: File): Promise<File> {
       return file;
     }
 
-    // Flatten RGBA/transparent backgrounds to solid white sRGB for Meta APIs
+    // Flatten RGBA/transparent backgrounds to solid white sRGB for social channels
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(0, 0, targetW, targetH);
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(img, 0, 0, targetW, targetH);
+    decoded.draw(ctx, targetW, targetH);
 
+    const quality = file.size > 3 * 1024 * 1024 ? 0.88 : 0.91;
     const blob = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.92)
+      canvas.toBlob((b) => resolve(b), 'image/jpeg', quality)
     );
     if (!blob) {
       return file;
     }
 
-    // If re-encoding didn't shrink a non-resized file, keep original if JPEG/PNG <= 1440px
-    if (!needsResize && (isJpeg || mime === 'image/png') && blob.size >= file.size && file.size <= 900 * 1024) {
+    // If re-encoding didn't reduce a compliant non-resized JPEG/PNG, keep original
+    if (!needsResize && (isJpeg || isPng) && blob.size >= file.size && file.size <= 1.5 * 1024 * 1024) {
       return file;
     }
 
@@ -84,10 +143,6 @@ export async function normalizeImageForSocialUpload(file: File): Promise<File> {
   } catch {
     return file;
   } finally {
-    if (objectUrl) {
-      try {
-        URL.revokeObjectURL(objectUrl);
-      } catch {}
-    }
+    decoded.cleanup();
   }
 }

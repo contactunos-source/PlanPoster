@@ -78,7 +78,7 @@ import { UpgradePlanModal } from '@/components/UpgradePlanModal';
 import { SubscriptionService, MonthlyUsageSummary } from '@/lib/subscription';
 import { FREE_MONTHLY_POST_LIMIT } from '@/lib/pricing-config';
 import { OFFICIAL_YOUTUBE_CATEGORIES } from '@/app/api/youtube/categories/route';
-import { SUPABASE_PUBLIC_URL, SUPABASE_PUBLIC_ANON_KEY, getAuthHeaders } from '@/lib/supabase';
+import { supabase, SUPABASE_PUBLIC_URL, SUPABASE_PUBLIC_ANON_KEY, getAuthHeaders } from '@/lib/supabase';
 import { InstagramCollaboratorPicker } from '@/components/InstagramCollaboratorPicker';
 import { InstagramMusicEditor, InstagramMusicState } from '@/components/InstagramMusicEditor';
 import { ThreadsComposerControls } from '@/components/ThreadsComposerControls';
@@ -346,20 +346,83 @@ const fallbackToServerUpload = (
   });
 };
 
+const ALLOWED_CLOUD_IMAGE_MIMES = new Set([
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+]);
+
+/**
+ * Runs async tasks with bounded concurrency so multi-slide carousels upload quickly without flooding mobile bandwidth.
+ */
+async function runConcurrentPool<T>(
+  items: T[],
+  concurrency: number,
+  worker: (item: T, index: number) => Promise<void>
+): Promise<void> {
+  if (items.length === 0) return;
+  let nextIdx = 0;
+  const workerCount = Math.min(concurrency, items.length);
+  const runners = Array.from({ length: workerCount }, async () => {
+    while (nextIdx < items.length) {
+      const idx = nextIdx++;
+      await worker(items[idx], idx);
+    }
+  });
+  await Promise.all(runners);
+}
+
+/**
+ * Preloads an uploaded cloud image URL before swapping out local blob URLs to prevent flicker or broken image frames.
+ */
+function preloadImageUrl(url: string, timeoutMs = 4000): Promise<boolean> {
+  if (typeof window === 'undefined' || !url || url.startsWith('blob:') || url.startsWith('data:')) {
+    return Promise.resolve(true);
+  }
+  return new Promise((resolve) => {
+    const img = new Image();
+    let settled = false;
+    const finish = (ok: boolean) => {
+      if (settled) return;
+      settled = true;
+      resolve(ok);
+    };
+    const timer = setTimeout(() => finish(true), timeoutMs);
+    img.onload = () => {
+      clearTimeout(timer);
+      finish(true);
+    };
+    img.onerror = () => {
+      clearTimeout(timer);
+      finish(false);
+    };
+    img.src = url;
+  });
+}
+
 /**
  * Direct Cloud Storage Upload with real-time byte tracking.
- * - Uploads directly to Supabase Storage ('postingtube-media') CDN via XMLHttpRequest.
- * - Bypasses Vercel serverless 4.5 MB request body limit completely.
- * - Generates permanent public HTTPS URLs suitable for social platforms and database storage.
+ * - Normalizes & optimizes heavy images before streaming directly to Supabase Storage ('postingtube-media') CDN.
+ * - Bypasses serverless 4.5 MB request limits and avoids filename collisions during parallel uploads.
  * - Real-time byte progress (1% to 100%) during streaming.
- * - Friendly polite warnings instead of technical HTTP errors.
  */
 const uploadFileWithProgress = async (
   rawFile: File,
   onProgress: (percent: number, loaded: number, total: number, stage: MediaUploadState['stage']) => void
-): Promise<{ success: boolean; url?: string; thumbnailUrl?: string; error?: string }> => {
+): Promise<{ success: boolean; url?: string; thumbnailUrl?: string; size?: number; error?: string }> => {
   onProgress(1, 0, rawFile.size, 'preparing');
   const file = await normalizeImageForSocialUpload(rawFile);
+
+  let authBearerToken = SUPABASE_PUBLIC_ANON_KEY;
+  try {
+    const sessionRes = await supabase?.auth?.getSession();
+    const token = sessionRes?.data?.session?.access_token;
+    if (token) {
+      authBearerToken = token;
+    }
+  } catch {}
 
   return new Promise((resolve) => {
     // 1. Pre-flight file size check
@@ -372,9 +435,10 @@ const uploadFileWithProgress = async (
     }
 
     const safeName = file.name.replace(/[^a-zA-Z0-9.-]/g, '_');
-    const filename = `${Date.now()}_${safeName}`;
+    const uniqueSuffix = Math.random().toString(36).slice(2, 7);
+    const filename = `${Date.now()}_${uniqueSuffix}_${safeName}`;
 
-    // Normalize MIME type for strict Supabase Storage acceptance
+    // Normalize MIME type for strict Supabase Storage bucket acceptance
     let contentType = file.type || '';
     const ext = filename.split('.').pop()?.toLowerCase();
     if (contentType === 'image/jpg' || (!contentType && (ext === 'jpg' || ext === 'jpeg'))) {
@@ -408,24 +472,34 @@ const uploadFileWithProgress = async (
       contentType = 'application/octet-stream';
     }
 
+    const isVideoOrAudio = contentType.startsWith('video/') || contentType.startsWith('audio/');
+    if (!isVideoOrAudio && !ALLOWED_CLOUD_IMAGE_MIMES.has(contentType.toLowerCase())) {
+      resolve({
+        success: false,
+        error: 'This image format is not supported in browser previews. Please select a JPG, PNG, or WebP photo.',
+      });
+      return;
+    }
+
     const supabaseUrl = SUPABASE_PUBLIC_URL || 'https://mdykqpqhuwfpondyqnms.supabase.co';
     const supabaseAnonKey = SUPABASE_PUBLIC_ANON_KEY;
     const bucketName = 'postingtube-media';
-    const directTargetUrl = `${supabaseUrl}/storage/v1/object/${bucketName}/${encodeURIComponent(filename)}`;
+    const encodedFilename = encodeURIComponent(filename);
+    const directTargetUrl = `${supabaseUrl}/storage/v1/object/${bucketName}/${encodedFilename}`;
 
     let finalizingTimer: any = null;
     const xhr = new XMLHttpRequest();
 
     // Stage 1: Initial preparing
-    onProgress(1, 0, file.size, 'preparing');
+    onProgress(2, 0, file.size, 'preparing');
 
     xhr.upload.onprogress = (event) => {
       if (event.lengthComputable && event.total > 0) {
         const ratio = event.loaded / event.total;
         if (ratio < 0.999) {
-          // Stream byte progress smoothly from 1% up to 88%
-          const pct = Math.max(1, Math.min(88, Math.round(ratio * 88)));
-          const stage: MediaUploadState['stage'] = pct < 5 ? 'preparing' : 'uploading';
+          // Stream byte progress smoothly from 2% up to 88%
+          const pct = Math.max(2, Math.min(88, Math.round(ratio * 88)));
+          const stage: MediaUploadState['stage'] = pct < 6 ? 'preparing' : 'uploading';
           onProgress(pct, event.loaded, event.total, stage);
         } else {
           // Bytes completely sent to server. Transition to "Finalizing upload..."
@@ -450,23 +524,28 @@ const uploadFileWithProgress = async (
       }
 
       if (xhr.status >= 200 && xhr.status < 300) {
-        const publicUrl = `${supabaseUrl}/storage/v1/object/public/${bucketName}/${filename}`;
+        const publicUrl = `${supabaseUrl}/storage/v1/object/public/${bucketName}/${encodedFilename}`;
         onProgress(100, file.size, file.size, 'complete');
         resolve({
           success: true,
           url: publicUrl,
           thumbnailUrl: publicUrl,
+          size: file.size,
         });
       } else {
         // Fallback for smaller files (<= 4.2 MB) if direct cloud upload failed
         if (file.size <= 4.2 * 1024 * 1024) {
-          fallbackToServerUpload(file, onProgress).then(resolve);
+          fallbackToServerUpload(file, onProgress).then((fbRes) =>
+            resolve({ ...fbRes, size: file.size })
+          );
         } else {
           let friendlyError = 'Sorry, cannot upload it. Please choose another video or image.';
           try {
             const errData = JSON.parse(xhr.responseText);
             if (errData?.code === 'EntityTooLarge' || errData?.statusCode === '413' || xhr.status === 413) {
               friendlyError = 'Sorry, cannot upload it. The file size exceeds the 100MB cloud storage limit. Please choose a smaller video or image.';
+            } else if (errData?.message) {
+              friendlyError = errData.message;
             }
           } catch {
             if (xhr.status === 413) {
@@ -481,7 +560,9 @@ const uploadFileWithProgress = async (
     xhr.onerror = () => {
       if (finalizingTimer) clearInterval(finalizingTimer);
       if (file.size <= 4.2 * 1024 * 1024) {
-        fallbackToServerUpload(file, onProgress).then(resolve);
+        fallbackToServerUpload(file, onProgress).then((fbRes) =>
+          resolve({ ...fbRes, size: file.size })
+        );
       } else {
         resolve({
           success: false,
@@ -501,7 +582,7 @@ const uploadFileWithProgress = async (
     xhr.timeout = 180000; // 3 minute timeout
     xhr.open('POST', directTargetUrl);
     xhr.setRequestHeader('apikey', supabaseAnonKey);
-    xhr.setRequestHeader('Authorization', `Bearer ${supabaseAnonKey}`);
+    xhr.setRequestHeader('Authorization', `Bearer ${authBearerToken}`);
     xhr.setRequestHeader('Content-Type', contentType);
     xhr.setRequestHeader('x-upsert', 'true');
     xhr.send(file);
@@ -853,9 +934,11 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
 
     if (mode === 'replace' && index !== undefined && index >= 0) {
       const file = fileArray[0];
+      const previousItem = currentList[index];
       const blobUrl = URL.createObjectURL(file);
+      const tempId = `slide_rep_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
       const tempMedia: PostMedia = {
-        id: `slide_${Date.now()}`,
+        id: tempId,
         name: file.name,
         url: blobUrl,
         thumbnailUrl: blobUrl,
@@ -864,24 +947,30 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
         aspectRatio: '1:1',
         order: index,
       };
-      const updatedList = [...currentList];
-      updatedList[index] = tempMedia;
       if (isPerPlatform) {
-        setPlatformMediaMap((prev) => ({ ...prev, [accId]: updatedList }));
+        setPlatformMediaMap((prev) => {
+          const list = [...(prev[accId] || mediaList)];
+          list[index] = tempMedia;
+          return { ...prev, [accId]: list };
+        });
       } else {
-        setMediaList(updatedList);
+        setMediaList((prev) => {
+          const list = [...prev];
+          list[index] = tempMedia;
+          return list;
+        });
       }
 
       setUploadState({
         isUploading: true,
-        progress: 1,
+        progress: 2,
         loadedBytes: 0,
         totalBytes: file.size,
         stage: 'uploading',
         statusMessage: `Replacing slide ${index + 1}...`,
         error: null,
       });
-      setDisplayProgress(1);
+      setDisplayProgress(2);
 
       try {
         const uploadRes = await uploadFileWithProgress(file, (pct, loaded, total, stage) => {
@@ -897,18 +986,24 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
         });
 
         if (uploadRes.success && uploadRes.url) {
+          await preloadImageUrl(uploadRes.url);
           const finalMedia: PostMedia = {
             ...tempMedia,
             url: uploadRes.url,
             thumbnailUrl: uploadRes.thumbnailUrl || uploadRes.url,
+            size: uploadRes.size || tempMedia.size,
           };
-          const finalList = [...currentList];
-          finalList[index] = finalMedia;
           if (isPerPlatform) {
-            setPlatformMediaMap((prev) => ({ ...prev, [accId]: finalList }));
+            setPlatformMediaMap((prev) => ({
+              ...prev,
+              [accId]: (prev[accId] || mediaList).map((m) => (m.id === tempId ? finalMedia : m)),
+            }));
           } else {
-            setMediaList(finalList);
+            setMediaList((prev) => prev.map((m) => (m.id === tempId ? finalMedia : m)));
           }
+          try {
+            URL.revokeObjectURL(blobUrl);
+          } catch {}
           setUploadState((prev) => ({
             ...prev,
             isUploading: false,
@@ -919,6 +1014,19 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
           setDisplayProgress(100);
           showToast(`Slide ${index + 1} updated.`);
         } else {
+          if (previousItem) {
+            if (isPerPlatform) {
+              setPlatformMediaMap((prev) => ({
+                ...prev,
+                [accId]: (prev[accId] || mediaList).map((m) => (m.id === tempId ? previousItem : m)),
+              }));
+            } else {
+              setMediaList((prev) => prev.map((m) => (m.id === tempId ? previousItem : m)));
+            }
+          }
+          try {
+            URL.revokeObjectURL(blobUrl);
+          } catch {}
           setUploadState((prev) => ({
             ...prev,
             isUploading: false,
@@ -926,10 +1034,23 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
             error: null,
             statusMessage: '',
           }));
-          showToast(uploadRes.error || 'Sorry, cannot upload slide. Please choose another file.');
+          showToast(uploadRes.error || 'Sorry, cannot upload slide. Please choose a JPG, PNG, or WebP photo.');
         }
       } catch (e: any) {
         console.warn('Replace slide error:', e);
+        if (previousItem) {
+          if (isPerPlatform) {
+            setPlatformMediaMap((prev) => ({
+              ...prev,
+              [accId]: (prev[accId] || mediaList).map((m) => (m.id === tempId ? previousItem : m)),
+            }));
+          } else {
+            setMediaList((prev) => prev.map((m) => (m.id === tempId ? previousItem : m)));
+          }
+        }
+        try {
+          URL.revokeObjectURL(blobUrl);
+        } catch {}
         setUploadState((prev) => ({
           ...prev,
           isUploading: false,
@@ -942,7 +1063,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
       return;
     }
 
-    // Adding slides (up to 10 max official limit)
+    // Adding slides (up to 10 max official limit) — parallel cloud uploads with per-slide resilience
     const availableSlots = Math.max(0, 10 - currentList.length);
     if (availableSlots <= 0) {
       showToast('Maximum 10 slides limit reached for Carousel.');
@@ -950,11 +1071,12 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
     }
 
     const filesToAdd = fileArray.slice(0, availableSlots);
+    const batchStamp = Date.now();
     const newItems: PostMedia[] = filesToAdd.map((file, i) => {
       const blobUrl = URL.createObjectURL(file);
       const slideIndex = currentList.length + i;
       return {
-        id: `slide_${Date.now()}_${i}`,
+        id: `slide_${batchStamp}_${i}_${Math.random().toString(36).slice(2, 6)}`,
         name: file.name,
         url: blobUrl,
         thumbnailUrl: blobUrl,
@@ -965,58 +1087,129 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
       };
     });
 
-    const combinedList = [...currentList, ...newItems].map((item, idx) => ({ ...item, order: idx }));
     if (isPerPlatform) {
-      setPlatformMediaMap((prev) => ({ ...prev, [accId]: combinedList }));
+      setPlatformMediaMap((prev) => {
+        const base = prev[accId] || mediaList;
+        return {
+          ...prev,
+          [accId]: [...base, ...newItems].map((item, idx) => ({ ...item, order: idx })),
+        };
+      });
     } else {
-      setMediaList(combinedList);
+      setMediaList((prev) => [...prev, ...newItems].map((item, idx) => ({ ...item, order: idx })));
     }
     const targetIdx = currentList.length;
     setActiveSlideIndices((prev) => ({ ...prev, [targetAccId]: targetIdx, global: targetIdx }));
 
-    // Activate visible loading overlay for carousel slides upload
-    const totalBytesToAdd = filesToAdd.reduce((acc, f) => acc + f.size, 0);
+    // Activate visible loading overlay while uploading slides in parallel to Supabase Cloud
+    const totalBytesToAdd = filesToAdd.reduce((acc, f) => acc + Math.max(1, f.size), 0);
+    const slideProgress = new Array(filesToAdd.length).fill(1);
+    let uploadedCount = 0;
+    let failedCount = 0;
+    let firstFailureMsg = '';
+
     setUploadState({
       isUploading: true,
-      progress: 1,
+      progress: 2,
       loadedBytes: 0,
       totalBytes: totalBytesToAdd,
       stage: 'uploading',
-      statusMessage: `Uploading carousel slide (1 of ${filesToAdd.length})...`,
+      statusMessage: `Uploading ${filesToAdd.length} slide${filesToAdd.length > 1 ? 's' : ''} to cloud...`,
       error: null,
     });
-    setDisplayProgress(1);
+    setDisplayProgress(2);
 
-    for (let i = 0; i < filesToAdd.length; i++) {
-      const file = filesToAdd[i];
+    await runConcurrentPool(filesToAdd, 3, async (file, i) => {
+      const tempItem = newItems[i];
       try {
-        const uploadRes = await uploadFileWithProgress(file, (pct, loaded, total, stage) => {
-          const overallPct = Math.min(99, Math.round(((i + (pct / 100)) / filesToAdd.length) * 100));
+        const uploadRes = await uploadFileWithProgress(file, (pct, _loaded, _total, stage) => {
+          slideProgress[i] = pct;
+          const totalPct = Math.min(
+            99,
+            Math.max(2, Math.round(slideProgress.reduce((a, b) => a + b, 0) / filesToAdd.length))
+          );
           setUploadState((prev) => ({
             ...prev,
-            progress: overallPct,
+            progress: totalPct,
             stage,
-            statusMessage: `Uploading slide ${i + 1} of ${filesToAdd.length} (${pct}%)...`,
+            statusMessage: `Uploading slides to cloud (${totalPct}%)...`,
           }));
-          setDisplayProgress(overallPct);
+          setDisplayProgress(totalPct);
         });
 
         if (uploadRes.success && uploadRes.url) {
-          newItems[i] = {
-            ...newItems[i],
+          await preloadImageUrl(uploadRes.url);
+          uploadedCount++;
+          const finalizedItem: PostMedia = {
+            ...tempItem,
             url: uploadRes.url,
             thumbnailUrl: uploadRes.thumbnailUrl || uploadRes.url,
+            size: uploadRes.size || tempItem.size,
           };
-          const liveList = [...currentList, ...newItems].map((item, idx) => ({ ...item, order: idx }));
           if (isPerPlatform) {
-            setPlatformMediaMap((prev) => ({ ...prev, [accId]: liveList }));
+            setPlatformMediaMap((prev) => ({
+              ...prev,
+              [accId]: (prev[accId] || mediaList).map((m) => (m.id === tempItem.id ? finalizedItem : m)),
+            }));
           } else {
-            setMediaList(liveList);
+            setMediaList((prev) => prev.map((m) => (m.id === tempItem.id ? finalizedItem : m)));
           }
+          try {
+            URL.revokeObjectURL(tempItem.url);
+          } catch {}
+        } else {
+          failedCount++;
+          if (!firstFailureMsg && uploadRes.error) firstFailureMsg = uploadRes.error;
+          if (isPerPlatform) {
+            setPlatformMediaMap((prev) => ({
+              ...prev,
+              [accId]: (prev[accId] || mediaList)
+                .filter((m) => m.id !== tempItem.id)
+                .map((m, idx) => ({ ...m, order: idx })),
+            }));
+          } else {
+            setMediaList((prev) =>
+              prev.filter((m) => m.id !== tempItem.id).map((m, idx) => ({ ...m, order: idx }))
+            );
+          }
+          try {
+            URL.revokeObjectURL(tempItem.url);
+          } catch {}
         }
       } catch (err) {
         console.warn('Upload slide error:', err);
+        failedCount++;
+        if (isPerPlatform) {
+          setPlatformMediaMap((prev) => ({
+            ...prev,
+            [accId]: (prev[accId] || mediaList)
+              .filter((m) => m.id !== tempItem.id)
+              .map((m, idx) => ({ ...m, order: idx })),
+          }));
+        } else {
+          setMediaList((prev) =>
+            prev.filter((m) => m.id !== tempItem.id).map((m, idx) => ({ ...m, order: idx }))
+          );
+        }
+        try {
+          URL.revokeObjectURL(tempItem.url);
+        } catch {}
       }
+    });
+
+    if (failedCount > 0 && uploadedCount === 0) {
+      setUploadState({
+        isUploading: false,
+        progress: 0,
+        loadedBytes: 0,
+        totalBytes: 0,
+        stage: 'idle',
+        statusMessage: '',
+        error: null,
+      });
+      setDisplayProgress(0);
+      showToast(firstFailureMsg || 'Could not upload the selected slide(s). Please try a JPG, PNG, or WebP photo.');
+      return;
     }
 
     setUploadState((prev) => ({
@@ -1027,7 +1220,13 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
       statusMessage: 'Carousel updated successfully!',
     }));
     setDisplayProgress(100);
-    showToast(`Carousel updated (${combinedList.length} slides total).`);
+    if (failedCount > 0) {
+      showToast(
+        `${uploadedCount} slide${uploadedCount > 1 ? 's' : ''} uploaded (${failedCount} skipped because format/upload failed).`
+      );
+    } else {
+      showToast(`Carousel updated (${currentList.length + uploadedCount} slides total).`);
+    }
   };
 
   // Real Numerical Media Upload Progress state (1% - 100%)
@@ -1195,8 +1394,9 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
       blobUrl = URL.createObjectURL(file);
     } catch {}
 
+    const mediaId = `platform_${accId}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
     const newMedia: PostMedia = {
-      id: `platform_${accId}_${Date.now()}`,
+      id: mediaId,
       url: blobUrl || '',
       thumbnailUrl: blobUrl || '',
       type: file.type.startsWith('video') ? 'video' : 'image',
@@ -1204,28 +1404,103 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
       size: file.size,
     };
 
-    // Immediately display local preview
+    // Immediately display local preview & activate loader
     setPlatformMediaMap((prev) => ({ ...prev, [accId]: [newMedia] }));
+    setUploadState({
+      isUploading: true,
+      progress: 2,
+      loadedBytes: 0,
+      totalBytes: file.size,
+      stage: 'uploading',
+      statusMessage: 'Uploading media to cloud...',
+      error: null,
+    });
+    setDisplayProgress(2);
 
-    // Safely upload using robust XHR-based uploadFileWithProgress (never throws 'Failed to fetch')
     try {
-      const res = await uploadFileWithProgress(file, () => {});
+      const res = await uploadFileWithProgress(file, (pct, loaded, total, stage) => {
+        setUploadState((prev) => ({
+          ...prev,
+          isUploading: true,
+          progress: pct,
+          loadedBytes: loaded,
+          totalBytes: total,
+          stage,
+          statusMessage: `Uploading media (${pct}%)...`,
+        }));
+        setDisplayProgress(pct);
+      });
       if (res.success && res.url) {
         const uploadedUrl: string = res.url;
+        if (!file.type.startsWith('video/')) {
+          await preloadImageUrl(uploadedUrl);
+        }
         setPlatformMediaMap((prev) => ({
           ...prev,
-          [accId]: [{ ...newMedia, url: uploadedUrl, thumbnailUrl: res.thumbnailUrl || uploadedUrl }],
+          [accId]: [
+            {
+              ...newMedia,
+              url: uploadedUrl,
+              thumbnailUrl: res.thumbnailUrl || uploadedUrl,
+              size: res.size || newMedia.size,
+            },
+          ],
         }));
         if (blobUrl) {
           try {
             URL.revokeObjectURL(blobUrl);
           } catch {}
         }
+        setUploadState((prev) => ({
+          ...prev,
+          isUploading: false,
+          progress: 100,
+          stage: 'complete',
+          statusMessage: 'Upload completed!',
+        }));
+        setDisplayProgress(100);
       } else {
-        console.warn('[PlatformUpload] Notice:', res.error);
+        setPlatformMediaMap((prev) => ({
+          ...prev,
+          [accId]: (prev[accId] || []).filter((m) => m.id !== mediaId),
+        }));
+        if (blobUrl) {
+          try {
+            URL.revokeObjectURL(blobUrl);
+          } catch {}
+        }
+        setUploadState({
+          isUploading: false,
+          progress: 0,
+          loadedBytes: 0,
+          totalBytes: 0,
+          stage: 'idle',
+          statusMessage: '',
+          error: null,
+        });
+        showToast(res.error || 'Could not upload media. Please choose another file.');
       }
     } catch (err) {
       console.warn('[PlatformUpload] Catch:', err);
+      setPlatformMediaMap((prev) => ({
+        ...prev,
+        [accId]: (prev[accId] || []).filter((m) => m.id !== mediaId),
+      }));
+      if (blobUrl) {
+        try {
+          URL.revokeObjectURL(blobUrl);
+        } catch {}
+      }
+      setUploadState({
+        isUploading: false,
+        progress: 0,
+        loadedBytes: 0,
+        totalBytes: 0,
+        stage: 'idle',
+        statusMessage: '',
+        error: null,
+      });
+      showToast('Could not upload media. Please check your connection and try again.');
     }
   };
 
@@ -1801,10 +2076,22 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const timer = setTimeout(() => {
+      const persistableMedia = mediaList.filter(
+        (m) => m.url && !m.url.startsWith('blob:')
+      );
+      const persistablePlatformMediaMap: Record<string, PostMedia[]> = {};
+      Object.entries(platformMediaMap).forEach(([k, arr]) => {
+        if (Array.isArray(arr)) {
+          persistablePlatformMediaMap[k] = arr.filter(
+            (m) => m.url && !m.url.startsWith('blob:')
+          );
+        }
+      });
+
       const hasContent =
         mainCaption.trim().length > 0 ||
-        mediaList.length > 0 ||
-        Object.values(platformMediaMap).some((arr) => Array.isArray(arr) && arr.length > 0);
+        persistableMedia.length > 0 ||
+        Object.values(persistablePlatformMediaMap).some((arr) => arr.length > 0);
 
       if (!hasContent) return;
 
@@ -1815,9 +2102,9 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
         accountAspectRatios,
         selectedAccountIds,
         currentPostType,
-        mediaList,
+        mediaList: persistableMedia,
         customizeMediaPerPlatform,
-        platformMediaMap,
+        platformMediaMap: persistablePlatformMediaMap,
         scheduledDate,
         scheduledTime,
         scheduleMode,
@@ -1882,9 +2169,19 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
       if (d.accountAspectRatios) setAccountAspectRatios(d.accountAspectRatios);
       if (Array.isArray(d.selectedAccountIds) && d.selectedAccountIds.length > 0) setSelectedAccountIds(d.selectedAccountIds);
       if (d.currentPostType) setCurrentPostType(d.currentPostType);
-      if (Array.isArray(d.mediaList)) setMediaList(d.mediaList);
+      if (Array.isArray(d.mediaList)) {
+        setMediaList(d.mediaList.filter((m: PostMedia) => m?.url && !m.url.startsWith('blob:')));
+      }
       if (d.customizeMediaPerPlatform !== undefined) setCustomizeMediaPerPlatform(d.customizeMediaPerPlatform);
-      if (d.platformMediaMap) setPlatformMediaMap(d.platformMediaMap);
+      if (d.platformMediaMap) {
+        const cleanMap: Record<string, PostMedia[]> = {};
+        Object.entries(d.platformMediaMap as Record<string, PostMedia[]>).forEach(([k, arr]) => {
+          if (Array.isArray(arr)) {
+            cleanMap[k] = arr.filter((m) => m?.url && !m.url.startsWith('blob:'));
+          }
+        });
+        setPlatformMediaMap(cleanMap);
+      }
       if (d.scheduledDate) setScheduledDate(d.scheduledDate);
       if (d.scheduledTime) setScheduledTime(d.scheduledTime);
       if (d.scheduleMode) setScheduleMode(d.scheduleMode);
@@ -1970,13 +2267,14 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
     const fileArray = fileOverride ? [fileOverride] : files ? Array.from(files) : [];
     if (fileArray.length === 0) return;
 
-    // Multi-image selection (2 or more images) -> automatically setup carousel
+    // Multi-image selection (2 or more images) -> automatically setup carousel with parallel cloud upload
     if (fileArray.length > 1 && !fileArray.some(f => f.type.startsWith('video/'))) {
       const imageFiles = fileArray.slice(0, 10);
+      const batchStamp = Date.now();
       const initialTempItems: PostMedia[] = imageFiles.map((file, idx) => {
         const blobUrl = URL.createObjectURL(file);
         return {
-          id: `carousel_${Date.now()}_${idx}`,
+          id: `carousel_${batchStamp}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
           name: file.name,
           url: blobUrl,
           thumbnailUrl: blobUrl,
@@ -1991,42 +2289,91 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
       handleSelectPostType('image');
       setActiveSlideIndices({ global: 0 });
 
+      const slideProgress = new Array(imageFiles.length).fill(1);
+      let uploadedCount = 0;
+      let failedCount = 0;
+      let firstFailureMsg = '';
+
       setUploadState({
         isUploading: true,
-        progress: 1,
+        progress: 2,
         loadedBytes: 0,
         totalBytes: imageFiles.reduce((acc, f) => acc + f.size, 0),
-        stage: 'preparing',
-        statusMessage: `Uploading carousel (1 of ${imageFiles.length} slides)...`,
+        stage: 'uploading',
+        statusMessage: `Uploading ${imageFiles.length} slides to cloud...`,
         error: null,
       });
-      setDisplayProgress(1);
+      setDisplayProgress(2);
 
-      const finalUploadedItems: PostMedia[] = [...initialTempItems];
-      for (let i = 0; i < imageFiles.length; i++) {
-        const file = imageFiles[i];
-        const pct = Math.max(1, Math.round(((i + 1) / imageFiles.length) * 100));
-        setUploadState((prev) => ({
-          ...prev,
-          progress: pct,
-          statusMessage: `Uploading slide ${i + 1} of ${imageFiles.length}...`,
-        }));
-        setDisplayProgress(pct);
-
+      await runConcurrentPool(imageFiles, 3, async (file, i) => {
+        const tempItem = initialTempItems[i];
         try {
-          const uploadRes = await uploadFileWithProgress(file, () => {});
+          const uploadRes = await uploadFileWithProgress(file, (pct, _loaded, _total, stage) => {
+            slideProgress[i] = pct;
+            const totalPct = Math.min(
+              99,
+              Math.max(2, Math.round(slideProgress.reduce((a, b) => a + b, 0) / imageFiles.length))
+            );
+            setUploadState((prev) => ({
+              ...prev,
+              progress: totalPct,
+              stage,
+              statusMessage: `Uploading slides (${totalPct}%)...`,
+            }));
+            setDisplayProgress(totalPct);
+          });
           if (uploadRes.success && uploadRes.url) {
-            finalUploadedItems[i] = {
-              ...finalUploadedItems[i],
+            await preloadImageUrl(uploadRes.url);
+            uploadedCount++;
+            const finalizedItem: PostMedia = {
+              ...tempItem,
               url: uploadRes.url,
               thumbnailUrl: uploadRes.thumbnailUrl || uploadRes.url,
-              order: i,
+              size: uploadRes.size || tempItem.size,
             };
-            setMediaList([...finalUploadedItems]);
+            setMediaList((prev) => prev.map((m) => (m.id === tempItem.id ? finalizedItem : m)));
+            try {
+              URL.revokeObjectURL(tempItem.url);
+            } catch {}
+          } else {
+            failedCount++;
+            if (!firstFailureMsg && uploadRes.error) firstFailureMsg = uploadRes.error;
+            setMediaList((prev) =>
+              prev.filter((m) => m.id !== tempItem.id).map((m, idx) => ({ ...m, order: idx }))
+            );
+            try {
+              URL.revokeObjectURL(tempItem.url);
+            } catch {}
           }
         } catch (err) {
           console.warn('Carousel upload slide error:', err);
+          failedCount++;
+          setMediaList((prev) =>
+            prev.filter((m) => m.id !== tempItem.id).map((m, idx) => ({ ...m, order: idx }))
+          );
+          try {
+            URL.revokeObjectURL(tempItem.url);
+          } catch {}
         }
+      });
+
+      if (failedCount > 0 && uploadedCount === 0) {
+        setUploadState({
+          isUploading: false,
+          progress: 0,
+          loadedBytes: 0,
+          totalBytes: 0,
+          stage: 'idle',
+          statusMessage: '',
+          error: null,
+        });
+        setDisplayProgress(0);
+        showToast(firstFailureMsg || 'Could not upload carousel images. Please choose JPG, PNG, or WebP files.');
+        if (uploadPromiseResolveRef.current) {
+          uploadPromiseResolveRef.current(false);
+          uploadPromiseResolveRef.current = null;
+        }
+        return;
       }
 
       setUploadState((prev) => ({
@@ -2037,7 +2384,11 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
         statusMessage: 'Carousel uploaded successfully!',
       }));
       setDisplayProgress(100);
-      showToast(`${imageFiles.length} carousel slides ready.`);
+      showToast(
+        failedCount > 0
+          ? `${uploadedCount} slide${uploadedCount > 1 ? 's' : ''} ready (${failedCount} skipped because format/upload failed).`
+          : `${uploadedCount} carousel slides ready.`
+      );
       if (uploadPromiseResolveRef.current) {
         uploadPromiseResolveRef.current(true);
         uploadPromiseResolveRef.current = null;
@@ -3196,7 +3547,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                   </div>
                 </div>
               ) : (
-                /* FIXED-SIZE PLATFORM PANELS (Exact 420px Width - Never Shrinks) */
+                /* RESPONSIVE PLATFORM PANELS (Fits Mobile Cleanly Without Clipping, Fixed 420px on Desktop) */
                 visibleAccountIds.map((accId) => {
                   const acc = accounts.find((a) => a.id === accId);
                   if (!acc) return null;
@@ -3220,7 +3571,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                   return (
                     <div
                       key={acc.id}
-                      className="bg-white rounded-3xl border border-gray-200/90 shadow-xs p-5 space-y-4 w-[420px] min-w-[420px] max-w-[420px] shrink-0 flex flex-col transition-all"
+                      className="bg-white rounded-3xl border border-gray-200/90 shadow-xs p-3.5 sm:p-5 space-y-4 w-[calc(100vw-2.25rem)] sm:w-[420px] sm:min-w-[420px] max-w-[420px] shrink-0 flex flex-col transition-all"
                     >
                       {/* 1. PLATFORM HEADER (Actual Account Profile Picture/Logo Only - No Unnecessary Text) */}
                       <div className="flex items-center justify-between pb-3 border-b border-gray-100">
@@ -3353,7 +3704,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                         if (!hasImages || hasVideos) return null;
 
                         return (
-                          <div className="flex items-center justify-between gap-2 px-1 py-1">
+                          <div className="flex flex-wrap items-center justify-between gap-2 px-1 py-1">
                             <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
                               Media Formatting
                             </span>
@@ -3363,7 +3714,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                                 setEditingMediaTarget({ accId: acc.id, isPerPlatform: customizeMediaPerPlatform });
                                 setIsEditMediaStudioOpen(true);
                               }}
-                              className="px-3 py-1.5 rounded-xl bg-[#CAE6D1]/65 hover:bg-[#CAE6D1] active:bg-[#B5D9BF] text-[#182B1E] border border-[#9CC7A8]/90 text-xs font-bold transition-all flex items-center space-x-1.5 shadow-2xs cursor-pointer group shrink-0"
+                              className="px-3 py-1.5 rounded-xl bg-[#CAE6D1]/65 hover:bg-[#CAE6D1] active:bg-[#B5D9BF] text-[#182B1E] border border-[#9CC7A8]/90 text-xs font-bold transition-all flex items-center space-x-1.5 shadow-2xs cursor-pointer group shrink-0 whitespace-nowrap"
                               title="Open Edit Media studio with ratios, freedom crop, and customization"
                             >
                               <Sliders className="w-3.5 h-3.5 text-[#386646] group-hover:scale-110 transition-transform" />
@@ -3552,10 +3903,29 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                                         ) : currentMedia ? (
                                           <img
                                             src={currentMedia.thumbnailUrl || currentMedia.url}
-                                            alt={`Media Slide ${activeSlide + 1}`}
+                                            alt={`Slide ${activeSlide + 1}`}
+                                            onError={(e) => {
+                                              const el = e.currentTarget;
+                                              if (
+                                                currentMedia.url &&
+                                                el.src !== currentMedia.url
+                                              ) {
+                                                el.src = currentMedia.url;
+                                                return;
+                                              }
+                                              el.style.opacity = '0.2';
+                                            }}
                                             className={`w-full h-full ${mediaFitMode === 'cover' ? 'object-cover' : 'object-contain'} ${isUploading ? 'opacity-75 blur-xs' : ''} transition-all duration-300`}
                                           />
                                         ) : null}
+
+                                        {/* Per-slide cloud upload badge when background cloud transfer is active */}
+                                        {currentMedia?.url?.startsWith('blob:') && !isUploading && (
+                                          <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-20 inline-flex items-center gap-1.5 bg-white/95 text-[#182B1E] border border-[#9CC7A8] px-2.5 py-1 rounded-full text-[10px] font-bold shadow-md">
+                                            <Loader2 className="w-3 h-3 animate-spin text-[#386646]" />
+                                            <span>Syncing to cloud...</span>
+                                          </div>
+                                        )}
 
                                         {/* Carousel Overlay Badges & Controls */}
                                         {isCarousel && (
@@ -3740,12 +4110,12 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                                     </div>
 
                                     {/* Bottom Row: Actions (Replace, Remove, + Add Slide) */}
-                                    <div className="flex items-center gap-2 pt-2.5 border-t border-gray-100">
+                                    <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 pt-2.5 border-t border-gray-100">
                                       {/* Replace Slide */}
                                       <button
                                         type="button"
                                         onClick={() => triggerReplaceSlide(accId, activeSlide)}
-                                        className="flex-1 min-w-0 py-2 px-2.5 rounded-xl bg-gray-50 hover:bg-gray-100/90 active:bg-gray-200/80 text-gray-700 hover:text-gray-900 text-[11px] font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5 border border-gray-200/80 shadow-2xs whitespace-nowrap"
+                                        className="flex-1 min-w-[88px] sm:min-w-0 py-2 px-2.5 rounded-xl bg-gray-50 hover:bg-gray-100/90 active:bg-gray-200/80 text-gray-700 hover:text-gray-900 text-[11px] font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5 border border-gray-200/80 shadow-2xs whitespace-nowrap"
                                         title="Replace this slide"
                                       >
                                         <RotateCcw className="w-3.5 h-3.5 text-gray-500 shrink-0" />
@@ -3756,7 +4126,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                                       <button
                                         type="button"
                                         onClick={() => handleCarouselRemoveSlide(accId, activeSlide)}
-                                        className="flex-1 min-w-0 py-2 px-2.5 rounded-xl bg-rose-50/80 hover:bg-rose-100/90 active:bg-rose-200/80 text-rose-600 hover:text-rose-700 text-[11px] font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5 border border-rose-200/80 shadow-2xs whitespace-nowrap"
+                                        className="flex-1 min-w-[88px] sm:min-w-0 py-2 px-2.5 rounded-xl bg-rose-50/80 hover:bg-rose-100/90 active:bg-rose-200/80 text-rose-600 hover:text-rose-700 text-[11px] font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5 border border-rose-200/80 shadow-2xs whitespace-nowrap"
                                         title="Remove this slide"
                                       >
                                         <Trash2 className="w-3.5 h-3.5 text-rose-500 shrink-0" />
@@ -3768,7 +4138,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                                         <button
                                           type="button"
                                           onClick={() => triggerCreateCarousel(accId)}
-                                          className="flex-1 min-w-0 py-2 px-2.5 rounded-xl bg-[#CAE6D1]/65 hover:bg-[#CAE6D1]/90 active:bg-[#B5D9BF]/80 text-[#1F3A28] hover:text-[#182B1E] text-[11px] font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5 border border-[#9CC7A8]/80 shadow-2xs whitespace-nowrap"
+                                          className="flex-1 min-w-[96px] sm:min-w-0 py-2 px-2.5 rounded-xl bg-[#CAE6D1]/65 hover:bg-[#CAE6D1]/90 active:bg-[#B5D9BF]/80 text-[#1F3A28] hover:text-[#182B1E] text-[11px] font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5 border border-[#9CC7A8]/80 shadow-2xs whitespace-nowrap"
                                           title="Add another slide (up to 10 max)"
                                         >
                                           <Plus className="w-3.5 h-3.5 text-[#386646] shrink-0" />
@@ -3803,13 +4173,13 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                                     </div>
 
                                     {/* Bottom Row: Well-Spaced Action Buttons */}
-                                    <div className="flex items-center gap-2 pt-2.5 border-t border-gray-100">
+                                    <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 pt-2.5 border-t border-gray-100">
                                       {/* Create Carousel button (Only for images on non-YouTube accounts) */}
                                       {currentMedia?.type !== 'video' && !isYouTube && (
                                         <button
                                           type="button"
                                           onClick={() => triggerCreateCarousel(accId)}
-                                          className="flex-[1.35] min-w-0 py-2 px-2.5 rounded-xl bg-[#CAE6D1]/65 hover:bg-[#CAE6D1] active:bg-[#B5D9BF]/80 text-[#1F3A28] hover:text-[#182B1E] text-[11px] font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5 border border-[#9CC7A8]/80 shadow-2xs whitespace-nowrap"
+                                          className="flex-[1.35] min-w-[116px] sm:min-w-0 py-2 px-2.5 rounded-xl bg-[#CAE6D1]/65 hover:bg-[#CAE6D1] active:bg-[#B5D9BF]/80 text-[#1F3A28] hover:text-[#182B1E] text-[11px] font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5 border border-[#9CC7A8]/80 shadow-2xs whitespace-nowrap"
                                           title="Add images to create a multi-image carousel"
                                         >
                                           <Layers className="w-3.5 h-3.5 text-[#386646] shrink-0" />
@@ -3819,7 +4189,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                                       <button
                                         type="button"
                                         onClick={customizeMediaPerPlatform ? () => handlePlatformReplaceMedia(accId) : triggerReplaceMedia}
-                                        className="flex-1 min-w-0 py-2 px-2.5 rounded-xl bg-gray-50 hover:bg-gray-100/90 active:bg-gray-200/80 text-gray-700 hover:text-gray-900 text-[11px] font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5 border border-gray-200/80 shadow-2xs whitespace-nowrap"
+                                        className="flex-1 min-w-[88px] sm:min-w-0 py-2 px-2.5 rounded-xl bg-gray-50 hover:bg-gray-100/90 active:bg-gray-200/80 text-gray-700 hover:text-gray-900 text-[11px] font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5 border border-gray-200/80 shadow-2xs whitespace-nowrap"
                                         title="Replace media with a different file"
                                       >
                                         <RotateCcw className="w-3.5 h-3.5 text-gray-500 shrink-0" />
@@ -3828,7 +4198,7 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
                                       <button
                                         type="button"
                                         onClick={() => handlePlatformRemoveMedia(accId)}
-                                        className="flex-1 min-w-0 py-2 px-2.5 rounded-xl bg-rose-50/80 hover:bg-rose-100/90 active:bg-rose-200/80 text-rose-600 hover:text-rose-700 text-[11px] font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5 border border-rose-200/80 shadow-2xs whitespace-nowrap"
+                                        className="flex-1 min-w-[88px] sm:min-w-0 py-2 px-2.5 rounded-xl bg-rose-50/80 hover:bg-rose-100/90 active:bg-rose-200/80 text-rose-600 hover:text-rose-700 text-[11px] font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5 border border-rose-200/80 shadow-2xs whitespace-nowrap"
                                         title="Remove media from post"
                                       >
                                         <Trash2 className="w-3.5 h-3.5 text-rose-500 shrink-0" />

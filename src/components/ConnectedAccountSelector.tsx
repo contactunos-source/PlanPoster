@@ -97,11 +97,12 @@ export const ConnectedAccountSelector: React.FC<ConnectedAccountSelectorProps> =
 
       {/* Row of Circular Accounts */}
       <div className="flex items-center flex-wrap gap-3.5 sm:gap-4 py-2">
-        {accounts.map((account) => {
+        {accounts.map((account, idx) => {
           const isSupported = isPlatformSupportedForPostType(account.platform, postType);
           const isSelected = isSupported && selectedAccountIds.includes(account.id);
           const isHovered = hoveredId === account.id;
           const unsupportedReason = getPlatformUnsupportedReason(account.platform, postType);
+          const isFirstEdge = idx === 0;
 
           return (
             <div
@@ -165,11 +166,21 @@ export const ConnectedAccountSelector: React.FC<ConnectedAccountSelectorProps> =
 
               {/* Exact Dark Tooltip on Hover */}
               {isHovered && (
-                <div className="absolute top-full left-1/2 -translate-x-1/2 mt-2 z-50 pointer-events-none animate-in fade-in zoom-in-95 duration-100">
+                <div
+                  className={`absolute top-full mt-2 z-50 pointer-events-none animate-in fade-in zoom-in-95 duration-100 ${
+                    isFirstEdge
+                      ? 'left-0 sm:left-1/2 sm:-translate-x-1/2'
+                      : 'left-1/2 -translate-x-1/2'
+                  }`}
+                >
                   {/* Caret arrow pointing up */}
-                  <div className="w-2 h-2 bg-[#222b35] rotate-45 mx-auto -mb-1 shadow-xs" />
+                  <div
+                    className={`w-2 h-2 bg-[#222b35] rotate-45 -mb-1 shadow-xs ${
+                      isFirstEdge ? 'ml-5 sm:mx-auto' : 'mx-auto'
+                    }`}
+                  />
                   {/* Tooltip Content */}
-                  <div className="bg-[#222b35] text-white text-[11px] font-semibold px-3 py-2 rounded-xl shadow-xl text-center space-y-1 w-max max-w-[220px] whitespace-normal leading-snug">
+                  <div className="bg-[#222b35] text-white text-[11px] font-semibold px-3 py-2 rounded-xl shadow-xl text-center space-y-1 w-max max-w-[calc(100vw-3rem)] sm:max-w-[220px] whitespace-normal leading-snug">
                     <div className="font-bold">{account.displayName || `@${account.username}`}</div>
                     {!isSupported ? (
                       <div className="text-[10px] text-gray-400 font-medium leading-relaxed">

@@ -40,6 +40,48 @@ import {
   isValidHttpUrl,
 } from '@/lib/threadsConfig';
 
+interface PreviewMediaImgProps {
+  src: string;
+  fallbackSrc?: string;
+  alt: string;
+  className?: string;
+}
+
+const PreviewMediaImg: React.FC<PreviewMediaImgProps> = ({
+  src,
+  fallbackSrc,
+  alt,
+  className = '',
+}) => {
+  const [failedUrls, setFailedUrls] = useState<Record<string, boolean>>({});
+  const primaryFailed = Boolean(failedUrls[src]);
+  const activeSrc =
+    primaryFailed && fallbackSrc && fallbackSrc !== src && !failedUrls[fallbackSrc]
+      ? fallbackSrc
+      : src;
+  const bothFailed = Boolean(failedUrls[activeSrc]);
+
+  if (!activeSrc || bothFailed) {
+    return (
+      <div className="w-full h-full flex flex-col items-center justify-center bg-gray-100 text-gray-500 p-4 text-center">
+        <Info className="w-5 h-5 text-gray-400 mb-1.5" />
+        <span className="text-[11px] font-semibold">Image preview loading or unavailable</span>
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={activeSrc}
+      alt={alt}
+      className={className}
+      onError={() => {
+        setFailedUrls((prev) => ({ ...prev, [activeSrc]: true }));
+      }}
+    />
+  );
+};
+
 interface PostPreviewProps {
   post: Partial<Post>;
   selectedPlatform: SocialPlatform;
@@ -147,7 +189,7 @@ export const PostPreview: React.FC<PostPreviewProps> = ({
                 media.type === 'video' ? (
                   <video src={media.url} className={`w-full h-full ${fitClass}`} controls playsInline preload="metadata" />
                 ) : (
-                  <img src={media.thumbnailUrl || media.url} alt="Story frame" className={`w-full h-full ${fitClass}`} />
+                  <PreviewMediaImg src={media.thumbnailUrl || media.url} fallbackSrc={media.url} alt="Story frame" className={`w-full h-full ${fitClass}`} />
                 )
               ) : (
                 <div className="text-gray-500 text-xs text-center p-4">Story media placeholder</div>
@@ -196,7 +238,7 @@ export const PostPreview: React.FC<PostPreviewProps> = ({
                 media.type === 'video' ? (
                   <video src={media.url} className={`w-full h-full ${fitClass}`} autoPlay loop muted playsInline />
                 ) : (
-                  <img src={media.thumbnailUrl || media.url} alt="Reel media" className={`w-full h-full ${fitClass}`} />
+                  <PreviewMediaImg src={media.thumbnailUrl || media.url} fallbackSrc={media.url} alt="Reel media" className={`w-full h-full ${fitClass}`} />
                 )
               ) : (
                 <div className="text-gray-500 text-xs text-center p-4">No media attached</div>
@@ -325,7 +367,7 @@ export const PostPreview: React.FC<PostPreviewProps> = ({
                 media.type === 'video' ? (
                   <video src={media.url} className={`w-full h-full ${fitClass}`} autoPlay loop muted playsInline />
                 ) : (
-                  <img src={media.thumbnailUrl || media.url} alt="Instagram Media" className={`w-full h-full ${fitClass}`} />
+                  <PreviewMediaImg src={media.thumbnailUrl || media.url} fallbackSrc={media.url} alt="Instagram Media" className={`w-full h-full ${fitClass}`} />
                 )
               ) : (
                 <div className="flex flex-col items-center justify-center text-gray-400 text-xs">
@@ -430,7 +472,7 @@ export const PostPreview: React.FC<PostPreviewProps> = ({
                 media.type === 'video' ? (
                   <video src={media.url} className={`w-full h-full ${fitClass}`} autoPlay loop muted playsInline />
                 ) : (
-                  <img src={media.thumbnailUrl || media.url} alt="Story frame" className={`w-full h-full ${fitClass}`} />
+                  <PreviewMediaImg src={media.thumbnailUrl || media.url} fallbackSrc={media.url} alt="Facebook Story frame" className={`w-full h-full ${fitClass}`} />
                 )
               ) : (
                 <div className="text-gray-500 text-xs">Facebook Story media</div>
@@ -453,7 +495,7 @@ export const PostPreview: React.FC<PostPreviewProps> = ({
                 media.type === 'video' ? (
                   <video src={media.url} className={`w-full h-full ${fitClass}`} autoPlay loop muted playsInline />
                 ) : (
-                  <img src={media.thumbnailUrl || media.url} alt="Reel frame" className={`w-full h-full ${fitClass}`} />
+                  <PreviewMediaImg src={media.thumbnailUrl || media.url} fallbackSrc={media.url} alt="Facebook Reel frame" className={`w-full h-full ${fitClass}`} />
                 )
               ) : (
                 <div className="text-gray-500 text-xs">Facebook Reel media</div>
@@ -525,7 +567,7 @@ export const PostPreview: React.FC<PostPreviewProps> = ({
                 {media.type === 'video' ? (
                   <video src={media.url} className={`w-full h-full ${fitClass}`} controls playsInline />
                 ) : (
-                  <img src={media.thumbnailUrl || media.url} alt="Facebook Post Media" className={`w-full h-full ${fitClass}`} />
+                  <PreviewMediaImg src={media.thumbnailUrl || media.url} fallbackSrc={media.url} alt="Facebook Post Media" className={`w-full h-full ${fitClass}`} />
                 )}
                 {mediaList.length > 1 && (
                   <>
@@ -905,7 +947,7 @@ export const PostPreview: React.FC<PostPreviewProps> = ({
                     {activeThreadsMedia.type === 'video' ? (
                       <video src={activeThreadsMedia.url} className={`w-full h-full ${fitClass}`} controls />
                     ) : (
-                      <img src={activeThreadsMedia.thumbnailUrl || activeThreadsMedia.url} alt={threadsOpts?.altText || 'Threads media'} className={`w-full h-full ${fitClass}`} />
+                      <PreviewMediaImg src={activeThreadsMedia.thumbnailUrl || activeThreadsMedia.url} fallbackSrc={activeThreadsMedia.url} alt={threadsOpts?.altText || 'Threads media'} className={`w-full h-full ${fitClass}`} />
                     )}
 
                     {hasSpoilerMedia && !revealThreadsSpoiler && (
@@ -1048,7 +1090,7 @@ export const PostPreview: React.FC<PostPreviewProps> = ({
               {media.type === 'video' ? (
                 <video src={media.url} className={`w-full h-full ${fitClass}`} controls />
               ) : (
-                <img src={media.thumbnailUrl || media.url} alt="LinkedIn media" className={`w-full h-full ${fitClass}`} />
+                <PreviewMediaImg src={media.thumbnailUrl || media.url} fallbackSrc={media.url} alt="LinkedIn media" className={`w-full h-full ${fitClass}`} />
               )}
             </div>
           )}
