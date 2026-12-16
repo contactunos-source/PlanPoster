@@ -650,24 +650,30 @@ export const CreatePostDashboard: React.FC<CreatePostDashboardProps> = ({
       ...(editingMediaTarget?.accId ? { [editingMediaTarget.accId]: 0 } : {}),
     }));
 
-    // Synchronize aspect ratio state for live previews
+    // Synchronize aspect ratio state for live previews (supports Original resetting back to natural full ratio)
     const primaryRatio = updatedMedia[0]?.editMetadata?.aspectRatio;
-    if (primaryRatio && primaryRatio !== 'freeform' && primaryRatio !== 'original') {
-      const validRatio = primaryRatio as '1:1' | '4:5' | '9:16' | '16:9';
-      if (editingMediaTarget?.accId) {
-        setAccountAspectRatios((prev) => ({
-          ...prev,
-          [editingMediaTarget.accId!]: validRatio,
-        }));
-      } else {
-        setAccountAspectRatios((prev) => {
-          const next = { ...prev };
-          selectedAccountIds.forEach((id) => {
-            next[id] = validRatio;
-          });
-          return next;
+    if (primaryRatio) {
+      const mappedRatio: '1:1' | '4:5' | '9:16' | '16:9' | null =
+        primaryRatio === 'original' || primaryRatio === 'freeform'
+          ? null
+          : primaryRatio === '1.91:1'
+          ? '16:9'
+          : primaryRatio === '3:4'
+          ? '4:5'
+          : (primaryRatio as '1:1' | '4:5' | '9:16' | '16:9');
+
+      setAccountAspectRatios((prev) => {
+        const next = { ...prev };
+        const targets = editingMediaTarget?.accId ? [editingMediaTarget.accId] : selectedAccountIds;
+        targets.forEach((id) => {
+          if (mappedRatio) {
+            next[id] = mappedRatio;
+          } else {
+            delete next[id];
+          }
         });
-      }
+        return next;
+      });
     }
 
     setIsEditMediaStudioOpen(false);
