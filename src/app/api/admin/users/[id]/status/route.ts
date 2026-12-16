@@ -20,8 +20,11 @@ export async function POST(
       return NextResponse.json({ success: false, error: 'Invalid status. Must be active or suspended.' }, { status: 400 });
     }
 
-    if (plan && !['free', 'creator_pro', 'agency_scale'].includes(plan)) {
-      return NextResponse.json({ success: false, error: 'Invalid plan. Must be free, creator_pro, or agency_scale.' }, { status: 400 });
+    if (plan && !['free', 'starter', 'pro', 'growth', 'agency', 'creator_pro', 'agency_scale'].includes(plan)) {
+      return NextResponse.json(
+        { success: false, error: 'Invalid plan. Must be free, starter, pro, growth, or agency.' },
+        { status: 400 }
+      );
     }
 
     const res = await AdminDataService.updateUserStatus(id, {
@@ -41,9 +44,10 @@ export async function POST(
     });
 
     return NextResponse.json({ success: true, message: res.message });
-  } catch (err: any) {
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : 'Failed to update user status';
     return NextResponse.json(
-      { success: false, error: err?.message || 'Failed to update user status' },
+      { success: false, error: msg },
       { status: 500 }
     );
   }

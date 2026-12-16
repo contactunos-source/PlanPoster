@@ -86,7 +86,7 @@ export async function GET(req: NextRequest) {
 
   try {
     // 1. Exchange authorization code for LinkedIn Access Token
-    let tokenRes = await fetch('https://www.linkedin.com/oauth/v2/accessToken', {
+    const tokenRes = await fetch('https://www.linkedin.com/oauth/v2/accessToken', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({
@@ -170,7 +170,7 @@ export async function GET(req: NextRequest) {
     const personalAccountId = `li_${profile.sub}`;
 
     // Use raw avatar immediately for 0-latency redirect and mirror permanently in background
-    let personalAvatarUrl = rawAvatarUrl || `/api/accounts/avatar/${encodeURIComponent(personalAccountId)}`;
+    const personalAvatarUrl = rawAvatarUrl || `/api/accounts/avatar/${encodeURIComponent(personalAccountId)}`;
     if (rawAvatarUrl && !rawAvatarUrl.includes('supabase.co/storage')) {
       mirrorAvatarToPermanentStorage(personalAccountId, rawAvatarUrl).catch((err) => {
         console.warn('[LinkedInOAuth] Background personal avatar mirror notice:', err);
@@ -179,6 +179,7 @@ export async function GET(req: NextRequest) {
 
     const discoveredAccounts: DiscoveredAccount[] = [];
     let lastLimitBlock: { limit?: number; current?: number; planId?: string } | null = null;
+    let lastSaveError = '';
 
     // Personal Profile Account Model
     const personalAccount: SocialAccount = {
@@ -213,7 +214,7 @@ export async function GET(req: NextRequest) {
 
       if (orgAclRes.ok) {
         const orgAclData = await orgAclRes.json();
-        const elements: any[] = orgAclData.elements || [];
+        const elements: Array<{ organization?: string; organizationalTarget?: string }> = orgAclData.elements || [];
 
         for (const acl of elements) {
           const orgUrn = acl.organization || acl.organizationalTarget;
@@ -237,7 +238,7 @@ export async function GET(req: NextRequest) {
                   '';
 
                 const orgAccountId = `li_org_${orgId}`;
-                let orgAvatarUrl = rawOrgAvatar || `/api/accounts/avatar/${encodeURIComponent(orgAccountId)}`;
+                const orgAvatarUrl = rawOrgAvatar || `/api/accounts/avatar/${encodeURIComponent(orgAccountId)}`;
                 if (rawOrgAvatar && !rawOrgAvatar.includes('supabase.co/storage')) {
                   mirrorAvatarToPermanentStorage(orgAccountId, rawOrgAvatar).catch((err) => {
                     console.warn('[LinkedInOAuth] Background org avatar mirror notice:', err);
@@ -273,6 +274,8 @@ export async function GET(req: NextRequest) {
                     current: orgSaveRes.current,
                     planId: orgSaveRes.planId,
                   };
+                } else if (orgSaveRes.message) {
+                  lastSaveError = orgSaveRes.message;
                 }
               }
             } catch (orgErr) {
@@ -298,15 +301,22 @@ export async function GET(req: NextRequest) {
         current: personalSaveRes.current,
         planId: personalSaveRes.planId,
       };
+    } else if (personalSaveRes.message) {
+      lastSaveError = personalSaveRes.message;
     }
 
-    if (discoveredAccounts.length === 0 && lastLimitBlock) {
+    if (discoveredAccounts.length === 0) {
+      if (lastLimitBlock) {
+        return makeRedirect({
+          limit_reached: 'true',
+          platform: 'linkedin',
+          limit: String(lastLimitBlock.limit || 3),
+          current: String(lastLimitBlock.current || 3),
+          plan_id: lastLimitBlock.planId || 'free',
+        });
+      }
       return makeRedirect({
-        limit_reached: 'true',
-        platform: 'linkedin',
-        limit: String(lastLimitBlock.limit || 3),
-        current: String(lastLimitBlock.current || 3),
-        plan_id: lastLimitBlock.planId || 'free',
+        error: lastSaveError || 'Unable to save LinkedIn account to your workspace. Please sign in and try again.',
       });
     }
 
@@ -352,10 +362,14 @@ export async function GET(req: NextRequest) {
       connected_account_name: primaryAccount.displayName,
       connected_account_avatar: primaryAccount.avatarUrl || '',
     });
-  } catch (err: any) {
+  } catch (err: unknown) {
+    const msg =
+      err instanceof Error
+        ? err.message
+        : 'An unexpected error occurred during LinkedIn account authorization.';
     console.error('[LinkedIn OAuth] Unexpected callback error:', err);
     return makeRedirect({
-      error: err?.message || 'An unexpected error occurred during LinkedIn account authorization.',
+      error: msg,
     });
   }
 }

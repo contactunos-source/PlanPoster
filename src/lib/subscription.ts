@@ -127,6 +127,22 @@ export interface MonthlyUsageSummary {
   accounts: Record<string, AccountMonthlyUsage>;
 }
 
+export interface SubscriptionUsagePostInput {
+  id?: string;
+  status?: string;
+  publishedAt?: string;
+  scheduledFor?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface SubscriptionUsageAccountInput {
+  id: string;
+  displayName?: string;
+  username?: string;
+  platform?: string;
+}
+
 // Strictly isolated in-memory burned post IDs per user: userKey -> monthKey -> Set<postId>
 const inMemoryBurnedPostIdsByUser = new Map<string, Map<string, Set<string>>>();
 let legacyQuotaPurgedInBrowser = false;
@@ -277,17 +293,17 @@ export const SubscriptionService = {
     const cleanId = (userId || '').replace(/[,()]/g, '').trim();
     const cleanEmail = (email || '').replace(/[,()]/g, '').toLowerCase().trim();
 
-    // 1. Try Supabase
+    // 1. Try Supabase subscriptions (by user_id OR user_email), then paid user_profiles
     const client = getSupabaseClient();
     if (client && (cleanId || cleanEmail)) {
       try {
         let query = client.from('subscriptions').select('*');
         if (cleanId && cleanEmail) {
-          query = query.in('user_id', [cleanId, cleanEmail]);
+          query = query.or(`user_id.eq.${cleanId},user_id.eq.${cleanEmail},user_email.eq.${cleanEmail}`);
         } else if (cleanId) {
           query = query.eq('user_id', cleanId);
         } else if (cleanEmail) {
-          query = query.eq('user_id', cleanEmail);
+          query = query.or(`user_id.eq.${cleanEmail},user_email.eq.${cleanEmail}`);
         }
 
         const { data, error } = await query
@@ -295,7 +311,10 @@ export const SubscriptionService = {
           .limit(1)
           .maybeSingle();
 
-        if (!error && data && data.status === 'active') {
+        const isNotExpired =
+          !data?.current_period_end || new Date(data.current_period_end).getTime() > Date.now();
+
+        if (!error && data && data.status === 'active' && isNotExpired) {
           const planId = this.normalizePlanId(data.plan_id);
           const planConfig = OFFICIAL_PLANS[planId];
           const channelsLimit = data.channels_limit || data.channels_count || planConfig.channelsLimit;
@@ -303,7 +322,7 @@ export const SubscriptionService = {
           return {
             id: data.id,
             userId: data.user_id,
-            userEmail: cleanEmail || undefined,
+            userEmail: data.user_email || cleanEmail || undefined,
             planId,
             planName: data.plan_name || `${planConfig.name} Plan`,
             channelsCount: channelsLimit,
@@ -312,7 +331,7 @@ export const SubscriptionService = {
             pricePerChannel: Number(data.price_per_channel || planConfig.priceInr / planConfig.channelsLimit),
             amount: Number(data.amount ?? planConfig.priceInr),
             currency: (data.currency === 'USD' ? 'USD' : 'INR'),
-            billingInterval: 'monthly',
+            billingInterval: data.billing_interval === 'yearly' || data.billing_interval === 'annual' ? 'yearly' : 'monthly',
             status: data.status as SubscriptionStatus,
             provider: data.provider || 'razorpay',
             providerSubscriptionId: data.provider_subscription_id,
@@ -326,6 +345,54 @@ export const SubscriptionService = {
             createdAt: data.created_at,
             updatedAt: data.updated_at,
           };
+        }
+
+        // Check user_profiles when manually upgraded via Admin or paid profile flag
+        let profQuery = client
+          .from('user_profiles')
+          .select('id, email, plan, billing_cycle, payment_status, created_at, updated_at');
+        if (cleanId && cleanEmail) {
+          profQuery = profQuery.or(`id.eq.${cleanId},email.eq.${cleanEmail}`);
+        } else if (cleanId) {
+          profQuery = profQuery.eq('id', cleanId);
+        } else if (cleanEmail) {
+          profQuery = profQuery.eq('email', cleanEmail);
+        }
+        const { data: profData, error: profErr } = await profQuery.limit(1).maybeSingle();
+        if (
+          !profErr &&
+          profData &&
+          String(profData.payment_status || '').toLowerCase() === 'paid' &&
+          profData.plan &&
+          String(profData.plan).toLowerCase() !== 'free'
+        ) {
+          const planId = this.normalizePlanId(profData.plan);
+          const planConfig = OFFICIAL_PLANS[planId];
+          if (planId !== 'free') {
+            const isYearly =
+              profData.billing_cycle === 'annual' || profData.billing_cycle === 'yearly';
+            return {
+              id: `sub_profile_${profData.id}`,
+              userId: profData.id,
+              userEmail: profData.email || cleanEmail || undefined,
+              planId,
+              planName: `${planConfig.name} Plan`,
+              channelsCount: planConfig.channelsLimit,
+              channelsLimit: planConfig.channelsLimit,
+              monthlyPostsLimit: planConfig.monthlyPostsLimit,
+              pricePerChannel: Math.round(planConfig.priceInr / planConfig.channelsLimit),
+              amount: isYearly ? planConfig.yearlyPriceInr : planConfig.priceInr,
+              currency: 'INR',
+              billingInterval: isYearly ? 'yearly' : 'monthly',
+              status: 'active',
+              provider: 'manual',
+              currentPeriodStart: profData.updated_at || profData.created_at || new Date().toISOString(),
+              currentPeriodEnd: new Date(Date.now() + (isYearly ? 365 : 30) * 86400000).toISOString(),
+              cancelAtPeriodEnd: false,
+              createdAt: profData.created_at || new Date().toISOString(),
+              updatedAt: profData.updated_at || new Date().toISOString(),
+            };
+          }
         }
       } catch (err) {
         console.warn('[SubscriptionService] Supabase query warning:', err);
@@ -807,8 +874,8 @@ export const SubscriptionService = {
    * - Paid plans (Starter, Pro, Growth, Agency): Unlimited posts.
    */
   calculateMonthlyUsage(
-    posts: any[],
-    accounts: any[],
+    posts: SubscriptionUsagePostInput[],
+    accounts: SubscriptionUsageAccountInput[],
     planId: PlanId,
     options?: {
       targetDate?: Date;
@@ -921,8 +988,8 @@ export const SubscriptionService = {
     userId?: string;
     email?: string;
     targetAccountIds: string[];
-    existingPosts: any[];
-    accounts?: any[];
+    existingPosts: SubscriptionUsagePostInput[];
+    accounts?: SubscriptionUsageAccountInput[];
     excludePostId?: string;
     scheduledFor?: string;
     ledgerPostIds?: Set<string>;
@@ -1004,8 +1071,8 @@ export const SubscriptionService = {
     userId: string | undefined,
     email: string | undefined,
     targetChannelIds: string[],
-    existingPosts: any[],
-    accounts: any[] = []
+    existingPosts: SubscriptionUsagePostInput[],
+    accounts: SubscriptionUsageAccountInput[] = []
   ): Promise<{
     allowed: boolean;
     reason?: string;
@@ -1114,14 +1181,47 @@ export const SubscriptionService = {
     const updatedSubs = [newSub, ...fileSubs.filter((s) => s.userId !== userId && (!userEmail || s.userEmail !== userEmail.toLowerCase()))];
     writeJsonFile(SUBSCRIPTIONS_FILE, updatedSubs);
 
-    // 2. Persist to Supabase subscriptions table
+    // 2. Persist to Supabase subscriptions table + user_profiles
     const client = getSupabaseClient();
     if (client) {
       try {
-        await client.from('subscriptions').upsert(
+        // Ensure user_profiles row exists to satisfy subscriptions_user_id_fkey when paying immediately after signup
+        if (userId && userId !== 'customer') {
+          const { error: ensureProfErr } = await client.from('user_profiles').upsert(
+            {
+              id: userId,
+              email: userEmail?.toLowerCase() || `${userId}@customer.planposter.com`,
+              full_name: userEmail ? userEmail.split('@')[0] : 'Customer',
+              organization_name: 'My organization',
+              role: 'customer',
+              status: 'active',
+              plan: planId,
+              billing_cycle: isYearly ? 'annual' : 'monthly',
+              payment_status: 'paid',
+              created_at: now,
+              updated_at: now,
+            },
+            { onConflict: 'id', ignoreDuplicates: true }
+          );
+          if (ensureProfErr) {
+            console.warn('[SubscriptionService] Ensure user_profiles notice:', ensureProfErr.message);
+          }
+        }
+
+        // Deactivate any previous active subscriptions so resolve_active_plan_limits always sees latest purchase
+        if (userId && userId !== 'customer') {
+          await client
+            .from('subscriptions')
+            .update({ status: 'cancelled', updated_at: now })
+            .eq('user_id', userId)
+            .eq('status', 'active');
+        }
+
+        const { error: subErr } = await client.from('subscriptions').upsert(
           {
             id: subId,
             user_id: userId,
+            user_email: userEmail?.toLowerCase() || null,
             plan_id: planId,
             plan_name: newSub.planName,
             channels_count: planConfig.channelsLimit,
@@ -1134,9 +1234,9 @@ export const SubscriptionService = {
             status: 'active',
             provider,
             provider_payment_id: providerPaymentId,
-            provider_order_id: providerOrderId,
-            provider_subscription_id: providerSubscriptionId,
-            customer_id: customerId,
+            provider_order_id: providerOrderId || null,
+            provider_subscription_id: providerSubscriptionId || null,
+            customer_id: customerId || null,
             current_period_start: now,
             current_period_end: periodEnd,
             cancel_at_period_end: false,
@@ -1145,15 +1245,25 @@ export const SubscriptionService = {
           },
           { onConflict: 'id' }
         );
+        if (subErr) {
+          console.error('[SubscriptionService] Supabase subscription upsert error:', subErr.message, subErr.details);
+        }
 
         // Update user_profiles plan
         if (userId || userEmail) {
           const profileQuery = client.from('user_profiles');
-          const updatePayload = { plan: planId, payment_status: 'paid', updated_at: now };
-          if (userId) {
-            await profileQuery.update(updatePayload).eq('id', userId);
+          const updatePayload = {
+            plan: planId,
+            billing_cycle: isYearly ? 'annual' : 'monthly',
+            payment_status: 'paid',
+            updated_at: now,
+          };
+          if (userId && userId !== 'customer') {
+            const { error: updErr } = await profileQuery.update(updatePayload).eq('id', userId);
+            if (updErr) console.warn('[SubscriptionService] user_profiles update notice:', updErr.message);
           } else if (userEmail) {
-            await profileQuery.update(updatePayload).eq('email', userEmail.toLowerCase());
+            const { error: updErr } = await profileQuery.update(updatePayload).eq('email', userEmail.toLowerCase());
+            if (updErr) console.warn('[SubscriptionService] user_profiles email update notice:', updErr.message);
           }
         }
       } catch (err) {
@@ -1213,9 +1323,10 @@ export const SubscriptionService = {
     const client = getSupabaseClient();
     if (client) {
       try {
-        await client.from('payment_transactions').insert({
+        const { error: txnErr } = await client.from('payment_transactions').insert({
           id,
           user_id: txn.userId,
+          user_email: txn.userEmail?.toLowerCase() || null,
           subscription_id: txn.subscriptionId || null,
           plan_id: txn.planId || null,
           amount: txn.amount,
@@ -1228,6 +1339,9 @@ export const SubscriptionService = {
           receipt_url: txn.receiptUrl || null,
           created_at: fullTxn.createdAt,
         });
+        if (txnErr) {
+          console.warn('[SubscriptionService] Supabase txn insert notice:', txnErr.message);
+        }
       } catch (err) {
         console.warn('[SubscriptionService] Supabase txn insert warning:', err);
       }
@@ -1365,38 +1479,38 @@ export const SubscriptionService = {
           client.from('payment_transactions').select('*').order('created_at', { ascending: false }),
         ]);
         if (sData && sData.length > 0) {
-          subs = sData.map((d: any) => ({
-            id: d.id,
-            userId: d.user_id,
-            planId: (d.plan_id || 'free') as PlanId,
-            planName: d.plan_name || 'Plan',
-            channelsCount: d.channels_limit || d.channels_count || 3,
+          subs = (sData as Array<Record<string, unknown>>).map((d) => ({
+            id: String(d.id || ''),
+            userId: String(d.user_id || ''),
+            planId: (String(d.plan_id || 'free')) as PlanId,
+            planName: String(d.plan_name || 'Plan'),
+            channelsCount: Number(d.channels_limit || d.channels_count || 3),
             amount: Number(d.amount || 0),
-            currency: d.currency || 'INR',
-            billingInterval: 'monthly',
-            status: d.status,
-            provider: d.provider,
-            currentPeriodStart: d.current_period_start,
-            currentPeriodEnd: d.current_period_end,
-            createdAt: d.created_at,
-            updatedAt: d.updated_at,
+            currency: String(d.currency || 'INR') as CustomerSubscription['currency'],
+            billingInterval: (d.billing_interval === 'yearly' || d.billing_interval === 'annual' ? 'yearly' : 'monthly'),
+            status: String(d.status || 'active') as SubscriptionStatus,
+            provider: String(d.provider || 'razorpay') as CustomerSubscription['provider'],
+            currentPeriodStart: String(d.current_period_start || ''),
+            currentPeriodEnd: String(d.current_period_end || ''),
+            createdAt: String(d.created_at || ''),
+            updatedAt: String(d.updated_at || ''),
           }));
         }
         if (tData && tData.length > 0) {
-          txns = tData.map((d: any) => ({
-            id: d.id,
-            userId: d.user_id,
-            subscriptionId: d.subscription_id,
-            planId: d.plan_id,
-            amount: Number(d.amount),
-            currency: d.currency || 'INR',
-            provider: d.provider,
-            providerPaymentId: d.provider_payment_id,
-            providerOrderId: d.provider_order_id,
-            status: d.status,
-            paymentMethod: d.payment_method,
-            receiptUrl: d.receipt_url,
-            createdAt: d.created_at,
+          txns = (tData as Array<Record<string, unknown>>).map((d) => ({
+            id: String(d.id || ''),
+            userId: String(d.user_id || ''),
+            subscriptionId: d.subscription_id ? String(d.subscription_id) : undefined,
+            planId: d.plan_id ? (String(d.plan_id) as PlanId) : undefined,
+            amount: Number(d.amount || 0),
+            currency: String(d.currency || 'INR') as PaymentTransaction['currency'],
+            provider: String(d.provider || 'razorpay') as PaymentTransaction['provider'],
+            providerPaymentId: String(d.provider_payment_id || ''),
+            providerOrderId: d.provider_order_id ? String(d.provider_order_id) : undefined,
+            status: String(d.status || 'succeeded') as PaymentTransaction['status'],
+            paymentMethod: d.payment_method ? String(d.payment_method) : undefined,
+            receiptUrl: d.receipt_url ? String(d.receipt_url) : undefined,
+            createdAt: String(d.created_at || ''),
           }));
         }
       } catch (err) {

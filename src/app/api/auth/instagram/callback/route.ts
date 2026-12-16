@@ -77,6 +77,9 @@ export async function GET(req: NextRequest) {
     const target = new URL('/dashboard', returnBaseUrl);
     target.searchParams.set('tab', 'connections');
     target.searchParams.set('platform', 'instagram');
+    if (workspaceId) {
+      target.searchParams.set('workspace_id', workspaceId);
+    }
     for (const [k, v] of Object.entries(params)) {
       target.searchParams.set(k, v);
     }
@@ -123,7 +126,13 @@ export async function GET(req: NextRequest) {
       directTokenForm.append('redirect_uri', activeRedirectUri);
       directTokenForm.append('code', cleanCode);
 
-      let directData: any = null;
+      let directData: {
+        access_token?: string;
+        user_id?: string | number;
+        error?: { message?: string };
+        error_message?: string;
+        data?: Array<{ access_token?: string; user_id?: string | number }>;
+      } | null = null;
       let tokenErrorMsg = '';
 
       // 1. Try api.instagram.com/oauth/access_token
@@ -134,8 +143,8 @@ export async function GET(req: NextRequest) {
           body: directTokenForm.toString(),
         });
         directData = await directRes.json();
-      } catch (err: any) {
-        tokenErrorMsg = err?.message || 'Instagram API network error';
+      } catch (err: unknown) {
+        tokenErrorMsg = err instanceof Error ? err.message : 'Instagram API network error';
       }
 
       // 2. If api.instagram.com returned error or didn't return access_token, try graph.facebook.com
@@ -152,7 +161,7 @@ export async function GET(req: NextRequest) {
           } else if (fbTokenData.error) {
             tokenErrorMsg = fbTokenData.error.message || tokenErrorMsg;
           }
-        } catch (e: any) {
+        } catch (e: unknown) {
           console.warn('Fallback graph.facebook.com token exchange failed:', e);
         }
       }
@@ -459,6 +468,7 @@ export async function GET(req: NextRequest) {
     // Persist discovered Instagram accounts directly to Supabase database with channel limit enforcement
     let savedCount = 0;
     let lastLimitBlock: { limit?: number; current?: number; planId?: string } | null = null;
+    let lastSaveError = '';
     const savedChannels: DetectedChannel[] = [];
 
     for (const ch of detectedChannels) {
@@ -499,16 +509,23 @@ export async function GET(req: NextRequest) {
           current: saveRes.current,
           planId: saveRes.planId,
         };
+      } else if (saveRes.message) {
+        lastSaveError = saveRes.message;
       }
     }
 
-    if (savedCount === 0 && lastLimitBlock) {
+    if (savedCount === 0) {
+      if (lastLimitBlock) {
+        return makeRedirect({
+          limit_reached: 'true',
+          platform: 'instagram',
+          limit: String(lastLimitBlock.limit || 3),
+          current: String(lastLimitBlock.current || 3),
+          plan_id: lastLimitBlock.planId || 'free',
+        });
+      }
       return makeRedirect({
-        limit_reached: 'true',
-        platform: 'instagram',
-        limit: String(lastLimitBlock.limit || 3),
-        current: String(lastLimitBlock.current || 3),
-        plan_id: lastLimitBlock.planId || 'free',
+        error: lastSaveError || 'Unable to save Instagram account to your workspace. Please sign in and try again.',
       });
     }
 

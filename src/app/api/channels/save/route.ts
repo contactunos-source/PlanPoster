@@ -5,7 +5,11 @@ import {
   resolveAndAuthorizeWorkspace,
   sanitizePublicAccount,
 } from '@/lib/publishGuard';
-import { mapAccountToDbAccount, mapDbAccountToAccount } from '@/lib/db';
+import {
+  getUserAccessibleWorkspaceIds,
+  mapAccountToDbAccount,
+  mapDbAccountToAccount,
+} from '@/lib/db';
 import { SubscriptionService } from '@/lib/subscription';
 import { SocialAccount } from '@/types/social';
 
@@ -51,15 +55,27 @@ export async function POST(req: NextRequest) {
 
     const targetWsId = wsCheck.workspaceId;
     const ownerUserId = wsCheck.ownerUserId || auth.userId || undefined;
+    const ownedWsIds = ownerUserId
+      ? await getUserAccessibleWorkspaceIds(ownerUserId, targetWsId)
+      : [targetWsId];
+    const effectiveWsIds = ownedWsIds.length > 0 ? ownedWsIds : [targetWsId];
 
-    // 1. Check duplicate or reconnect within workspace
-    const { data: existingRows } = await client
+    // 1. Check duplicate or reconnect across all owned workspaces
+    let existingQuery = client
       .from('connected_accounts')
-      .select('id, platform, username, page_id, access_token')
-      .eq('workspace_id', targetWsId)
+      .select('id, workspace_id, platform, username, page_id, access_token')
       .eq('platform', account.platform);
 
+    if (effectiveWsIds.length === 1) {
+      existingQuery = existingQuery.eq('workspace_id', effectiveWsIds[0]);
+    } else {
+      existingQuery = existingQuery.in('workspace_id', effectiveWsIds);
+    }
+
+    const { data: existingRows } = await existingQuery;
+
     let matchedExistingId: string | null = null;
+    let matchedWorkspaceId: string = targetWsId;
     if (Array.isArray(existingRows)) {
       const match = existingRows.find((r) => {
         if (r.id === account.id) return true;
@@ -75,6 +91,7 @@ export async function POST(req: NextRequest) {
       });
       if (match?.id) {
         matchedExistingId = match.id;
+        if (match.workspace_id) matchedWorkspaceId = match.workspace_id;
       }
     }
 
@@ -84,10 +101,15 @@ export async function POST(req: NextRequest) {
 
     // 2. Enforce plan channel cap if adding a net-new channel
     if (!matchedExistingId) {
-      const { data: wsAccountRows } = await client
+      let countQuery = client
         .from('connected_accounts')
-        .select('id, platform, page_id')
-        .eq('workspace_id', targetWsId);
+        .select('id, platform, page_id');
+      if (effectiveWsIds.length === 1) {
+        countQuery = countQuery.eq('workspace_id', effectiveWsIds[0]);
+      } else {
+        countQuery = countQuery.in('workspace_id', effectiveWsIds);
+      }
+      const { data: wsAccountRows } = await countQuery;
 
       const validTotalChannels = (wsAccountRows || []).filter(
         (r) =>
@@ -119,12 +141,34 @@ export async function POST(req: NextRequest) {
     }
 
     // 3. Encrypt OAuth tokens strictly on the server with AES-256-GCM before persisting
-    const dbAcc = mapAccountToDbAccount(effectiveAccount, targetWsId);
-    const { data: savedRow, error: upsertErr } = await client
+    const dbAcc = mapAccountToDbAccount(effectiveAccount, matchedExistingId ? matchedWorkspaceId : targetWsId);
+    let { data: savedRow, error: upsertErr } = await client
       .from('connected_accounts')
       .upsert(dbAcc)
       .select('*')
       .maybeSingle();
+
+    if (
+      upsertErr &&
+      !matchedExistingId &&
+      (upsertErr.message?.includes('UNAUTHORIZED_WORKSPACE') ||
+        upsertErr.message?.includes('duplicate key') ||
+        upsertErr.code === '23505' ||
+        upsertErr.code === '42501')
+    ) {
+      const scopedAccount: SocialAccount = {
+        ...effectiveAccount,
+        id: `${effectiveAccount.id}_${targetWsId.slice(0, 8)}`,
+      };
+      const retryDbAcc = mapAccountToDbAccount(scopedAccount, targetWsId);
+      const retryRes = await client
+        .from('connected_accounts')
+        .upsert(retryDbAcc)
+        .select('*')
+        .maybeSingle();
+      savedRow = retryRes.data;
+      upsertErr = retryRes.error;
+    }
 
     if (upsertErr) {
       const isLimitErr = upsertErr.message?.includes('CHANNEL_LIMIT_REACHED');

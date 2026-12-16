@@ -17,6 +17,7 @@ const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 export interface ServerTokenCodec {
   encryptToken: (plainText: string) => string;
   decryptToken: (cipherText: string) => string;
+  getClient?: () => typeof supabase | null;
 }
 
 export interface DbMediaRow extends Partial<PostMedia> {
@@ -299,8 +300,9 @@ export function invalidateUserWorkspaceCaches(userId?: string): void {
  * Determines whether a resolved user ID belongs to a designated platform owner.
  * Cached in-memory and deduplicated across concurrent callers to avoid repeated profile lookups.
  */
-async function isPlatformOwner(resolvedUser: string): Promise<boolean> {
+async function isPlatformOwner(resolvedUser: string, clientOverride?: typeof supabase | null): Promise<boolean> {
   if (!resolvedUser) return false;
+  const dbClient = clientOverride || supabase;
 
   const ownerCached = userOwnerStatusCache.get(resolvedUser);
   if (ownerCached && Date.now() < ownerCached.expiresAt) {
@@ -314,9 +316,9 @@ async function isPlatformOwner(resolvedUser: string): Promise<boolean> {
 
   const promise = (async () => {
     let userEmail = '';
-    if (supabase) {
+    if (dbClient) {
       try {
-        const { data: { session } } = await supabase.auth.getSession();
+        const { data: { session } } = await dbClient.auth.getSession();
         if (session?.user?.id === resolvedUser) {
           userEmail = session.user.email || '';
         }
@@ -324,7 +326,7 @@ async function isPlatformOwner(resolvedUser: string): Promise<boolean> {
 
       if (!userEmail) {
         try {
-          const { data: profile } = await supabase
+          const { data: profile } = await dbClient
             .from('user_profiles')
             .select('email')
             .eq('id', resolvedUser)
@@ -334,12 +336,28 @@ async function isPlatformOwner(resolvedUser: string): Promise<boolean> {
           }
         } catch {}
       }
+
+      if (!userEmail) {
+        try {
+          const { data: ownerWs } = await dbClient
+            .from('workspaces')
+            .select('id')
+            .eq('id', DEFAULT_WORKSPACE_ID)
+            .eq('user_id', resolvedUser)
+            .maybeSingle();
+          if (ownerWs?.id) {
+            userOwnerStatusCache.set(resolvedUser, { value: true, expiresAt: Date.now() + CACHE_TTL_MS });
+            return true;
+          }
+        } catch {}
+      }
     }
 
     const ownerEmails = [
       process.env.OWNER_EMAIL || '',
       'planposter.team@gmail.com',
       'noobsonu001@gmail.com',
+      'onmansonu@gmail.com',
       'admin@postingtube.com',
       ...(process.env.OWNER_EMAILS ? process.env.OWNER_EMAILS.split(',') : []),
       ...(process.env.NEXT_PUBLIC_OWNER_EMAIL ? [process.env.NEXT_PUBLIC_OWNER_EMAIL] : []),
@@ -348,7 +366,9 @@ async function isPlatformOwner(resolvedUser: string): Promise<boolean> {
       .filter(Boolean);
 
     const isOwner = Boolean(userEmail && ownerEmails.includes(userEmail.toLowerCase()));
-    userOwnerStatusCache.set(resolvedUser, { value: isOwner, expiresAt: Date.now() + CACHE_TTL_MS });
+    if (isOwner || userEmail) {
+      userOwnerStatusCache.set(resolvedUser, { value: isOwner, expiresAt: Date.now() + CACHE_TTL_MS });
+    }
     return isOwner;
   })().finally(() => {
     inflightOwnerStatus.delete(resolvedUser);
@@ -362,7 +382,8 @@ async function isPlatformOwner(resolvedUser: string): Promise<boolean> {
  * Resolves or creates a dedicated workspace for the active user.
  * Ensures complete multi-tenant database isolation with 0ms in-memory cache hits and request coalescing.
  */
-export async function getUserWorkspaceId(userId?: string): Promise<string> {
+export async function getUserWorkspaceId(userId?: string, clientOverride?: typeof supabase | null): Promise<string> {
+  const dbClient = clientOverride || supabase;
   const resolvedUser = await getResolvedUserId(userId);
   if (!resolvedUser) {
     return '';
@@ -379,16 +400,16 @@ export async function getUserWorkspaceId(userId?: string): Promise<string> {
   }
 
   const promise = (async () => {
-    const isOwner = await isPlatformOwner(resolvedUser);
+    const isOwner = await isPlatformOwner(resolvedUser, dbClient);
     if (isOwner) {
       userPrimaryWorkspaceCache.set(resolvedUser, { value: DEFAULT_WORKSPACE_ID, expiresAt: Date.now() + CACHE_TTL_MS });
       return DEFAULT_WORKSPACE_ID;
     }
 
-    if (supabase) {
+    if (dbClient) {
       try {
         // 1. Check if this user already has an assigned personal workspace (strictly excluding shared DEFAULT_WORKSPACE_ID)
-        const { data: wsRows, error: wsErr } = await supabase
+        const { data: wsRows, error: wsErr } = await dbClient
           .from('workspaces')
           .select('id, user_id, role')
           .eq('user_id', resolvedUser)
@@ -403,7 +424,7 @@ export async function getUserWorkspaceId(userId?: string): Promise<string> {
         // 2. If user is a valid UUID, provision a brand-new isolated workspace
         if (UUID_REGEX.test(resolvedUser)) {
           const newWsId = crypto.randomUUID();
-          const { data: newWs, error: insertErr } = await supabase
+          const { data: newWs, error: insertErr } = await dbClient
             .from('workspaces')
             .insert({
               id: newWsId,
@@ -441,13 +462,19 @@ export async function getUserWorkspaceId(userId?: string): Promise<string> {
 }
 
 /**
- * Resolves only workspace IDs strictly owned by the user (or DEFAULT_WORKSPACE_ID for platform owners).
- * Coalesces concurrent requests so parallel loads share one database query.
+ * Resolves all workspace IDs strictly owned by the user (plus DEFAULT_WORKSPACE_ID for verified platform owners).
+ * Always includes every owned workspace so channels saved into a personal workspace alongside
+ * a primary/owner workspace are never hidden from the owner's own dashboard.
  */
-export async function getUserAccessibleWorkspaceIds(resolvedUser: string, targetWsId?: string): Promise<string[]> {
+export async function getUserAccessibleWorkspaceIds(
+  resolvedUser: string,
+  targetWsId?: string,
+  clientOverride?: typeof supabase | null
+): Promise<string[]> {
   if (!resolvedUser) {
     return [];
   }
+  const dbClient = clientOverride || supabase;
 
   const cacheKey = `${resolvedUser}:${targetWsId || ''}`;
   const cached = userAllWorkspacesCache.get(cacheKey);
@@ -462,15 +489,15 @@ export async function getUserAccessibleWorkspaceIds(resolvedUser: string, target
 
   const promise = (async () => {
     const ownedWsSet = new Set<string>();
-    const isOwner = await isPlatformOwner(resolvedUser);
+    const isOwner = await isPlatformOwner(resolvedUser, dbClient);
 
     if (isOwner) {
       ownedWsSet.add(DEFAULT_WORKSPACE_ID);
     }
 
-    if (supabase) {
+    if (dbClient) {
       try {
-        const { data: userWsList } = await supabase
+        const { data: userWsList } = await dbClient
           .from('workspaces')
           .select('id')
           .eq('user_id', resolvedUser);
@@ -487,11 +514,11 @@ export async function getUserAccessibleWorkspaceIds(resolvedUser: string, target
       }
     }
 
-    // If caller explicitly passed a targetWsId, only scope to it when verified owned by this user
+    const allOwned = Array.from(ownedWsSet);
     const result =
       targetWsId && ownedWsSet.has(targetWsId)
-        ? [targetWsId]
-        : Array.from(ownedWsSet);
+        ? [targetWsId, ...allOwned.filter((id) => id !== targetWsId)]
+        : allOwned;
 
     userAllWorkspacesCache.set(cacheKey, { value: result, expiresAt: Date.now() + CACHE_TTL_MS });
     return result;
@@ -507,19 +534,24 @@ export async function getUserAccessibleWorkspaceIds(resolvedUser: string, target
  * Resolves an authorized workspace ID for write/ledger operations.
  * Rejects unauthorized requestedWsId values (e.g. shared DEFAULT_WORKSPACE_ID for non-owners).
  */
-async function resolveAuthorizedWorkspaceId(resolvedUser: string | null, requestedWsId?: string): Promise<string> {
+async function resolveAuthorizedWorkspaceId(
+  resolvedUser: string | null,
+  requestedWsId?: string,
+  clientOverride?: typeof supabase | null
+): Promise<string> {
   if (!resolvedUser) {
     return '';
   }
+  const dbClient = clientOverride || supabase;
   const cleanReq = (requestedWsId && UUID_REGEX.test(requestedWsId)) ? requestedWsId : undefined;
-  const accessible = await getUserAccessibleWorkspaceIds(resolvedUser, cleanReq);
+  const accessible = await getUserAccessibleWorkspaceIds(resolvedUser, cleanReq, dbClient);
   if (cleanReq && accessible.includes(cleanReq)) {
     return cleanReq;
   }
   if (accessible.length > 0) {
     return accessible[0];
   }
-  return getUserWorkspaceId(resolvedUser);
+  return getUserWorkspaceId(resolvedUser, dbClient);
 }
 
 /**
@@ -527,6 +559,8 @@ async function resolveAuthorizedWorkspaceId(resolvedUser: string | null, request
  * browser entry omits it so client bundles contain 0 bytes of Node crypto/buffer polyfills.
  */
 export function createDatabaseModule(codec?: ServerTokenCodec) {
+  const getActiveClient = () => codec?.getClient?.() || supabase;
+
   function mapDbAccountToAccount(row: DbAccountRow): SocialAccount {
     let accessToken = row.access_token || '';
     let refreshToken = row.refresh_token || '';
@@ -642,16 +676,17 @@ export function createDatabaseModule(codec?: ServerTokenCodec) {
 
   const DatabaseService = {
     async ensureDefaultWorkspace(): Promise<void> {
-      if (!supabase) return;
+      const dbClient = getActiveClient();
+      if (!dbClient) return;
       try {
-        const { data, error } = await supabase
+        const { data, error } = await dbClient
           .from('workspaces')
           .select('id')
           .eq('id', DEFAULT_WORKSPACE_ID)
           .maybeSingle();
 
         if (!data || error) {
-          await supabase.from('workspaces').upsert({
+          await dbClient.from('workspaces').upsert({
             id: DEFAULT_WORKSPACE_ID,
             name: 'Plan Poster',
             slug: 'plan-poster',
@@ -690,6 +725,7 @@ export function createDatabaseModule(codec?: ServerTokenCodec) {
      * Fetch posts directly from Supabase with strict workspace & user isolation.
      */
     async getPosts(userId?: string, workspaceId?: string): Promise<Post[]> {
+      const dbClient = getActiveClient();
       const resolvedUser = await getResolvedUserId(userId);
       if (!resolvedUser) {
         return [];
@@ -697,14 +733,14 @@ export function createDatabaseModule(codec?: ServerTokenCodec) {
 
       const targetWsId = (workspaceId && UUID_REGEX.test(workspaceId))
         ? workspaceId
-        : await getUserWorkspaceId(resolvedUser);
+        : await getUserWorkspaceId(resolvedUser, dbClient);
 
-      if (supabase) {
-        const wsIds = await getUserAccessibleWorkspaceIds(resolvedUser, targetWsId);
+      if (dbClient) {
+        const wsIds = await getUserAccessibleWorkspaceIds(resolvedUser, targetWsId, dbClient);
         if (wsIds.length === 0) {
           return [];
         }
-        let query = supabase.from('posts').select('*').order('created_at', { ascending: false });
+        let query = dbClient.from('posts').select('*').order('created_at', { ascending: false });
 
         if (wsIds.length === 1) {
           query = query.eq('workspace_id', wsIds[0]);
@@ -734,20 +770,21 @@ export function createDatabaseModule(codec?: ServerTokenCodec) {
      * Persist a post directly to Supabase and cache with strict workspace isolation.
      */
     async savePost(post: Post, userId?: string, workspaceId?: string): Promise<void> {
+      const dbClient = getActiveClient();
       const resolvedUser = await getResolvedUserId(userId || post.userId);
       if (resolvedUser) {
         post.userId = resolvedUser;
       }
 
-      const targetWsId = await resolveAuthorizedWorkspaceId(resolvedUser, workspaceId || post.workspaceId);
+      const targetWsId = await resolveAuthorizedWorkspaceId(resolvedUser, workspaceId || post.workspaceId, dbClient);
       post.workspaceId = targetWsId;
 
       await this.ensureDefaultWorkspace();
 
-      if (supabase) {
+      if (dbClient) {
         try {
           const dbPost = mapPostToDbPost(post, targetWsId);
-          const { error: postErr } = await supabase.from('posts').upsert(dbPost);
+          const { error: postErr } = await dbClient.from('posts').upsert(dbPost);
           if (postErr) {
             console.error('Failed to upsert post to Supabase:', postErr);
             if (
@@ -977,9 +1014,10 @@ export function createDatabaseModule(codec?: ServerTokenCodec) {
     },
 
     /**
-     * Fetch accounts directly from Supabase with strict workspace isolation.
+     * Fetch accounts directly from Supabase across all owned workspaces.
      */
     async getAccounts(userId?: string, workspaceId?: string): Promise<SocialAccount[]> {
+      const dbClient = getActiveClient();
       const resolvedUser = await getResolvedUserId(userId);
       if (!resolvedUser) {
         return [];
@@ -987,14 +1025,14 @@ export function createDatabaseModule(codec?: ServerTokenCodec) {
 
       const targetWsId = (workspaceId && UUID_REGEX.test(workspaceId))
         ? workspaceId
-        : await getUserWorkspaceId(resolvedUser);
+        : await getUserWorkspaceId(resolvedUser, dbClient);
 
-      if (supabase) {
-        const wsIds = await getUserAccessibleWorkspaceIds(resolvedUser, targetWsId);
+      if (dbClient) {
+        const wsIds = await getUserAccessibleWorkspaceIds(resolvedUser, targetWsId, dbClient);
         if (wsIds.length === 0) {
           return [];
         }
-        let query = supabase.from('connected_accounts').select('*').order('created_at', { ascending: false });
+        let query = dbClient.from('connected_accounts').select('*').order('created_at', { ascending: false });
 
         if (wsIds.length === 1) {
           query = query.eq('workspace_id', wsIds[0]);
@@ -1021,7 +1059,7 @@ export function createDatabaseModule(codec?: ServerTokenCodec) {
     },
 
     /**
-     * Persist a connected account to Supabase with strict duplicate prevention and workspace isolation.
+     * Persist a connected account to Supabase with duplicate prevention, plan limit enforcement, and strict error propagation.
      */
     async saveAccount(
       account: SocialAccount,
@@ -1036,28 +1074,41 @@ export function createDatabaseModule(codec?: ServerTokenCodec) {
       planId?: string;
       message?: string;
     }> {
+      const dbClient = getActiveClient();
       const resolvedUser = await getResolvedUserId(userId || account.userId);
       if (resolvedUser) {
         account.userId = resolvedUser;
       }
 
-      const targetWsId = await resolveAuthorizedWorkspaceId(resolvedUser, workspaceId);
+      const targetWsId = await resolveAuthorizedWorkspaceId(resolvedUser, workspaceId, dbClient);
       if (!targetWsId) {
         return {
           success: false,
-          message: 'Unable to resolve isolated workspace for this user.',
+          message: 'Unable to resolve workspace for your account. Please sign in again and retry.',
         };
       }
 
       await this.ensureDefaultWorkspace();
 
-      if (supabase) {
+      const wsIds = resolvedUser
+        ? await getUserAccessibleWorkspaceIds(resolvedUser, targetWsId, dbClient)
+        : [targetWsId];
+      const effectiveWsIds = wsIds.length > 0 ? wsIds : [targetWsId];
+
+      if (dbClient) {
         try {
-          const { data: existingRows, error: checkErr } = await supabase
+          let existingQuery = dbClient
             .from('connected_accounts')
-            .select('id, platform, username, page_id')
-            .eq('workspace_id', targetWsId)
+            .select('id, workspace_id, platform, username, page_id')
             .eq('platform', account.platform);
+
+          if (effectiveWsIds.length === 1) {
+            existingQuery = existingQuery.eq('workspace_id', effectiveWsIds[0]);
+          } else {
+            existingQuery = existingQuery.in('workspace_id', effectiveWsIds);
+          }
+
+          const { data: existingRows, error: checkErr } = await existingQuery;
 
           if (!checkErr && Array.isArray(existingRows)) {
             const existingMatch = existingRows.find((row) => {
@@ -1072,13 +1123,22 @@ export function createDatabaseModule(codec?: ServerTokenCodec) {
             });
 
             if (existingMatch) {
+              const matchWsId = existingMatch.workspace_id || targetWsId;
               const updatedAccount: SocialAccount = {
                 ...account,
                 id: existingMatch.id,
                 status: 'connected',
               };
-              const dbAcc = mapAccountToDbAccount(updatedAccount, targetWsId);
-              await supabase.from('connected_accounts').upsert(dbAcc);
+              const dbAcc = mapAccountToDbAccount(updatedAccount, matchWsId);
+              const { error: updateErr } = await dbClient.from('connected_accounts').upsert(dbAcc);
+              if (updateErr) {
+                console.error('[DatabaseService] Reconnect upsert error:', updateErr);
+                return {
+                  success: false,
+                  limitReached: updateErr.message?.includes('CHANNEL_LIMIT_REACHED'),
+                  message: `Database error updating channel: ${updateErr.message}`,
+                };
+              }
 
               if (resolvedUser) {
                 const currentAccounts = StorageService.getAccounts(resolvedUser);
@@ -1097,14 +1157,13 @@ export function createDatabaseModule(codec?: ServerTokenCodec) {
             }
           }
 
-          const wsIds = resolvedUser ? await getUserAccessibleWorkspaceIds(resolvedUser, targetWsId) : [targetWsId];
-          let countQuery = supabase
+          let countQuery = dbClient
             .from('connected_accounts')
             .select('id, platform, page_id');
-          if (wsIds.length === 1) {
-            countQuery = countQuery.eq('workspace_id', wsIds[0]);
-          } else if (wsIds.length > 1) {
-            countQuery = countQuery.in('workspace_id', wsIds);
+          if (effectiveWsIds.length === 1) {
+            countQuery = countQuery.eq('workspace_id', effectiveWsIds[0]);
+          } else {
+            countQuery = countQuery.in('workspace_id', effectiveWsIds);
           }
           const { data: wsAccountRows } = await countQuery;
           const validTotalChannels = (wsAccountRows || []).filter(
@@ -1133,15 +1192,6 @@ export function createDatabaseModule(codec?: ServerTokenCodec) {
         } catch (err) {
           console.error('Database duplicate check error:', err);
         }
-      }
-
-      if (resolvedUser) {
-        const currentAccounts = StorageService.getAccounts(resolvedUser);
-        const updated = currentAccounts.map((a) => (a.id === account.id || (a.pageId && a.pageId === account.pageId) ? account : a));
-        if (!updated.some((a) => a.id === account.id)) {
-          updated.push(account);
-        }
-        StorageService.saveAccounts(updated, resolvedUser);
       }
 
       // In browser sessions, persist through server API so OAuth tokens use server AES-256-GCM encryption
@@ -1188,22 +1238,48 @@ export function createDatabaseModule(codec?: ServerTokenCodec) {
         }
       }
 
-      if (supabase) {
+      if (dbClient) {
         try {
           const dbAcc = mapAccountToDbAccount(account, targetWsId);
-          const { error: upsertErr } = await supabase.from('connected_accounts').upsert(dbAcc);
+          const { error: upsertErr } = await dbClient.from('connected_accounts').upsert(dbAcc);
           if (upsertErr) {
             console.warn('[Supabase] Initial account upsert warning:', upsertErr.message);
-            delete dbAcc.refresh_token;
-            delete dbAcc.token_expires_at;
-            const { error: retryErr } = await supabase.from('connected_accounts').upsert(dbAcc);
-            if (retryErr) {
-              console.error('[Supabase] Account upsert error:', retryErr);
-              return {
-                success: false,
-                limitReached: retryErr.message?.includes('CHANNEL_LIMIT_REACHED'),
-                message: `Database error: ${retryErr.message}`,
+
+            // Handle primary key collision across distinct user workspaces safely without mutating another user's row
+            if (
+              upsertErr.message?.includes('UNAUTHORIZED_WORKSPACE') ||
+              upsertErr.message?.includes('duplicate key') ||
+              upsertErr.code === '23505' ||
+              upsertErr.code === '42501'
+            ) {
+              const scopedAccount: SocialAccount = {
+                ...account,
+                id: `${account.id}_${targetWsId.slice(0, 8)}`,
               };
+              const scopedDbAcc = mapAccountToDbAccount(scopedAccount, targetWsId);
+              const { error: scopedErr } = await dbClient.from('connected_accounts').upsert(scopedDbAcc);
+              if (!scopedErr) {
+                account = scopedAccount;
+              } else {
+                const isLimitErr = scopedErr.message?.includes('CHANNEL_LIMIT_REACHED');
+                return {
+                  success: false,
+                  limitReached: isLimitErr,
+                  message: `Database error: ${scopedErr.message}`,
+                };
+              }
+            } else {
+              delete dbAcc.refresh_token;
+              delete dbAcc.token_expires_at;
+              const { error: retryErr } = await dbClient.from('connected_accounts').upsert(dbAcc);
+              if (retryErr) {
+                console.error('[Supabase] Account upsert error:', retryErr);
+                return {
+                  success: false,
+                  limitReached: retryErr.message?.includes('CHANNEL_LIMIT_REACHED'),
+                  message: `Database error: ${retryErr.message}`,
+                };
+              }
             }
           }
         } catch (err) {
@@ -1232,13 +1308,14 @@ export function createDatabaseModule(codec?: ServerTokenCodec) {
      * Delete an account from Supabase and cache with workspace isolation.
      */
     async deleteAccount(id: string, userId?: string, workspaceId?: string): Promise<void> {
+      const dbClient = getActiveClient();
       const resolvedUser = await getResolvedUserId(userId);
 
-      if (supabase) {
+      if (dbClient) {
         try {
-          const wsIds = resolvedUser ? await getUserAccessibleWorkspaceIds(resolvedUser, workspaceId) : [];
+          const wsIds = resolvedUser ? await getUserAccessibleWorkspaceIds(resolvedUser, workspaceId, dbClient) : [];
           if (resolvedUser && wsIds.length > 0) {
-            const { error } = await supabase
+            const { error } = await dbClient
               .from('connected_accounts')
               .delete()
               .eq('id', id)

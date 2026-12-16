@@ -34,11 +34,13 @@ import { DeleteChannelModal } from './DeleteChannelModal';
 import { UpgradePlanModal } from '@/components/UpgradePlanModal';
 import { SubscriptionService } from '@/lib/subscription';
 import { OFFICIAL_PLANS, FREE_MONTHLY_POST_LIMIT, PlanId } from '@/lib/pricing-config';
-import { getAuthHeaders } from '@/lib/supabase';
+import { getAuthHeaders, getGuestUser, supabase } from '@/lib/supabase';
+import { getUserWorkspaceId } from '@/lib/dbClient';
+import type { ActiveTab } from './Sidebar';
 
 interface ConnectedAccountsProps {
   accounts: SocialAccount[];
-  posts?: any[];
+  posts?: Array<{ id?: string; status?: string; publishedAt?: string; scheduledFor?: string; createdAt?: string; updatedAt?: string }>;
   currentWorkspaceId?: string;
   onAddAccount: (account: SocialAccount) => Promise<{
     success: boolean;
@@ -51,11 +53,11 @@ interface ConnectedAccountsProps {
   } | void> | void;
   onRemoveAccount: (id: string) => void;
   onRefreshAccount: (id: string) => void;
-  onNavigateToTab?: (tab: any) => void;
+  onNavigateToTab?: (tab: ActiveTab) => void;
   onShowSuccessToast?: (message: string) => void;
   pendingOAuthSearch?: string;
   onConsumeOAuthSearch?: () => void;
-  authUser?: any;
+  authUser?: { id?: string; email?: string; user_metadata?: Record<string, unknown> } | null;
 }
 
 interface DetectedPage {
@@ -127,12 +129,46 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
   const [genericToken, setGenericToken] = useState('');
   const [includeLinkedInOrg, setIncludeLinkedInOrg] = useState(false);
 
-  // Fast OAuth Redirect in-flight state to eliminate perceived latency and duplicate clicks
+  // Fast OAuth Redirect in-flight state that always guarantees user_id + workspace_id before OAuth navigation
   const [redirectingPlatform, setRedirectingPlatform] = useState<string | null>(null);
 
-  const handleOAuthRedirect = (platform: string, url: string) => {
+  const resolveOAuthIdentity = async (): Promise<{ userId: string; workspaceId: string }> => {
+    let uid = authUser?.id || '';
+    if (!uid && supabase) {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session?.user?.id) uid = session.user.id;
+      } catch {}
+    }
+    if (!uid) {
+      const guest = getGuestUser();
+      if (guest?.id) uid = guest.id;
+    }
+
+    let wsId = currentWorkspaceId || '';
+    if (!wsId && uid) {
+      try {
+        wsId = await getUserWorkspaceId(uid);
+      } catch {}
+    }
+    return { userId: uid, workspaceId: wsId };
+  };
+
+  const handleOAuthRedirect = async (platform: string, rawPathOrUrl: string) => {
     setRedirectingPlatform(platform);
-    window.location.href = url;
+    try {
+      const targetUrl = new URL(rawPathOrUrl, window.location.origin);
+      const { userId, workspaceId } = await resolveOAuthIdentity();
+      if (!targetUrl.searchParams.get('workspace_id') && workspaceId) {
+        targetUrl.searchParams.set('workspace_id', workspaceId);
+      }
+      if (!targetUrl.searchParams.get('user_id') && userId) {
+        targetUrl.searchParams.set('user_id', userId);
+      }
+      window.location.assign(targetUrl.pathname + targetUrl.search);
+    } catch {
+      window.location.assign(rawPathOrUrl);
+    }
   };
 
   // Subscription and Limit Enforcement State (strictly keyed to current user + workspace)
@@ -472,6 +508,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
           avatarUrl: connectedAvatar,
         });
         setConnectingPlatform(null);
+        fetchSubscription();
         if (!matchedAccount && onRefreshAccount) {
           onRefreshAccount('all');
         }
@@ -545,9 +582,24 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
     });
   };
 
-  const handleStartConnect = (platform: SocialPlatform) => {
+  const handleStartConnect = async (platform: SocialPlatform) => {
     // Strictly enforce total connected channel limit across ALL platforms (Facebook, Instagram, LinkedIn, Threads)
-    const { planId, limit } = resolveChannelLimit();
+    let { planId, limit } = resolveChannelLimit();
+    if (!subscriptionData && authUser?.id) {
+      try {
+        const headers = await getAuthHeaders();
+        const subRes = await fetch(
+          `/api/billing/subscription?userId=${encodeURIComponent(authUser.id)}&email=${encodeURIComponent(authUser.email || '')}&workspaceId=${encodeURIComponent(currentWorkspaceId || '')}`,
+          { headers }
+        );
+        const subJson = await subRes.json().catch(() => null);
+        if (subJson?.success && subJson?.subscription) {
+          planId = SubscriptionService.normalizePlanId(subJson.subscription.planId);
+          limit = subJson.usage?.channels?.limit || subJson.planConfig?.channelsLimit || subJson.subscription.channelsLimit || limit;
+        }
+      } catch {}
+    }
+
     if (validConnectedAccounts.length >= limit) {
       setChannelLimitModal({
         isOpen: true,
@@ -560,13 +612,19 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
 
     // Direct OAuth redirect for LinkedIn (bypass intermediate rules modal, go straight to official sign-in)
     if (platform === 'linkedin') {
-      window.location.href = `/api/auth/linkedin?workspace_id=${encodeURIComponent(currentWorkspaceId || '')}&user_id=${encodeURIComponent(authUser?.id || '')}`;
+      await handleOAuthRedirect(
+        'linkedin',
+        `/api/auth/linkedin?workspace_id=${encodeURIComponent(currentWorkspaceId || '')}&user_id=${encodeURIComponent(authUser?.id || '')}`
+      );
       return;
     }
 
     // Direct OAuth redirect for Threads (bypass intermediate rules modal, go straight to official sign-in)
     if (platform === 'threads') {
-      window.location.href = `/api/auth/threads?workspace_id=${encodeURIComponent(currentWorkspaceId || '')}&user_id=${encodeURIComponent(authUser?.id || '')}`;
+      await handleOAuthRedirect(
+        'threads',
+        `/api/auth/threads?workspace_id=${encodeURIComponent(currentWorkspaceId || '')}&user_id=${encodeURIComponent(authUser?.id || '')}`
+      );
       return;
     }
 
@@ -713,6 +771,17 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
         setConnectingPlatform(null);
         return;
       }
+      if (result && !result.success) {
+        setResultModal({
+          isOpen: true,
+          status: 'error',
+          platform: 'instagram',
+          accountName: newAcc.displayName || newAcc.username,
+          errorMessage: result.message || 'Unable to save Instagram account to database.',
+        });
+        setConnectingPlatform(null);
+        return;
+      }
 
       setConnectingPlatform(null);
       setDiscoveredPages([]);
@@ -744,6 +813,10 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
         setVerifyError('Please select at least one LinkedIn account or page to connect.');
         return;
       }
+
+      let addedLinkedIn = 0;
+      let duplicateLinkedIn = 0;
+      let lastLinkedInError = '';
 
       for (const target of selected) {
         const isOrg = target.accountType === 'business' || target.id.startsWith('li_org_');
@@ -780,6 +853,13 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
           });
           return;
         }
+        if (addRes && addRes.isDuplicate) {
+          duplicateLinkedIn++;
+        } else if (!addRes || addRes.success) {
+          addedLinkedIn++;
+        } else if (addRes.message) {
+          lastLinkedInError = addRes.message;
+        }
       }
 
       setConnectingPlatform(null);
@@ -788,12 +868,22 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
       setSelectedPageIds([]);
 
       if (typeof window !== 'undefined') {
-        window.history.replaceState({}, '', '/channels');
+        window.history.replaceState({}, '', '/connections');
+      }
+
+      if (addedLinkedIn === 0 && duplicateLinkedIn === 0) {
+        setResultModal({
+          isOpen: true,
+          status: 'error',
+          platform: 'linkedin',
+          errorMessage: lastLinkedInError || 'Unable to save LinkedIn account to your workspace.',
+        });
+        return;
       }
 
       setResultModal({
         isOpen: true,
-        status: 'success',
+        status: duplicateLinkedIn > 0 && addedLinkedIn === 0 ? 'already_connected' : 'success',
         platform: 'linkedin',
         accountName: selected.length === 1 ? selected[0].name : `${selected.length} LinkedIn Accounts`,
         avatarUrl: selected[0]?.avatarUrl || '',
@@ -814,6 +904,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
 
     let addedCount = 0;
     let duplicateCount = 0;
+    let lastFbSaveError = '';
     const firstSelected = selected[0];
 
     for (const page of selected) {
@@ -856,6 +947,8 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
           duplicateCount++;
         } else if (!res || res.success) {
           addedCount++;
+        } else if (res.message) {
+          lastFbSaveError = res.message;
         }
       }
     }
@@ -865,10 +958,18 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
     setSelectedPageIds([]);
 
     if (typeof window !== 'undefined') {
-      window.history.replaceState({}, '', '/channels');
+      window.history.replaceState({}, '', '/connections');
     }
 
-    if (duplicateCount > 0 && addedCount === 0) {
+    if (addedCount === 0 && duplicateCount === 0) {
+      setResultModal({
+        isOpen: true,
+        status: 'error',
+        platform: 'facebook',
+        accountName: firstSelected?.name,
+        errorMessage: lastFbSaveError || 'Unable to save Facebook Page to your workspace.',
+      });
+    } else if (duplicateCount > 0 && addedCount === 0) {
       setResultModal({
         isOpen: true,
         status: 'already_connected',
@@ -947,6 +1048,17 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
       setConnectingPlatform(null);
       return;
     }
+    if (res && !res.success) {
+      setResultModal({
+        isOpen: true,
+        status: 'error',
+        platform: connectingPlatform,
+        accountName: newAcc.displayName,
+        errorMessage: res.message || 'Unable to save channel to your workspace.',
+      });
+      setConnectingPlatform(null);
+      return;
+    }
 
     setConnectingPlatform(null);
     setGenericHandle('');
@@ -978,7 +1090,7 @@ export const ConnectedAccounts: React.FC<ConnectedAccountsProps> = ({
       }
       setToastMessage('All connected accounts and channel profiles refreshed successfully.');
       setTimeout(() => setToastMessage(null), 3500);
-    } catch (err: any) {
+    } catch {
       setToastMessage('Failed to refresh accounts. Please check your connection.');
       setTimeout(() => setToastMessage(null), 3500);
     } finally {

@@ -152,10 +152,23 @@ export async function GET(req: NextRequest) {
     }
 
     // 3. Format discovered channels
-    const discoveredChannels: DiscoveredYouTubeChannel[] = items.map((item: any) => {
+    const discoveredChannels: DiscoveredYouTubeChannel[] = items.map(
+      (item: {
+        id: string;
+        snippet?: {
+          title?: string;
+          customUrl?: string;
+          thumbnails?: {
+            high?: { url?: string };
+            medium?: { url?: string };
+            default?: { url?: string };
+          };
+        };
+        statistics?: { subscriberCount?: string };
+      }) => {
       const snippet = item.snippet || {};
       const stats = item.statistics || {};
-      const rawCount = parseInt(stats.subscriberCount, 10);
+      const rawCount = parseInt(stats.subscriberCount || '0', 10);
       const subCount = Number.isFinite(rawCount) ? rawCount : 0;
       const channelAvatar =
         snippet.thumbnails?.high?.url ||
@@ -180,6 +193,7 @@ export async function GET(req: NextRequest) {
     // 4. Directly persist discovered channels to Supabase database with channel limit enforcement
     let savedCount = 0;
     let lastLimitBlock: { limit?: number; current?: number; planId?: string } | null = null;
+    let lastSaveError = '';
     const savedChannels = [] as typeof discoveredChannels;
 
     for (const ch of discoveredChannels) {
@@ -219,16 +233,23 @@ export async function GET(req: NextRequest) {
           current: saveRes.current,
           planId: saveRes.planId,
         };
+      } else if (saveRes.message) {
+        lastSaveError = saveRes.message;
       }
     }
 
-    if (savedCount === 0 && lastLimitBlock) {
+    if (savedCount === 0) {
+      if (lastLimitBlock) {
+        return makeRedirect({
+          limit_reached: 'true',
+          platform: 'youtube',
+          limit: String(lastLimitBlock.limit || 3),
+          current: String(lastLimitBlock.current || 3),
+          plan_id: lastLimitBlock.planId || 'free',
+        });
+      }
       return makeRedirect({
-        limit_reached: 'true',
-        platform: 'youtube',
-        limit: String(lastLimitBlock.limit || 3),
-        current: String(lastLimitBlock.current || 3),
-        plan_id: lastLimitBlock.planId || 'free',
+        error: lastSaveError || 'Unable to save YouTube channel to your workspace. Please sign in and try again.',
       });
     }
 

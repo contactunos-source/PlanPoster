@@ -14,6 +14,7 @@ import {
 import { DatabaseService, DEFAULT_WORKSPACE_ID, getUserWorkspaceId } from '@/lib/dbClient';
 import { Post, SocialAccount, Workspace, PostMedia, PostType, SocialPlatform } from '@/types/social';
 import { supabase, signInWithGoogle, signOutUser, getGuestUser, signInAsGuest, getAuthHeaders } from '@/lib/supabase';
+import type { PublishProgressCallback } from '@/lib/publisher';
 import { syncUserProfile } from '@/lib/userSync';
 import { TelemetryTracker } from '@/components/TelemetryTracker';
 import {
@@ -128,7 +129,7 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
   const [currentWorkspaceId, setCurrentWorkspaceId] = useState<string>('');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
-  const [authUser, setAuthUser] = useState<any>(null);
+  const [authUser, setAuthUser] = useState<{ id?: string; email?: string; user_metadata?: Record<string, unknown> } | null>(null);
   const [authChecking, setAuthChecking] = useState(true);
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
   const [pendingOAuthSearch, setPendingOAuthSearch] = useState<string>('');
@@ -177,7 +178,7 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
   };
 
   // User Initialization: cache-first 0ms boot + silent Supabase sync
-  const initUserData = async (user: any) => {
+  const initUserData = async (user: { id?: string; email?: string; user_metadata?: Record<string, unknown> } | null) => {
     if (!user || !user.id) {
       currentUserIdRef.current = null;
       initializingUserIdRef.current = null;
@@ -309,6 +310,11 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
       params.get('ig_connect_success') === 'true' ||
       params.get('youtube_connect_success') === 'true' ||
       params.get('li_connect_success') === 'true' ||
+      params.get('th_connect_success') === 'true' ||
+      params.get('li_select_accounts') === 'true' ||
+      params.get('no_instagram_found') === 'true' ||
+      params.get('already_connected') === 'true' ||
+      params.get('limit_reached') === 'true' ||
       params.get('tab') === 'connections' ||
       params.get('error')
     ) {
@@ -444,6 +450,11 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
         new URLSearchParams(window.location.search).get('ig_connect_success') === 'true' ||
         new URLSearchParams(window.location.search).get('youtube_connect_success') === 'true' ||
         new URLSearchParams(window.location.search).get('li_connect_success') === 'true' ||
+        new URLSearchParams(window.location.search).get('th_connect_success') === 'true' ||
+        new URLSearchParams(window.location.search).get('li_select_accounts') === 'true' ||
+        new URLSearchParams(window.location.search).get('no_instagram_found') === 'true' ||
+        new URLSearchParams(window.location.search).get('already_connected') === 'true' ||
+        new URLSearchParams(window.location.search).get('limit_reached') === 'true' ||
         new URLSearchParams(window.location.search).get('tab') === 'connections'
       );
       const hasAuthCookie = typeof document !== 'undefined' && document.cookie.includes('pb_auth_session=1');
@@ -615,16 +626,25 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
           }
         });
 
-        // Refresh connected accounts immediately if user session is already active (otherwise initUserData loads them)
-        if (currentUserIdRef.current) {
-          DatabaseService.getAccounts(currentUserIdRef.current)
+        // Refresh connected accounts immediately if user session is already idle (otherwise initUserData loads them cleanly)
+        if (currentUserIdRef.current && !initializingUserIdRef.current) {
+          DatabaseService.getAccounts(currentUserIdRef.current, currentWorkspaceId)
             .then((fresh) => {
-              if (fresh && fresh.length > 0) {
+              if (Array.isArray(fresh)) {
                 setAccounts(fresh);
               }
             })
             .catch((err) => console.warn('Failed to refresh accounts on OAuth return:', err));
         }
+      } else if (params.get('payment') === 'success') {
+        const upgradedPlan = params.get('plan');
+        queueMicrotask(() => {
+          setSuccessToast(
+            upgradedPlan
+              ? `Plan upgraded to ${upgradedPlan.toUpperCase()}! Ready to connect channels.`
+              : 'Plan upgraded successfully! Ready to connect channels.'
+          );
+        });
       }
 
       // Buffer Clean URL Enforcement: Purge any query parameters from address bar immediately
@@ -900,7 +920,7 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
   const handleSavePost = async (
     postData: Partial<Post>,
     action: 'schedule' | 'publish-now' | 'draft',
-    onProgress?: (update: any) => void
+    onProgress?: PublishProgressCallback
   ) => {
     // 1. Monthly limit enforcement for Free plan (10 shared successful/scheduled posts per month; failed posts excluded)
     // Applies to both immediate publishing and scheduling. Drafts are exempt.
@@ -977,8 +997,8 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
       }
       try {
         await DatabaseService.savePost(finalPost, authUser?.id, currentWorkspaceId);
-      } catch (saveErr: any) {
-        if (saveErr?.message?.includes('MONTHLY_POST_LIMIT_REACHED')) {
+      } catch (saveErr: unknown) {
+        if (saveErr instanceof Error && saveErr.message?.includes('MONTHLY_POST_LIMIT_REACHED')) {
           alert('Monthly post limit reached (10 posts/month on Free plan). Please upgrade for unlimited posts.');
         }
       }
@@ -1023,12 +1043,12 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
       }
       try {
         await DatabaseService.savePost(newPost, authUser?.id, currentWorkspaceId);
-      } catch (saveErr: any) {
+      } catch (saveErr: unknown) {
         if (authUser?.id) {
           const refreshed = await DatabaseService.getPosts(authUser.id, currentWorkspaceId);
           setPosts(refreshed);
         }
-        if (saveErr?.message?.includes('MONTHLY_POST_LIMIT_REACHED')) {
+        if (saveErr instanceof Error && saveErr.message?.includes('MONTHLY_POST_LIMIT_REACHED')) {
           alert('Monthly post limit reached (10 successful or scheduled posts per month on Free plan). Upgrade to a paid plan for unlimited posting.');
           return;
         }
@@ -1224,7 +1244,7 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
     account.userId = userId;
 
     // 1. Enforce backend / database duplicate and channel quota protection scoped to this user
-    const result = await DatabaseService.saveAccount(account, userId);
+    const result = await DatabaseService.saveAccount(account, userId, currentWorkspaceId);
 
     if (!result.success) {
       if (result.isDuplicate) {
@@ -1239,7 +1259,7 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
     }
 
     // 2. Immediately refresh Connected Accounts list from database for this user
-    const refreshed = await DatabaseService.getAccounts(userId);
+    const refreshed = await DatabaseService.getAccounts(userId, currentWorkspaceId);
     setAccounts(refreshed);
 
     // 3. Keep user on Connections page & display clear success message
@@ -1250,12 +1270,16 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
 
   const handleRemoveAccount = async (id: string) => {
     setAccounts((prev) => prev.filter((a) => a.id !== id));
-    await DatabaseService.deleteAccount(id, authUser?.id);
+    await DatabaseService.deleteAccount(id, authUser?.id, currentWorkspaceId);
   };
 
   const handleRefreshUserData = async (options?: { skipAvatarSync?: boolean }) => {
     const activeUserId = currentUserIdRef.current || authUser?.id;
     if (!activeUserId) return;
+    if (initializingUserIdRef.current === activeUserId) {
+      // Initial Supabase hydration is already in-flight; avoid bumping version and dropping its fresh accounts result
+      return;
+    }
 
     const requestVersion = ++postsRequestVersionRef.current;
 
@@ -1493,7 +1517,7 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
                 onReschedulePost={handleReschedulePost}
                 onPublishNow={(post) => handlePublishNow(post, { force: true })}
                 onRetryPost={handleRetryPost}
-                onNavigateToTab={(tab) => handleTabChange(tab as any)}
+                onNavigateToTab={(tab) => handleTabChange(tab as ActiveTab)}
                 openCreateModal={() => handleOpenCreateModal('image')}
                 onRefreshData={() => handleRefreshUserData({ skipAvatarSync: true })}
                 onCreateAtDate={(d) => {
@@ -1515,7 +1539,7 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
                     status: 'draft',
                     platformOverrides: {},
                     accountOverrides: {},
-                  } as any);
+                  } as Partial<Post>);
                   setCreateDashboardType('image');
                   setActiveTab('create-composer');
                   try {

@@ -181,13 +181,18 @@ export async function GET(req: NextRequest) {
     };
 
     const saveRes = await DatabaseService.saveAccount(threadsAccount, userId, workspaceId);
-    if (!saveRes.success && saveRes.limitReached) {
+    if (!saveRes.success) {
+      if (saveRes.limitReached) {
+        return makeRedirect({
+          limit_reached: 'true',
+          platform: 'threads',
+          limit: String(saveRes.limit || 3),
+          current: String(saveRes.current || 3),
+          plan_id: saveRes.planId || 'free',
+        });
+      }
       return makeRedirect({
-        limit_reached: 'true',
-        platform: 'threads',
-        limit: String(saveRes.limit || 3),
-        current: String(saveRes.current || 3),
-        plan_id: saveRes.planId || 'free',
+        error: saveRes.message || 'Unable to save Threads profile to your workspace. Please sign in and try again.',
       });
     }
 

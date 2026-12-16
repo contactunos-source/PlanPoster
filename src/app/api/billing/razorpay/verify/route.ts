@@ -1,20 +1,25 @@
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
 import { SubscriptionService, OFFICIAL_PLANS, PlanId } from '@/lib/subscription';
+import { authenticateApiRequest } from '@/lib/publishGuard';
 
 export async function POST(req: NextRequest) {
   try {
+    const auth = await authenticateApiRequest(req).catch(() => null);
     const body = await req.json().catch(() => ({}));
     const {
       razorpay_order_id,
       razorpay_payment_id,
       razorpay_signature,
       planId: rawPlanId = 'pro',
-      userId = '',
-      userEmail = '',
+      userId: bodyUserId = '',
+      userEmail: bodyUserEmail = '',
       amount = 0,
       billingInterval = 'monthly',
     } = body;
+
+    const userId = (auth?.ok && auth.userId) ? auth.userId : (bodyUserId || 'customer');
+    const userEmail = (auth?.ok && auth.email) ? auth.email : (bodyUserEmail || '');
 
     if (!razorpay_order_id || !razorpay_payment_id) {
       return NextResponse.json(
@@ -81,10 +86,11 @@ export async function POST(req: NextRequest) {
       message: `Successfully upgraded to ${planConfig.name} plan with ${planConfig.channelsLimit} connected channels!`,
       subscription,
     });
-  } catch (err: any) {
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : 'Payment verification failed';
     console.error('[RazorpayVerify] Error:', err);
     return NextResponse.json(
-      { success: false, error: err?.message || 'Payment verification failed' },
+      { success: false, error: msg },
       { status: 500 }
     );
   }

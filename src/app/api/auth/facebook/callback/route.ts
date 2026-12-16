@@ -243,6 +243,7 @@ export async function GET(req: NextRequest) {
     // 6. Direct Supabase Persistence: Enforce channel quota before saving new Facebook pages
     let savedCount = 0;
     let lastLimitBlock: { limit?: number; current?: number; planId?: string } | null = null;
+    let lastSaveError = '';
     const savedChannels: DetectedChannel[] = [];
 
     for (const ch of detectedChannels) {
@@ -283,16 +284,23 @@ export async function GET(req: NextRequest) {
           current: saveRes.current,
           planId: saveRes.planId,
         };
+      } else if (saveRes.message) {
+        lastSaveError = saveRes.message;
       }
     }
 
-    if (savedCount === 0 && lastLimitBlock) {
+    if (savedCount === 0) {
+      if (lastLimitBlock) {
+        return makeRedirect({
+          limit_reached: 'true',
+          platform: 'facebook',
+          limit: String(lastLimitBlock.limit || 3),
+          current: String(lastLimitBlock.current || 3),
+          plan_id: lastLimitBlock.planId || 'free',
+        });
+      }
       return makeRedirect({
-        limit_reached: 'true',
-        platform: 'facebook',
-        limit: String(lastLimitBlock.limit || 3),
-        current: String(lastLimitBlock.current || 3),
-        plan_id: lastLimitBlock.planId || 'free',
+        error: lastSaveError || 'Unable to save Facebook Page to your workspace. Please sign in and try again.',
       });
     }
 

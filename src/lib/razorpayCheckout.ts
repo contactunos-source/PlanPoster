@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { OFFICIAL_PLANS, PlanId, BillingInterval } from '@/lib/pricing-config';
-import { supabase } from '@/lib/supabase';
+import { supabase, getAuthHeaders } from '@/lib/supabase';
 
 interface RazorpayPaymentSuccessResponse {
   razorpay_order_id?: string;
@@ -200,9 +200,10 @@ export function useRazorpayCheckout() {
       }
 
       try {
+        const orderHeaders = await getAuthHeaders({ 'Content-Type': 'application/json' });
         const orderRes = await fetch('/api/billing/razorpay/create-order', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: orderHeaders,
           signal: controller.signal,
           body: JSON.stringify({
             planId,
@@ -257,9 +258,10 @@ export function useRazorpayCheckout() {
             cleanupRazorpayDomAndLocks();
 
             try {
+              const verifyHeaders = await getAuthHeaders({ 'Content-Type': 'application/json' });
               const verifyRes = await fetch('/api/billing/razorpay/verify', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: verifyHeaders,
                 body: JSON.stringify({
                   razorpay_order_id: response.razorpay_order_id || order.id,
                   razorpay_payment_id: response.razorpay_payment_id,
