@@ -70,31 +70,36 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
       }`}
     >
       {/* Top Header */}
-      <div className="p-4 border-b border-gray-100">
+      <div className="p-4 border-b border-gray-100 space-y-3">
         <Link
           href="/dashboard"
           onClick={() => {
             try {
               localStorage.setItem('postingtube_active_tab', 'new-post');
               sessionStorage.setItem('postingtube_active_tab', 'new-post');
-            } catch (e) {}
+            } catch {}
           }}
-          className="flex items-center space-x-2.5 cursor-pointer hover:opacity-90 transition-opacity focus:outline-none group"
+          className="flex items-center justify-between cursor-pointer hover:opacity-90 transition-opacity focus:outline-none group"
           title="Return to Plan Poster Creator Dashboard"
         >
-          <PlanPosterLogo />
+          <PlanPosterLogo size="sm" />
           {!collapsed && (
-            <div className="min-w-0">
-              <div className="flex items-center space-x-1">
-                <Crown className="w-3.5 h-3.5 text-amber-500 fill-amber-500 shrink-0" />
-                <span className="text-xs font-black text-gray-900 tracking-tight">Super Admin</span>
-              </div>
-              <span className="text-[10px] text-[#386646] font-bold uppercase tracking-wider block">
-                Owner Control
-              </span>
-            </div>
+            <span className="inline-flex items-center justify-center w-7 h-7 rounded-xl bg-amber-50 border border-amber-200/80 shrink-0 shadow-2xs">
+              <Crown className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
+            </span>
           )}
         </Link>
+
+        {!collapsed && (
+          <div className="px-3 py-2 rounded-xl bg-gradient-to-r from-[#F6FAF7] to-white border border-[#CAE6D1]/90 flex items-center justify-between gap-2 shadow-2xs">
+            <span className="text-[11px] font-extrabold text-gray-900 tracking-tight whitespace-nowrap">
+              Super Admin
+            </span>
+            <span className="text-[9px] font-bold uppercase tracking-wider text-[#1F3A28] bg-[#CAE6D1]/70 border border-[#9CC7A8]/70 px-2 py-0.5 rounded-full whitespace-nowrap">
+              Owner Control
+            </span>
+          </div>
+        )}
       </div>
 
       {/* Navigation List */}

@@ -148,7 +148,7 @@ export const PlanPosterLogo: React.FC<PlanPosterLogoProps> = ({
       {variant !== 'icon' && (
         <div className="flex items-center space-x-1.5">
           <span
-            className={`font-bold tracking-tight ${textSizes[size]} ${
+            className={`font-bold tracking-tight whitespace-nowrap ${textSizes[size]} ${
               theme === 'dark' ? 'text-white' : 'text-gray-950 dark:text-white'
             } ${isInteractive ? 'group-hover:text-black dark:group-hover:text-gray-200 transition-colors' : ''}`}
           >
