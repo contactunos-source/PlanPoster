@@ -13,8 +13,6 @@ import {
   Layers,
   Menu,
   ShieldCheck,
-  Sparkles,
-  Star,
   TrendingUp,
   X,
 } from 'lucide-react';
@@ -235,51 +233,39 @@ export default function LandingPage() {
 
   return (
     <div className="min-h-screen bg-white text-gray-950 font-sans selection:bg-gray-950 selection:text-white relative overflow-x-hidden">
-      {/* ================= 1. CLEAN ARCHITECTURAL HEADER ================= */}
-      <header className="sticky top-0 z-50 bg-white/95 border-b border-gray-100">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-          {/* Left: Circular Dark Jump Button + Navigation Links */}
-          <div className="flex items-center gap-6">
-            <a
-              href="#channels"
-              aria-label="Explore channels"
-              className="w-9 h-9 rounded-full bg-gray-950 hover:bg-black text-white flex items-center justify-center transition-transform hover:scale-105 shrink-0"
-            >
-              <Sparkles className="w-4 h-4" />
+      {/* ================= 1. FLOATING PILL NAVBAR (Previous Layout + Preserved Dashboard Pill) ================= */}
+      <div className="fixed top-4 left-0 right-0 z-50 px-4 pointer-events-none">
+        <nav className="max-w-4xl mx-auto bg-white/95 border border-gray-200/80 rounded-full px-5 py-2.5 shadow-sm shadow-gray-200/50 flex items-center justify-between pointer-events-auto">
+          {/* Logo on Left (Like Previous Navbar) */}
+          <PlanPosterLogo size="sm" href="/" />
+
+          {/* Navigation Items Centered */}
+          <div className="hidden md:flex items-center space-x-7 text-xs font-semibold text-gray-600">
+            <a href="#features" className="hover:text-black transition-colors">
+              Features
             </a>
-
-            <nav className="hidden md:flex items-center gap-6 text-xs font-semibold text-gray-600">
-              <a href="#features" className="hover:text-gray-950 transition-colors">
-                Features
-              </a>
-              <a href="#channels" className="hover:text-gray-950 transition-colors">
-                Channels
-              </a>
-              <a href="#compare" className="hover:text-gray-950 transition-colors">
-                Compare
-              </a>
-              <a href="#pricing" className="hover:text-gray-950 transition-colors">
-                Pricing
-              </a>
-              <a href="#faq" className="hover:text-gray-950 transition-colors">
-                FAQ
-              </a>
-            </nav>
+            <a href="#channels" className="hover:text-black transition-colors">
+              Channels
+            </a>
+            <a href="#compare" className="hover:text-black transition-colors">
+              Compare
+            </a>
+            <a href="#pricing" className="hover:text-black transition-colors">
+              Pricing
+            </a>
+            <a href="#faq" className="hover:text-black transition-colors">
+              FAQ
+            </a>
           </div>
 
-          {/* Center: Plan Poster Brand Mark */}
-          <div className="shrink-0">
-            <PlanPosterLogo size="md" href="/" />
-          </div>
-
-          {/* Right: Circular Pill CTAs (Matching Reference Aesthetic) */}
-          <div className="flex items-center gap-2.5">
+          {/* Right Action Buttons (Preserving Dashboard Dark Pill Button Style) */}
+          <div className="flex items-center space-x-2.5">
             {!isLoggedIn && (
               <Link
                 href="/login"
-                className="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-full border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-900 transition-colors"
+                className="hidden sm:inline-flex px-3.5 py-1.5 rounded-full text-xs font-semibold text-gray-700 hover:text-black transition-colors"
               >
-                <span>Sign in</span>
+                Sign in
               </Link>
             )}
 
@@ -297,16 +283,16 @@ export default function LandingPage() {
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
               aria-label="Toggle menu"
-              className="md:hidden w-9 h-9 rounded-full border border-gray-200 flex items-center justify-center text-gray-800 hover:bg-gray-50 cursor-pointer"
+              className="md:hidden w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center text-gray-800 hover:bg-gray-50 cursor-pointer"
             >
               {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
             </button>
           </div>
-        </div>
+        </nav>
 
         {/* Mobile Nav Drawer */}
         {mobileMenuOpen && (
-          <div className="md:hidden border-t border-gray-100 bg-white px-4 py-4 space-y-2 text-sm font-semibold text-gray-700">
+          <div className="md:hidden mt-2 max-w-4xl mx-auto rounded-2xl border border-gray-200 bg-white shadow-lg px-5 py-4 space-y-2 text-sm font-semibold text-gray-700 pointer-events-auto">
             <a href="#features" onClick={() => setMobileMenuOpen(false)} className="block py-1.5 hover:text-black">
               Features
             </a>
@@ -314,7 +300,7 @@ export default function LandingPage() {
               Channels
             </a>
             <a href="#compare" onClick={() => setMobileMenuOpen(false)} className="block py-1.5 hover:text-black">
-              Why Plan Poster
+              Compare
             </a>
             <a href="#pricing" onClick={() => setMobileMenuOpen(false)} className="block py-1.5 hover:text-black">
               Pricing
@@ -323,58 +309,25 @@ export default function LandingPage() {
               FAQ
             </a>
             {!isLoggedIn && (
-              <Link href="/login" className="block py-1.5 text-black">
+              <Link href="/login" onClick={() => setMobileMenuOpen(false)} className="block py-1.5 text-black">
                 Sign in
               </Link>
             )}
           </div>
         )}
-      </header>
+      </div>
 
       {/* ================= 2. ARCHITECTURAL HERO (MATCHING WHITE + SCULPTED GRAY REFERENCE) ================= */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-10 pb-14">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 sm:pt-28 pb-14">
         <div className="bg-white rounded-[32px] border border-gray-200/80 shadow-[0_18px_50px_rgba(15,23,42,0.05)] p-5 sm:p-8 lg:p-10">
-          {/* Upper Royal White Row: Headline Left + Rating Widget Right */}
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-6 sm:pb-8">
-            <div className="max-w-2xl">
-              <h1 className="text-4xl sm:text-5xl lg:text-[3.5rem] font-extrabold tracking-tight text-gray-950 leading-[1.06]">
-                All-in-one social
-                <br />
-                publishing platform
-              </h1>
-              <p className="mt-4 text-sm sm:text-base text-gray-600 max-w-xl leading-relaxed">
-                Plan Poster is a modern, all-in-one social media publishing platform designed to perfectly schedule, adapt, and grow across Instagram, Facebook, LinkedIn, and Threads.
-              </p>
-            </div>
-
-            {/* Compact Right Review Pill (Zero Emojis) */}
-            <div className="flex flex-col sm:items-end shrink-0">
-              <div className="flex items-center -space-x-2">
-                {[
-                  { label: 'AR', bg: 'bg-gray-900 text-white' },
-                  { label: 'MK', bg: 'bg-[#386646] text-white' },
-                  { label: 'SN', bg: 'bg-gray-200 text-gray-900' },
-                ].map((av) => (
-                  <div
-                    key={av.label}
-                    className={`w-8 h-8 rounded-full ${av.bg} border-2 border-white flex items-center justify-center text-[10px] font-bold shadow-2xs`}
-                  >
-                    {av.label}
-                  </div>
-                ))}
-                <div className="w-8 h-8 rounded-full bg-gray-100 border-2 border-white flex items-center justify-center text-[11px] font-bold text-gray-700">
-                  +
-                </div>
-              </div>
-              <p className="mt-2 text-xs font-semibold text-gray-800">
-                Built for creators &amp; brand teams
-              </p>
-              <div className="flex items-center gap-0.5 mt-1" aria-label="5 out of 5 rating">
-                {[0, 1, 2, 3, 4].map((i) => (
-                  <Star key={i} className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                ))}
-              </div>
-            </div>
+          {/* Upper Royal White Row: One-Line Bold Headline + Wide Description (Zero Fake Reviews) */}
+          <div className="pb-6 sm:pb-8">
+            <h1 className="text-2xl sm:text-4xl lg:text-[2.6rem] xl:text-[3.25rem] font-extrabold tracking-tight text-gray-950 leading-tight lg:whitespace-nowrap">
+              All-in-one social media publishing platform.
+            </h1>
+            <p className="mt-3 text-sm sm:text-base text-gray-600 max-w-4xl leading-relaxed">
+              Plan Poster is a modern, all-in-one social media publishing platform designed to perfectly schedule, adapt, and grow across Instagram, Facebook, LinkedIn, and Threads.
+            </p>
           </div>
 
           {/* Sculpted Soft Gray Stage with Carved White Corner Notches & Centered Large Bird Mark */}

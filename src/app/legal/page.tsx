@@ -4,51 +4,46 @@ import React from 'react';
 import Link from 'next/link';
 import { LegalLayout } from '@/components/legal/LegalLayout';
 import {
-  Scale,
   FileText,
   Lock,
   ShieldCheck,
   Trash2,
   ExternalLink,
   HelpCircle,
-  CheckCircle2,
-  Mail,
   ArrowRight,
-  Globe,
-  Layers,
 } from 'lucide-react';
 
 export default function LegalCenterPage() {
   const policies = [
     {
       title: 'Terms of Service',
-      description: 'The master agreement governing your account, subscription plans, usage rules, and content ownership.',
+      description: 'The agreement governing your account, subscription plans, usage rules, and content ownership.',
       href: '/terms',
-      badge: 'Binding Contract',
+      badge: 'Terms',
       icon: FileText,
       color: 'bg-blue-50 text-blue-700 border-blue-200',
     },
     {
       title: 'Privacy Policy',
-      description: 'How we collect, store, encrypt, and handle personal data and connected social media channel credentials.',
+      description: 'How we collect, protect, and handle personal details and connected social channels.',
       href: '/privacy',
       badge: 'Data Protection',
       icon: Lock,
       color: 'bg-[#CAE6D1]/65 text-[#1F3A28] border-[#A4CEB0]',
     },
     {
-      title: 'Security Architecture',
-      description: 'Technical whitepaper detailing 256-bit AES encryption, multi-tenant Row-Level Security, and token isolation.',
+      title: 'Security Overview',
+      description: 'How Plan Poster safeguards your account sessions, workspace data, and channel connections.',
       href: '/security',
-      badge: 'Infrastructure',
+      badge: 'Protection',
       icon: ShieldCheck,
-      color: 'bg-purple-50 text-purple-700 border-purple-200',
+      color: 'bg-gray-100 text-gray-800 border-gray-200',
     },
     {
       title: 'User Data Deletion',
-      description: 'Step-by-step instructions for revoking social permissions via Meta/Google and submitting complete database purge requests.',
+      description: 'Step-by-step instructions for disconnecting channels and deleting your account data.',
       href: '/data-deletion',
-      badge: 'GDPR / CCPA',
+      badge: 'Account Removal',
       icon: Trash2,
       color: 'bg-rose-50 text-rose-700 border-rose-200',
     },
@@ -57,34 +52,34 @@ export default function LegalCenterPage() {
   const faqs = [
     {
       q: 'Who owns the content I publish through Plan Poster?',
-      a: 'You retain 100% full ownership of all images, videos, captions, and creative media you upload or publish. Plan Poster only holds the temporary technical license needed to deliver your posts to social networks on your behalf.',
+      a: 'You retain 100% ownership of all images, videos, captions, and media you upload or publish. Plan Poster only uses them as needed to deliver your scheduled posts to your connected channels.',
     },
     {
-      q: 'Does Plan Poster sell user data or social credentials to advertisers?',
-      a: 'No. We never sell, rent, or trade your personal data, post content, or OAuth access tokens to advertisers, data brokers, or marketing intermediaries. Your data is used exclusively to operate your workspace.',
+      q: 'Does Plan Poster sell user data or social credentials?',
+      a: 'No. We never sell, rent, or trade your personal details, post content, or social account permissions to advertisers or data brokers.',
     },
     {
-      q: 'How does Plan Poster handle YouTube and Google account data?',
-      a: 'Plan Poster uses official YouTube API Services in strict compliance with the YouTube Terms of Service and Google Privacy Policy. You can review or revoke our app’s permissions at any time from your Google Security Settings page.',
+      q: 'How does Plan Poster access my Instagram, Facebook, LinkedIn, and Threads accounts?',
+      a: 'You authorize access directly through each platform’s official sign-in dialog. You can disconnect any channel at any time from your Connections page or inside your social account security settings.',
     },
     {
-      q: 'How can I completely delete my account and all associated tokens?',
-      a: 'You can disconnect channels anytime from your dashboard, or visit our User Data Deletion page for instant self-service account termination and database purge.',
+      q: 'How can I completely delete my account and workspace data?',
+      a: 'You can disconnect channels anytime from your dashboard, or visit our User Data Deletion page to request complete account removal.',
     },
   ];
 
   return (
     <LegalLayout
       title="Legal &amp; Compliance Center"
-      subtitle="Access all Plan Poster policies, platform compliance guidelines, data protection standards, and legal notices in one central hub."
+      subtitle="Access Plan Poster's policies, platform compliance notices, and data protection standards in one central hub."
       badge="Transparency First"
-      effectiveDate="Official Documentation • Active Version 2.5"
+      effectiveDate="Updated December 2026"
     >
       <div className="space-y-12 text-sm text-gray-700 leading-relaxed max-w-4xl">
         {/* Intro */}
         <section className="space-y-3">
           <p className="text-base text-gray-800 leading-relaxed">
-            At Plan Poster, we believe transparency and security are the foundational pillars of trust between our platform and the creators, agencies, and brands who rely on us every day. Below you will find our complete legal framework, third-party platform disclosures, and compliance policies.
+            At Plan Poster, clarity and account safety come first. Below you will find our terms, privacy policy, security overview, and data removal guidelines for creators and teams.
           </p>
         </section>
 
@@ -128,45 +123,18 @@ export default function LegalCenterPage() {
           </div>
         </section>
 
-        {/* Third-Party Developer Platform Notices */}
+        {/* Third-Party Social Platform Notices */}
         <section className="space-y-4 pt-6 border-t border-gray-100">
-          <h2 className="text-xl font-bold text-gray-900">Third-Party Social Platform Standards</h2>
+          <h2 className="text-xl font-bold text-gray-900">Supported Social Platforms</h2>
           <p className="text-xs text-gray-600">
-            Plan Poster integrates with social media networks through official developer APIs. When connecting your accounts, your activities are governed by both Plan Poster policies and the respective platform developer terms:
+            Plan Poster connects directly to the social networks supported in your workspace. Your use of connected channels is governed by both Plan Poster policies and each platform&apos;s own terms:
           </p>
 
           <div className="space-y-2">
             <div className="p-4 rounded-xl bg-gray-50 border border-gray-200/70 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
               <div>
-                <span className="font-bold text-gray-900 block">YouTube API Services (Google LLC)</span>
-                <span className="text-gray-600">Complies with YouTube Developer Policies and Google API Services User Data Policy.</span>
-              </div>
-              <div className="flex items-center space-x-3 shrink-0">
-                <a
-                  href="https://www.youtube.com/t/terms"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-blue-600 font-semibold hover:underline inline-flex items-center space-x-1"
-                >
-                  <span>YouTube Terms</span>
-                  <ExternalLink className="w-3 h-3" />
-                </a>
-                <a
-                  href="https://policies.google.com/privacy"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-blue-600 font-semibold hover:underline inline-flex items-center space-x-1"
-                >
-                  <span>Google Privacy</span>
-                  <ExternalLink className="w-3 h-3" />
-                </a>
-              </div>
-            </div>
-
-            <div className="p-4 rounded-xl bg-gray-50 border border-gray-200/70 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
-              <div>
-                <span className="font-bold text-gray-900 block">Meta Platforms (Facebook Pages &amp; Instagram Business)</span>
-                <span className="text-gray-600">Complies with Meta Platform Terms, Instagram Community Guidelines, and Developer Data Use Checkup.</span>
+                <span className="font-bold text-gray-900 block">Meta Platforms (Facebook Pages, Instagram &amp; Threads)</span>
+                <span className="text-gray-600">Follows Meta Platform Terms, Instagram Community Guidelines, and Threads terms of use.</span>
               </div>
               <div className="flex items-center space-x-3 shrink-0">
                 <a
@@ -183,28 +151,21 @@ export default function LegalCenterPage() {
 
             <div className="p-4 rounded-xl bg-gray-50 border border-gray-200/70 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
               <div>
-                <span className="font-bold text-gray-900 block">X (formerly Twitter) &amp; LinkedIn</span>
-                <span className="text-gray-600">Complies with X Developer Agreement and LinkedIn Marketing Developer Platform Rules.</span>
+                <span className="font-bold text-gray-900 block">LinkedIn</span>
+                <span className="text-gray-600">Follows LinkedIn Professional Community Policies and platform terms.</span>
               </div>
             </div>
           </div>
         </section>
 
-        {/* DMCA Copyright Policy */}
+        {/* Copyright Notice */}
         <section className="space-y-3 pt-6 border-t border-gray-100">
-          <h2 className="text-xl font-bold text-gray-900">DMCA Copyright Infringement Notice</h2>
+          <h2 className="text-xl font-bold text-gray-900">Copyright &amp; Takedown Notice</h2>
           <p className="text-xs text-gray-600 leading-relaxed">
-            Plan Poster respects the intellectual property rights of creators and complies with the Digital Millennium Copyright Act (17 U.S.C. § 512). If you believe material hosted or transmitted via Plan Poster infringes your copyright, send a formal notification of claimed infringement including:
+            Plan Poster respects intellectual property rights. If you believe material scheduled or hosted through Plan Poster infringes your copyright, send a formal notification including identification of the copyrighted work, the relevant URL, your contact details, and a statement of good-faith belief.
           </p>
-          <ul className="list-disc pl-5 space-y-1 text-xs text-gray-600">
-            <li>Physical or electronic signature of the copyright owner or authorized agent;</li>
-            <li>Identification of the copyrighted work claimed to have been infringed;</li>
-            <li>Specific URL or location on the Service of the infringing material;</li>
-            <li>Your contact info (name, address, telephone, email address);</li>
-            <li>Statement of good-faith belief that the use is unauthorized.</li>
-          </ul>
           <p className="text-xs text-gray-600">
-            Submit DMCA notices to: <a href="mailto:planposter.team@gmail.com" className="text-blue-600 underline font-semibold">planposter.team@gmail.com</a> (Attn: Legal / Copyright Agent).
+            Submit copyright notices to: <a href="mailto:planposter.team@gmail.com" className="text-blue-600 underline font-semibold">planposter.team@gmail.com</a> (Attn: Legal / Copyright Agent).
           </p>
         </section>
 

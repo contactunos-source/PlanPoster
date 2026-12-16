@@ -3,24 +3,14 @@
 import React from 'react';
 import Link from 'next/link';
 import { LegalLayout } from '@/components/legal/LegalLayout';
-import {
-  FileText,
-  ShieldCheck,
-  CreditCard,
-  Layers,
-  AlertCircle,
-  ExternalLink,
-  Lock,
-  Sparkles,
-} from 'lucide-react';
 
 export default function TermsOfServicePage() {
   return (
     <LegalLayout
       title="Terms of Service"
-      subtitle="The binding legal agreement governing your use of Plan Poster's multi-channel social publishing platform, queue automation, and APIs."
-      badge="Legal Contract"
-      effectiveDate="Last Updated: November 2026 • Version 3.1"
+      subtitle="The agreement governing your use of Plan Poster's social media scheduling, publishing, and analytics workspace."
+      badge="Terms of Use"
+      effectiveDate="Last Updated: December 2026"
     >
       <div className="space-y-12 text-sm text-gray-700 leading-relaxed max-w-4xl">
         {/* Intro Banner */}
@@ -30,7 +20,7 @@ export default function TermsOfServicePage() {
               Plain-English Summary Provided
             </span>
             <span>
-              Each section below includes a summary box explaining what the clause means for you as a creator or team using Plan Poster.
+              Each section below includes a short plain-English summary explaining what the term means for creators and teams using Plan Poster.
             </span>
           </div>
           <Link
@@ -50,14 +40,14 @@ export default function TermsOfServicePage() {
 
           <div className="p-4 rounded-2xl bg-[#CAE6D1]/55 border border-[#9CC7A8]/70 text-xs text-[#182B1E]">
             <strong className="block font-bold mb-1">Summary in Plain English:</strong>
-            Plan Poster gives you tools to schedule, compose, adapt, and automatically publish posts across YouTube, Facebook Pages, Instagram Business, X (Twitter), and LinkedIn. We work continuously to keep the service fast, secure, and compatible with social network APIs.
+            Plan Poster gives you tools to schedule, customize, and publish posts across Instagram, Facebook Pages, LinkedIn, and Threads from one workspace.
           </div>
 
           <p>
-            Welcome to Plan Poster (&quot;Plan Poster&quot;, &quot;we&quot;, &quot;us&quot;, or &quot;our&quot;). Plan Poster provides a cloud-hosted software-as-a-service (SaaS) application accessible at <strong>planposter.com</strong> and associated domains that enables individual creators, social managers, agencies, and brands to compose, schedule, manage, and dispatch social media publications.
+            Welcome to Plan Poster (&quot;Plan Poster&quot;, &quot;we&quot;, &quot;us&quot;, or &quot;our&quot;). Plan Poster provides a software-as-a-service (SaaS) application accessible at <strong>planposter.com</strong> that helps creators, brands, and teams compose, schedule, publish, and measure social media content.
           </p>
           <p>
-            By registering an account, connecting third-party social media profiles, or accessing any part of our platform, you confirm that you have read, understood, and agreed to be bound by these Terms of Service and our incorporated Privacy Policy. If you do not agree to these terms, you must not use our Service.
+            By registering an account, connecting social media channels, or using our platform, you confirm that you have read and agreed to these Terms of Service and our Privacy Policy. If you do not agree, do not use our service.
           </p>
         </section>
 
@@ -70,16 +60,16 @@ export default function TermsOfServicePage() {
 
           <div className="p-4 rounded-2xl bg-[#CAE6D1]/55 border border-[#9CC7A8]/70 text-xs text-[#182B1E]">
             <strong className="block font-bold mb-1">Summary in Plain English:</strong>
-            You must be at least 18 years old. If you represent an agency or business, you must have the legal authority to connect its social accounts.
+            You must be at least 18 years old. If you manage accounts on behalf of a company or client, you must have permission to connect their channels.
           </div>
 
           <p>
-            You must be at least 18 years of age (or the age of legal majority in your jurisdiction) to create an account or use Plan Poster. By agreeing to these Terms, you represent and warrant that:
+            You must be at least 18 years of age (or the age of legal majority in your jurisdiction) to create an account or use Plan Poster. By agreeing to these Terms, you confirm that:
           </p>
           <ul className="list-disc pl-5 space-y-1 text-xs text-gray-600">
-            <li>You have the legal capacity to enter into a binding contract;</li>
-            <li>You have not been previously suspended or permanently removed from Plan Poster;</li>
-            <li>If you are registering on behalf of a company, agency, or other legal entity, you possess full authority to bind that entity to these Terms.</li>
+            <li>You have the legal capacity to enter into a binding agreement;</li>
+            <li>Your account has not been previously suspended or terminated for policy violations;</li>
+            <li>If registering on behalf of a business or organization, you have authority to bind that organization to these Terms.</li>
           </ul>
         </section>
 
@@ -92,14 +82,14 @@ export default function TermsOfServicePage() {
 
           <div className="p-4 rounded-2xl bg-[#CAE6D1]/55 border border-[#9CC7A8]/70 text-xs text-[#182B1E]">
             <strong className="block font-bold mb-1">Summary in Plain English:</strong>
-            You are responsible for keeping your login credentials confidential and for all actions taken under your account. Notify us immediately if you suspect unauthorized access.
+            You are responsible for keeping your login credentials safe and for activity carried out in your workspace.
           </div>
 
           <p>
-            To access our publishing queue and channel connection tools, you must register using email and password or Google OAuth 2.0. You agree to provide true, accurate, and current information. You are solely responsible for maintaining the confidentiality of your credentials and for all activities that occur under your workspace.
+            To access publishing and scheduling tools, you must register with a valid email and password or supported sign-in method. You agree to provide accurate account information and keep your credentials confidential.
           </p>
           <p>
-            If you discover or suspect any unauthorized use of your account or security compromise, you must notify our team immediately at <a href="mailto:planposter.team@gmail.com" className="text-blue-600 underline">planposter.team@gmail.com</a>.
+            If you suspect unauthorized access to your workspace, notify us immediately at <a href="mailto:planposter.team@gmail.com" className="text-blue-600 underline">planposter.team@gmail.com</a>.
           </p>
         </section>
 
@@ -107,22 +97,22 @@ export default function TermsOfServicePage() {
         <section id="payments" className="space-y-4">
           <div className="flex items-center space-x-2 text-gray-900">
             <span className="font-mono text-xs font-bold text-[#386646]">04</span>
-            <h2 className="text-xl font-bold">Subscription &amp; Payment Terms</h2>
+            <h2 className="text-xl font-bold">Subscription &amp; Billing Terms</h2>
           </div>
 
           <div className="p-4 rounded-2xl bg-[#CAE6D1]/55 border border-[#9CC7A8]/70 text-xs text-[#182B1E]">
             <strong className="block font-bold mb-1">Summary in Plain English:</strong>
-            Paid tiers renew automatically every month or year. You can cancel anytime from your billing settings to prevent future renewals. Payments are handled securely via licensed processors (Stripe or Razorpay).
+            Plan Poster offers a Free plan plus paid Starter, Pro, Growth, and Agency plans. Paid plans renew on your selected monthly or yearly billing cycle and can be canceled anytime.
           </div>
 
           <p>
-            <strong>Subscription Billing:</strong> Plan Poster offers both free tiers and paid subscription plans (such as Creator, Growth, and Agency). Paid plans are billed on a recurring subscription basis (monthly or annually). By selecting a paid tier, you authorize Plan Poster and our third-party payment gateways (Stripe or Razorpay) to charge your payment method on file at each renewal date.
+            <strong>Plans &amp; Renewals:</strong> Plan Poster offers a Free tier alongside paid subscription plans (Starter, Pro, Growth, and Agency). Paid subscriptions are billed on a recurring monthly or annual cycle through supported payment processors.
           </p>
           <p>
-            <strong>Cancellation:</strong> You may cancel your subscription at any time via your Account Settings or Billing Portal. When canceled, your subscription remains active until the end of your prepaid billing period, and no further renewal charges will be made.
+            <strong>Cancellation:</strong> You may cancel your paid subscription at any time from your account billing settings. After cancellation, access continues until the end of your current prepaid billing period without further renewal charges.
           </p>
           <p>
-            <strong>Refunds:</strong> Except where required by applicable consumer law, all paid fees are non-refundable. If you experience an exceptional service issue, contact support for case-by-case review.
+            <strong>Refunds:</strong> Except where required by law, subscription charges are non-refundable once billed. Contact support if you encounter a verified billing error.
           </p>
         </section>
 
@@ -135,14 +125,14 @@ export default function TermsOfServicePage() {
 
           <div className="p-4 rounded-2xl bg-[#CAE6D1]/55 border border-[#9CC7A8]/70 text-xs text-[#182B1E]">
             <strong className="block font-bold mb-1">Summary in Plain English:</strong>
-            You own 100% of your posts, media, captions, and creative assets. You grant Plan Poster only the limited technical license needed to deliver your posts to the social networks you choose.
+            You retain 100% ownership of your captions, images, and videos. You only grant Plan Poster permission to store and publish them according to your schedule.
           </div>
 
           <p>
-            <strong>Your Ownership:</strong> You retain complete ownership and intellectual property rights in all text, photos, graphics, audio, video files, tags, and data you upload, create, or schedule through Plan Poster (&quot;User Content&quot;).
+            <strong>Your Ownership:</strong> You retain complete ownership and intellectual property rights in all text, photos, graphics, video files, and media you upload or publish through Plan Poster (&quot;User Content&quot;).
           </p>
           <p>
-            <strong>Limited License to Plan Poster:</strong> Solely to provide the Service, you grant Plan Poster a worldwide, royalty-free license to host, transcode, format, display, and transmit your User Content to the third-party platforms you have authorized (e.g. YouTube, Meta, X, LinkedIn). This license exists strictly to execute your publishing instructions and expires when content is removed or your account is deleted.
+            <strong>Limited License to Plan Poster:</strong> Solely to provide the publishing and scheduling service, you grant Plan Poster a limited, royalty-free license to store, format, and transmit your User Content to the channels you authorize (Instagram, Facebook, LinkedIn, and Threads). This license ends when you delete the content or close your account.
           </p>
         </section>
 
@@ -150,46 +140,23 @@ export default function TermsOfServicePage() {
         <section id="third-party" className="space-y-4">
           <div className="flex items-center space-x-2 text-gray-900">
             <span className="font-mono text-xs font-bold text-[#386646]">06</span>
-            <h2 className="text-xl font-bold">Third-Party Social Platform Compliance</h2>
+            <h2 className="text-xl font-bold">Connected Social Platform Standards</h2>
           </div>
 
           <div className="p-4 rounded-2xl bg-[#CAE6D1]/55 border border-[#9CC7A8]/70 text-xs text-[#182B1E]">
             <strong className="block font-bold mb-1">Summary in Plain English:</strong>
-            Because Plan Poster integrates with YouTube, Meta, X, and LinkedIn, your posts must also respect each platform&apos;s community rules and developer terms.
+            Content you schedule for Instagram, Facebook, LinkedIn, or Threads must comply with each platform&apos;s own community and publishing policies.
           </div>
 
           <p>
-            When connecting channels, you acknowledge that Plan Poster operates through official partner APIs and you agree to abide by the respective platform terms:
+            When connecting channels to Plan Poster, you agree to comply with the applicable rules of each network you use:
           </p>
           <ul className="list-disc pl-5 space-y-1.5 text-xs text-gray-600">
             <li>
-              <strong>YouTube API Services:</strong> By connecting YouTube channels, you agree to be bound by the{' '}
-              <a
-                href="https://www.youtube.com/t/terms"
-                target="_blank"
-                rel="noreferrer"
-                className="text-blue-600 underline font-semibold"
-              >
-                YouTube Terms of Service
-              </a>{' '}
-              and acknowledge Google&apos;s Privacy Policy. You can revoke Plan Poster&apos;s access at any time via your{' '}
-              <a
-                href="https://security.google.com/settings/"
-                target="_blank"
-                rel="noreferrer"
-                className="text-blue-600 underline font-semibold"
-              >
-                Google Security Settings
-              </a>.
+              <strong>Meta Platforms (Facebook Pages, Instagram &amp; Threads):</strong> Posts, Reels, Stories, and Threads updates must follow applicable community guidelines and platform policies.
             </li>
             <li>
-              <strong>Meta Platforms (Facebook Pages &amp; Instagram Business):</strong> You must comply with Meta Platform Terms, Instagram Community Guidelines, and Commercial Terms.
-            </li>
-            <li>
-              <strong>X (Twitter) Developer Agreement:</strong> All automated tweets must comply with X Rules and automation guidelines.
-            </li>
-            <li>
-              <strong>LinkedIn API Terms:</strong> Posts must adhere to LinkedIn Professional Community Policies.
+              <strong>LinkedIn:</strong> Profile and company page posts must adhere to LinkedIn&apos;s professional community policies and acceptable use rules.
             </li>
           </ul>
         </section>
@@ -203,19 +170,18 @@ export default function TermsOfServicePage() {
 
           <div className="p-4 rounded-2xl bg-[#CAE6D1]/55 border border-[#9CC7A8]/70 text-xs text-[#182B1E]">
             <strong className="block font-bold mb-1">Summary in Plain English:</strong>
-            Do not use Plan Poster for spam, harassment, malware, copyright infringement, or unlawful activities. We strictly enforce zero tolerance for harm or exploitation.
+            Do not use Plan Poster for spam, malware, harassment, copyright infringement, or illegal content.
           </div>
 
           <p>
             You agree that you will <strong>NOT</strong>:
           </p>
           <ul className="list-disc pl-5 space-y-1 text-xs text-gray-600">
-            <li>Post or distribute malicious software, viruses, worms, or trojans;</li>
-            <li>Engage in abusive spamming, astroturfing, or unauthorized artificial engagement;</li>
-            <li>Transmit hateful content, harassment, threats of physical violence, or doxxing;</li>
-            <li>Violate child safety standards or engage in child sexual abuse material (CSAE) — any detection results in immediate permanent ban and law enforcement escalation;</li>
-            <li>Reverse engineer, decompile, or attempt to extract source code of Plan Poster;</li>
-            <li>Bypass rate limits, multi-tenant boundaries, or security sandboxes.</li>
+            <li>Distribute malicious software, phishing links, or harmful code;</li>
+            <li>Engage in automated spam or deceptive publishing behavior;</li>
+            <li>Publish unlawful content, harassment, hate speech, or infringing intellectual property;</li>
+            <li>Violate child safety laws — any confirmed violation leads to immediate termination and reporting;</li>
+            <li>Attempt to disrupt, scrape, or reverse engineer any part of Plan Poster.</li>
           </ul>
         </section>
 
@@ -228,14 +194,14 @@ export default function TermsOfServicePage() {
 
           <div className="p-4 rounded-2xl bg-[#CAE6D1]/55 border border-[#9CC7A8]/70 text-xs text-[#182B1E]">
             <strong className="block font-bold mb-1">Summary in Plain English:</strong>
-            Plan Poster is provided &quot;as-is&quot;. While we strive for 99.9% uptime, we are not liable for third-party social network downtime or indirect damages. Our liability is capped at what you paid us in the past 12 months.
+            Plan Poster is provided &quot;as-is&quot;. We are not responsible for external social network outages or policy changes outside our control.
           </div>
 
           <p>
-            THE SERVICE IS PROVIDED ON AN &quot;AS IS&quot; AND &quot;AS AVAILABLE&quot; BASIS WITHOUT WARRANTIES OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, OR NON-INFRINGEMENT. PLAN POSTER DOES NOT WARRANT THAT SOCIAL NETWORK APIS WILL BE PERPETUALLY ERROR-FREE OR THAT THIRD-PARTY NETWORKS WILL NOT ALTER THEIR POLICIES OR RATE LIMITS.
+            THE SERVICE IS PROVIDED ON AN &quot;AS IS&quot; AND &quot;AS AVAILABLE&quot; BASIS WITHOUT WARRANTIES OF ANY KIND, EXPRESS OR IMPLIED. PLAN POSTER DOES NOT GUARANTEE UNINTERRUPTED AVAILABILITY WHEN EXTERNAL SOCIAL PLATFORMS EXPERIENCE OUTAGES, MAINTENANCE, OR POLICY UPDATES.
           </p>
           <p>
-            TO THE FULLEST EXTENT PERMITTED BY LAW, IN NO EVENT SHALL PLAN POSTER OR ITS DIRECTORS, EMPLOYEES, OR SUPPLIERS BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, OR CONSEQUENTIAL DAMAGES (INCLUDING LOSS OF PROFITS, DATA, OR REPUTATION). TOTAL AGGREGATE LIABILITY FOR ALL CLAIMS SHALL NOT EXCEED THE GREATER OF (A) THE TOTAL AMOUNT PAID BY YOU TO PLAN POSTER IN THE TWELVE (12) MONTHS PRECEDING THE CLAIM, OR (B) US $100.
+            TO THE MAXIMUM EXTENT PERMITTED BY LAW, PLAN POSTER SHALL NOT BE LIABLE FOR INDIRECT, INCIDENTAL, OR CONSEQUENTIAL DAMAGES. TOTAL AGGREGATE LIABILITY FOR ANY CLAIM IS LIMITED TO THE AMOUNT PAID BY YOU TO PLAN POSTER IN THE TWELVE (12) MONTHS PRECEDING THE CLAIM, OR US $100 IF GREATER.
           </p>
         </section>
 
@@ -248,14 +214,11 @@ export default function TermsOfServicePage() {
 
           <div className="p-4 rounded-2xl bg-[#CAE6D1]/55 border border-[#9CC7A8]/70 text-xs text-[#182B1E]">
             <strong className="block font-bold mb-1">Summary in Plain English:</strong>
-            You can close your account at any time. We can suspend or terminate accounts that breach these terms.
+            You can close your account at any time. We may suspend or close accounts that breach these terms.
           </div>
 
           <p>
-            These Terms remain effective until terminated by either you or Plan Poster. You may terminate your account at any time via Settings or by submitting a deletion request at <Link href="/data-deletion" className="text-blue-600 underline">User Data Deletion</Link>.
-          </p>
-          <p>
-            We reserve the right to suspend or terminate accounts that breach these Terms, violate platform API guidelines, or fail to pay applicable subscription fees.
+            These Terms apply as long as you maintain an account. You may close your account at any time through Settings or our <Link href="/data-deletion" className="text-blue-600 underline">User Data Deletion</Link> page. We may suspend or terminate access if these Terms are breached.
           </p>
         </section>
 
@@ -263,7 +226,7 @@ export default function TermsOfServicePage() {
         <section id="contact" className="space-y-2 pt-6 border-t border-gray-100">
           <h2 className="text-lg font-bold text-gray-900">10. Contact Information</h2>
           <p>
-            For questions regarding these Terms of Service or legal inquiries, reach out to:
+            For questions regarding these Terms of Service or legal inquiries, contact:
           </p>
           <div className="p-4 rounded-2xl bg-gray-50 border border-gray-200 text-xs space-y-1 font-mono">
             <div><strong>Entity:</strong> Plan Poster Technologies Inc.</div>

@@ -151,7 +151,7 @@ export default function PricingPage() {
 
           <p className="text-sm sm:text-base text-gray-600 max-w-2xl mx-auto font-medium">
             Designed for creators, freelancers, businesses, and marketing agencies.
-            Schedule and publish across Instagram, Facebook, and YouTube with verified official Meta &amp; Google APIs.
+            Schedule and publish across Instagram, Facebook, LinkedIn, and Threads from one focused studio.
           </p>
         </div>
 
@@ -399,9 +399,9 @@ export default function PricingPage() {
               <div className="w-10 h-10 rounded-xl bg-[#CAE6D1]/65 text-[#386646] flex items-center justify-center">
                 <ShieldCheck className="w-5 h-5" />
               </div>
-              <h4 className="text-xs font-bold text-gray-900">Official Platform APIs</h4>
+              <h4 className="text-xs font-bold text-gray-900">Direct Channel Connections</h4>
               <p className="text-[11px] text-gray-500">
-                100% compliant with Meta Graph API &amp; YouTube Data API. Your accounts remain safe.
+                Connect cleanly via official platform logins for Instagram, Facebook, LinkedIn, and Threads.
               </p>
             </div>
 

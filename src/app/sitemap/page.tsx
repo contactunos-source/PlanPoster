@@ -4,7 +4,6 @@ import React from 'react';
 import Link from 'next/link';
 import { LegalLayout } from '@/components/legal/LegalLayout';
 import {
-  MapPin,
   Home,
   LayoutDashboard,
   Calendar,
@@ -16,44 +15,43 @@ import {
   Lock,
   ShieldCheck,
   Trash2,
-  Cpu,
   ArrowRight,
-  ExternalLink,
+  CreditCard,
 } from 'lucide-react';
 
 export default function SitemapPage() {
   const sections = [
     {
-      category: 'Public Product & Marketing',
-      description: 'Explore our platform features, pricing tiers, and client authentication.',
+      category: 'Public Website & Pricing',
+      description: 'Explore Plan Poster features, subscription plans, and workspace sign-in.',
       links: [
-        { href: '/', title: 'Home Landing Page', desc: 'Main product presentation, feature highlights, and interactive orbit wheel.', icon: Home },
-        { href: '/pricing', title: 'Pricing & Plans', desc: 'Detailed comparison of Free, Creator, Growth, and Agency subscription tiers.', icon: Layers },
-        { href: '/login', title: 'Sign In to Workspace', desc: 'Secure Google OAuth 2.0 and password login gate for workspace members.', icon: Lock },
-        { href: '/login?mode=signup', title: 'Create Free Account', desc: '1-click onboarding to connect Facebook, Instagram, YouTube, X, and LinkedIn.', icon: ArrowRight },
+        { href: '/', title: 'Home Landing Page', desc: 'Main product overview, supported channels, comparison, and pricing.', icon: Home },
+        { href: '/pricing', title: 'Pricing & Plans', desc: 'Compare Free, Starter, Pro, Growth, and Agency plans.', icon: Layers },
+        { href: '/login', title: 'Sign In to Workspace', desc: 'Sign in with email and password or single sign-on.', icon: Lock },
+        { href: '/login?mode=signup', title: 'Create Free Account', desc: 'Get started free and connect Instagram, Facebook, LinkedIn, and Threads.', icon: ArrowRight },
       ],
     },
     {
-      category: 'Creator Studio & Dashboard (App)',
-      description: 'Tools for multi-channel composition, scheduled queue automation, and channel management.',
+      category: 'Creator Studio & Dashboard',
+      description: 'Schedule posts, manage your calendar, connect channels, and review analytics.',
       links: [
-        { href: '/dashboard', title: 'Social Command Center', desc: 'Unified view of scheduled posts, active channels, and queue status.', icon: LayoutDashboard },
-        { href: '/dashboard?tab=calendar', title: 'Content Calendar & Schedule', desc: 'Interactive day, week, and month view with drag-and-drop scheduling.', icon: Calendar },
-        { href: '/dashboard?tab=new-post', title: 'Multi-Channel Composer', desc: 'Single-draft composer with platform-specific character counters and media studio.', icon: Layers },
-        { href: '/dashboard?tab=connections', title: 'Connected Channels', desc: 'OAuth token manager for Facebook Pages, Instagram Business, YouTube, X, and LinkedIn.', icon: Settings },
-        { href: '/dashboard?tab=analytics', title: 'Insights & Performance', desc: 'Post delivery analytics, engagement breakdowns, and sync metrics.', icon: BarChart3 },
-        { href: '/dashboard?tab=worker-console', title: 'Automated Worker Console', desc: 'Real-time telemetry and simulator for cron queue dispatching.', icon: Cpu },
+        { href: '/dashboard', title: 'New Post Launchpad', desc: 'Start composing text, image, carousel, Reel, or Story posts.', icon: LayoutDashboard },
+        { href: '/posts', title: 'Posts Manager', desc: 'View, filter, edit, or publish scheduled, published, and draft posts.', icon: Layers },
+        { href: '/calendar', title: 'Content Calendar', desc: 'Interactive day, week, month, and year visual publishing schedule.', icon: Calendar },
+        { href: '/connections', title: 'Connected Channels', desc: 'Connect and manage Instagram, Facebook Pages, LinkedIn, and Threads accounts.', icon: Settings },
+        { href: '/analytics', title: 'Analytics & Insights', desc: 'Track post delivery, views, engagement metrics, and channel growth.', icon: BarChart3 },
+        { href: '/plans-and-billings', title: 'Plans & Billings', desc: 'Review your active plan, channel capacity, and upgrade options.', icon: CreditCard },
       ],
     },
     {
-      category: 'Trust, Compliance & Legal Hub',
-      description: 'Our complete legal framework, third-party platform API rules, and data protection standards.',
+      category: 'Trust, Privacy & Legal',
+      description: 'Legal documentation, privacy practices, security overview, and data deletion guidance.',
       links: [
-        { href: '/legal', title: 'Legal & Compliance Center', desc: 'Central directory of all policies, platform disclaimers, and legal FAQs.', icon: Scale },
-        { href: '/terms', title: 'Terms of Service', desc: 'The binding user agreement, content ownership terms, and liability limits.', icon: FileText },
-        { href: '/privacy', title: 'Privacy Policy', desc: 'Detailed policy explaining personal data handling and social API token usage.', icon: Lock },
-        { href: '/security', title: 'Security Architecture', desc: 'Enterprise whitepaper on 256-bit encryption, Row-Level Security, and token isolation.', icon: ShieldCheck },
-        { href: '/data-deletion', title: 'User Data Deletion Instructions', desc: 'Self-service and manual steps for permanent data erasure and permission revocation.', icon: Trash2 },
+        { href: '/legal', title: 'Legal & Compliance Center', desc: 'Central directory of policies, platform notices, and FAQs.', icon: Scale },
+        { href: '/terms', title: 'Terms of Service', desc: 'User agreement, content ownership, and subscription terms.', icon: FileText },
+        { href: '/privacy', title: 'Privacy Policy', desc: 'How Plan Poster collects, secures, and handles workspace data.', icon: Lock },
+        { href: '/security', title: 'Security Overview', desc: 'Account protection, workspace isolation, and encryption practices.', icon: ShieldCheck },
+        { href: '/data-deletion', title: 'User Data Deletion Instructions', desc: 'How to disconnect channels and remove your account data.', icon: Trash2 },
       ],
     },
   ];
@@ -61,13 +59,13 @@ export default function SitemapPage() {
   return (
     <LegalLayout
       title="Plan Poster Sitemap"
-      subtitle="Complete overview of all public landing pages, studio features, workspace utilities, and legal documentation."
+      subtitle="Directory of Plan Poster public pages, studio routes, and legal documentation."
       badge="Site Directory"
-      effectiveDate="All Live Routes • Active Production Index"
+      effectiveDate="Active Routes"
     >
       <div className="space-y-12 max-w-4xl">
         <p className="text-sm text-gray-700 leading-relaxed">
-          Below is a structured index of all available pages, workspace utilities, and compliance documentation hosted across <strong>planposter.com</strong>.
+          Browse the pages and studio sections available across <strong>planposter.com</strong>.
         </p>
 
         {sections.map((section, idx) => (

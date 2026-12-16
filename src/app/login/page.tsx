@@ -432,8 +432,8 @@ function LoginContent() {
   };
 
   const subtitles: Record<string, string> = {
-    signin: 'Access your scheduled queue, automated worker, and multi-tenant channels.',
-    signup: 'Start publishing to Facebook, Instagram, LinkedIn, and X simultaneously.',
+    signin: 'Access your scheduled posts, content calendar, and connected channels.',
+    signup: 'Start publishing to Instagram, Facebook, LinkedIn, and Threads simultaneously.',
     forgot: 'Enter your registered email address and we will send you a secure recovery link.',
     'reset-password':
       hasValidSession === false

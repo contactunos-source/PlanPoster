@@ -2,14 +2,14 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Layers, ArrowLeft, Trash2, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, Trash2 } from 'lucide-react';
 import { PlanPosterLogo } from '@/components/PlanPosterLogo';
 
 export default function DataDeletionPage() {
   return (
     <div className="min-h-screen bg-white text-gray-900 font-sans selection:bg-gray-900 selection:text-white">
       {/* Top Header */}
-      <header className="border-b border-gray-100 bg-white/80 backdrop-blur-md sticky top-0 z-50">
+      <header className="border-b border-gray-100 bg-white/95 sticky top-0 z-50">
         <div className="max-w-4xl mx-auto px-6 h-16 flex items-center justify-between">
           <PlanPosterLogo size="sm" href="/" />
 
@@ -28,38 +28,38 @@ export default function DataDeletionPage() {
         <div className="border-b border-gray-200 pb-8 mb-8">
           <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-gray-100 text-gray-700 text-xs font-semibold mb-4">
             <Trash2 className="w-3.5 h-3.5 text-rose-600" />
-            <span>Meta Compliance Requirement</span>
+            <span>Data Deletion Request</span>
           </div>
           <h1 className="text-3xl sm:text-4xl font-extrabold text-gray-900 tracking-tight">
             User Data Deletion Instructions
           </h1>
           <p className="text-xs text-gray-500 mt-2">
-            In compliance with Meta Platform Terms, this page outlines how users can delete their data.
+            How to revoke connected social channel permissions and delete your Plan Poster workspace data.
           </p>
         </div>
 
         <div className="space-y-8 text-sm text-gray-700 leading-relaxed">
           <section>
-            <h2 className="text-lg font-bold text-gray-900 mb-2">Option 1: Remove Plan Poster Access from Facebook</h2>
+            <h2 className="text-lg font-bold text-gray-900 mb-2">Option 1: Disconnect Channels Inside Plan Poster or Meta</h2>
             <p className="mb-3">
-              You can instantly revoke Plan Poster&apos;s access to your Facebook and Instagram accounts at any time:
+              You can disconnect Facebook, Instagram, Threads, or LinkedIn anytime from your Connections dashboard, or revoke Facebook/Instagram access directly from Facebook settings:
             </p>
             <ol className="list-decimal pl-5 space-y-2 text-xs text-gray-600">
               <li>Log in to your Facebook account.</li>
-              <li>Go to <strong>Settings & Privacy</strong> &gt; <strong>Settings</strong>.</li>
-              <li>In the left sidebar, click <strong>Apps and Websites</strong>.</li>
-              <li>Find <strong>Plan Poster</strong> (or your app name) in the list of active apps.</li>
+              <li>Go to <strong>Settings &amp; Privacy</strong> &gt; <strong>Settings</strong>.</li>
+              <li>In the left menu, click <strong>Apps and Websites</strong>.</li>
+              <li>Find <strong>Plan Poster</strong> in your list of connected apps.</li>
               <li>Click <strong>Remove</strong> and confirm.</li>
             </ol>
             <p className="mt-3 text-xs text-gray-500">
-              Once removed, Plan Poster can no longer access your Pages, Instagram accounts, or publish any posts on your behalf.
+              Once removed, Plan Poster can no longer access your Pages, Instagram, or Threads accounts.
             </p>
           </section>
 
           <section>
-            <h2 className="text-lg font-bold text-gray-900 mb-2">Option 2: Request Full Database Deletion</h2>
+            <h2 className="text-lg font-bold text-gray-900 mb-2">Option 2: Request Complete Account Deletion</h2>
             <p>
-              If you want all your stored tokens, workspace drafts, media attachments, and history permanently purged from our database:
+              You can delete your account directly from Settings inside your workspace, or email us if you want all workspace drafts, media records, and channel links permanently removed:
             </p>
             <div className="mt-3 p-4 bg-gray-50 border border-gray-200 rounded-2xl text-xs space-y-2">
               <p>
@@ -69,7 +69,7 @@ export default function DataDeletionPage() {
                 <strong>Subject line:</strong> User Data Deletion Request
               </p>
               <p>
-                Include your workspace email or Facebook Page ID. Our automated compliance daemon will purge all records within 48 business hours and send you a confirmation report.
+                Include your registered workspace email address. Our team will remove all associated account and channel records within 48 business hours and confirm by email.
               </p>
             </div>
           </section>

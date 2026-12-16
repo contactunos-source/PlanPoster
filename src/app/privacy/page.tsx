@@ -3,23 +3,14 @@
 import React from 'react';
 import Link from 'next/link';
 import { LegalLayout } from '@/components/legal/LegalLayout';
-import {
-  Lock,
-  ShieldCheck,
-  Eye,
-  Trash2,
-  Database,
-  ExternalLink,
-  CheckCircle2,
-} from 'lucide-react';
 
 export default function PrivacyPolicyPage() {
   return (
     <LegalLayout
       title="Privacy Policy"
-      subtitle="How Plan Poster collects, secures, encrypts, and processes your personal data and social network credentials across our multi-channel social SaaS."
-      badge="GDPR &amp; Meta Verified"
-      effectiveDate="Last Updated: November 2026 • Version 2.5"
+      subtitle="How Plan Poster collects, protects, and handles your personal data and connected social accounts."
+      badge="Privacy &amp; Data Protection"
+      effectiveDate="Last Updated: December 2026"
     >
       <div className="space-y-12 text-sm text-gray-700 leading-relaxed max-w-4xl">
         {/* Intro Plain English Notice */}
@@ -29,14 +20,14 @@ export default function PrivacyPolicyPage() {
               Your Privacy &amp; Data Rights
             </span>
             <span>
-              Plan Poster does not sell your personal data, advertising profiles, or social tokens to any third party. Data is processed exclusively to deliver your scheduled posts.
+              Plan Poster does not sell your personal data, advertising profiles, or social account permissions to any third party. Your information is processed only to deliver your scheduled posts and insights.
             </span>
           </div>
           <Link
             href="/security"
             className="shrink-0 text-xs font-semibold text-[#1F3A28] hover:text-[#182B1E] underline"
           >
-            Review Security Architecture &rarr;
+            Review Security Overview &rarr;
           </Link>
         </div>
 
@@ -49,32 +40,32 @@ export default function PrivacyPolicyPage() {
 
           <div className="p-4 rounded-2xl bg-[#CAE6D1]/55 border border-[#9CC7A8]/70 text-xs text-[#182B1E]">
             <strong className="block font-bold mb-1">Summary in Plain English:</strong>
-            We collect the basic information you give us (like your email address and name) and the social channel tokens you authorize so we can schedule posts on your behalf.
+            We collect the account details you provide (such as your name and email address), the content you upload to schedule, and authorized permissions for your connected channels.
           </div>
 
           <p>
-            When you register, configure workspaces, and connect channels on Plan Poster, we collect information across three categories:
+            When you create an account, manage workspaces, and connect channels on Plan Poster, we collect information across three categories:
           </p>
 
           <div className="space-y-3">
             <div className="p-4 rounded-xl bg-gray-50 border border-gray-100">
               <h3 className="font-bold text-gray-900 text-xs mb-1">A. Account Registration Information</h3>
               <p className="text-xs text-gray-600">
-                When creating an account via email or Google OAuth 2.0, we collect your name, email address, password hash (salted and encrypted via bcrypt), and avatar image.
+                When creating an account via email sign-up or single sign-on, we store your name, email address, securely protected credentials, and profile image.
               </p>
             </div>
 
             <div className="p-4 rounded-xl bg-gray-50 border border-gray-100">
               <h3 className="font-bold text-gray-900 text-xs mb-1">B. Post Content &amp; Media Assets</h3>
               <p className="text-xs text-gray-600">
-                Any captions, titles, scheduled publication timestamps, hashtags, images, and videos uploaded to our composer or media library to be delivered to your channels.
+                Captions, titles, scheduled dates, tags, images, and videos uploaded to our composer or calendar to be published to your connected channels.
               </p>
             </div>
 
             <div className="p-4 rounded-xl bg-gray-50 border border-gray-100">
-              <h3 className="font-bold text-gray-900 text-xs mb-1">C. Technical &amp; Operational Logs</h3>
+              <h3 className="font-bold text-gray-900 text-xs mb-1">C. Operational &amp; Delivery Logs</h3>
               <p className="text-xs text-gray-600">
-                Device browser type, IP address, request timestamps, and delivery receipt logs from social APIs to monitor worker execution and diagnose scheduling issues.
+                Basic browser metadata, timestamps, and post delivery confirmations used to keep your workspace responsive and troubleshoot publishing errors.
               </p>
             </div>
           </div>
@@ -84,95 +75,45 @@ export default function PrivacyPolicyPage() {
         <section id="social-data" className="space-y-4">
           <div className="flex items-center space-x-2 text-gray-900">
             <span className="font-mono text-xs font-bold text-[#386646]">02</span>
-            <h2 className="text-xl font-bold">Connected Social Media Accounts &amp; Platform APIs</h2>
+            <h2 className="text-xl font-bold">Connected Social Media Accounts</h2>
           </div>
 
           <div className="p-4 rounded-2xl bg-[#CAE6D1]/55 border border-[#9CC7A8]/70 text-xs text-[#182B1E]">
             <strong className="block font-bold mb-1">Summary in Plain English:</strong>
-            When you link social accounts, we only request the permissions required to publish your posts. We follow strict platform developer rules for Google/YouTube, Meta, X, and LinkedIn.
+            When you link Instagram, Facebook, LinkedIn, or Threads accounts, we only request the permissions required to publish your content and display your analytics.
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {/* YouTube */}
-            <div className="p-4 rounded-2xl border border-gray-200 bg-white">
-              <div className="flex items-center space-x-2 mb-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-red-600"></span>
-                <h3 className="font-bold text-gray-900 text-xs">YouTube API Services (Google)</h3>
-              </div>
-              <p className="text-xs text-gray-600 leading-relaxed mb-2">
-                Plan Poster uses official YouTube API Services. By connecting your YouTube channel, you agree to the{' '}
-                <a
-                  href="https://www.youtube.com/t/terms"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-blue-600 underline font-semibold"
-                >
-                  YouTube Terms of Service
-                </a>{' '}
-                and acknowledge the{' '}
-                <a
-                  href="https://policies.google.com/privacy"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-blue-600 underline font-semibold"
-                >
-                  Google Privacy Policy
-                </a>.
-              </p>
-              <p className="text-xs text-gray-600 leading-relaxed">
-                We access channel title, thumbnail, upload playlists, and video publication endpoints strictly to schedule and upload your videos. You can revoke Plan Poster&apos;s access at any time via the{' '}
-                <a
-                  href="https://security.google.com/settings/"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-blue-600 underline font-semibold"
-                >
-                  Google Security Settings Page
-                </a>.
-              </p>
-              <div className="mt-3 p-2.5 rounded-xl bg-gray-50 border border-gray-200 text-[11px] text-gray-700 leading-relaxed">
-                <strong>Google API Services User Data Policy:</strong> Plan Poster&apos;s use and transfer to any other app of information received from Google APIs will adhere to the{' '}
-                <a
-                  href="https://developers.google.com/terms/api-services-user-data-policy"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-blue-600 underline font-semibold"
-                >
-                  Google API Services User Data Policy
-                </a>, including the Limited Use requirements.
-              </div>
-            </div>
-
-            {/* Meta */}
+            {/* Instagram & Facebook */}
             <div className="p-4 rounded-2xl border border-gray-200 bg-white">
               <div className="flex items-center space-x-2 mb-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
-                <h3 className="font-bold text-gray-900 text-xs">Meta (Facebook Pages &amp; Instagram)</h3>
+                <h3 className="font-bold text-gray-900 text-xs">Facebook Pages &amp; Instagram</h3>
               </div>
               <p className="text-xs text-gray-600 leading-relaxed">
-                Through Meta Graph API v20, we access Facebook Page names, page IDs, Instagram Business account IDs, and user access tokens. Direct publishing to personal Facebook profiles is prohibited by Meta policies; we interact strictly with Pages and connected Instagram Business accounts you manage.
+                We access Page names, Page identifiers, Instagram account details, and publishing permissions strictly to schedule posts, Reels, and Stories you configure inside your workspace.
               </p>
             </div>
 
-            {/* X */}
+            {/* Threads */}
             <div className="p-4 rounded-2xl border border-gray-200 bg-white">
               <div className="flex items-center space-x-2 mb-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-black"></span>
-                <h3 className="font-bold text-gray-900 text-xs">X (formerly Twitter)</h3>
+                <span className="w-2.5 h-2.5 rounded-full bg-gray-950"></span>
+                <h3 className="font-bold text-gray-900 text-xs">Threads</h3>
               </div>
               <p className="text-xs text-gray-600 leading-relaxed">
-                Through X API v2 (OAuth 2.0 PKCE), we access your Twitter user handle, profile photo, and write permissions strictly to publish scheduled tweets and media attachments.
+                We store authorized profile identifiers and publishing permissions solely to publish your scheduled text, image, and video updates to Threads.
               </p>
             </div>
 
             {/* LinkedIn */}
-            <div className="p-4 rounded-2xl border border-gray-200 bg-white">
+            <div className="p-4 rounded-2xl border border-gray-200 bg-white md:col-span-2">
               <div className="flex items-center space-x-2 mb-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-sky-700"></span>
-                <h3 className="font-bold text-gray-900 text-xs">LinkedIn Marketing API</h3>
+                <h3 className="font-bold text-gray-900 text-xs">LinkedIn</h3>
               </div>
               <p className="text-xs text-gray-600 leading-relaxed">
-                We collect organization URNs and author IDs to enable scheduled text, link, and photo shares to company pages and personal profiles.
+                We access your LinkedIn profile and company page publishing permissions to publish scheduled updates, images, and videos directly at your chosen times.
               </p>
             </div>
           </div>
@@ -187,18 +128,18 @@ export default function PrivacyPolicyPage() {
 
           <div className="p-4 rounded-2xl bg-[#CAE6D1]/55 border border-[#9CC7A8]/70 text-xs text-[#182B1E]">
             <strong className="block font-bold mb-1">Summary in Plain English:</strong>
-            We use your data only to run Plan Poster: publishing your posts on time, preventing unauthorized access, and improving app performance.
+            We use your data exclusively to run Plan Poster: publishing your scheduled posts on time, isolating workspaces safely, and showing your analytics.
           </div>
 
           <p>
-            Plan Poster processes collected information for the following legitimate business purposes:
+            Plan Poster processes collected information for the following business purposes:
           </p>
           <ul className="list-disc pl-5 space-y-1.5 text-xs text-gray-600">
-            <li><strong>Automated Execution:</strong> Running background queue workers to dispatch posts to authorized social channels at your chosen scheduled time.</li>
-            <li><strong>Workspace Security:</strong> Enforcing PostgreSQL Row-Level Security (RLS) to ensure complete data isolation between separate customer accounts.</li>
-            <li><strong>Analytics &amp; Performance:</strong> Gathering post delivery confirmation, engagement summaries, and network status reports.</li>
-            <li><strong>Customer Support:</strong> Assisting you with token refreshing, API troubleshooting, and queue inquiries.</li>
-            <li><strong>No Ad Targeting:</strong> We <strong>never</strong> use your social post content or tokens to build advertising profiles, nor do we sell information to data brokers.</li>
+            <li><strong>Scheduled Publishing:</strong> Dispatching posts and media to authorized social channels at your chosen time.</li>
+            <li><strong>Workspace Protection:</strong> Keeping each customer account isolated so other users can never access your workspace content or channels.</li>
+            <li><strong>Analytics &amp; Reporting:</strong> Gathering post delivery status and audience engagement metrics for your workspace.</li>
+            <li><strong>Customer Support:</strong> Assisting you with channel connections, scheduling questions, or billing requests.</li>
+            <li><strong>No Ad Targeting:</strong> We never use your social post content or permissions to build advertising profiles, nor do we sell information to data brokers.</li>
           </ul>
         </section>
 
@@ -206,22 +147,21 @@ export default function PrivacyPolicyPage() {
         <section id="security-measures" className="space-y-4">
           <div className="flex items-center space-x-2 text-gray-900">
             <span className="font-mono text-xs font-bold text-[#386646]">04</span>
-            <h2 className="text-xl font-bold">Security, Encryption &amp; Data Retention</h2>
+            <h2 className="text-xl font-bold">Security &amp; Data Retention</h2>
           </div>
 
           <div className="p-4 rounded-2xl bg-[#CAE6D1]/55 border border-[#9CC7A8]/70 text-xs text-[#182B1E]">
             <strong className="block font-bold mb-1">Summary in Plain English:</strong>
-            All social tokens and database records are encrypted with AES-256. Connections use TLS 1.3 encryption.
+            Your session credentials, channel permissions, and media are encrypted in storage and during transfer.
           </div>
 
           <p>
-            We implement industry-standard administrative, physical, and electronic safeguards:
+            We apply industry-standard safeguards to protect your workspace:
           </p>
           <ul className="list-disc pl-5 space-y-1 text-xs text-gray-600">
-            <li><strong>Encryption at Rest:</strong> Database records and OAuth tokens are stored in PostgreSQL managed with AES-256 encryption.</li>
-            <li><strong>Encryption in Transit:</strong> All web traffic and API calls strictly enforce HTTPS/TLS 1.3.</li>
-            <li><strong>Token Segregation:</strong> Access tokens are isolated by workspace ID and never exposed in client-side bundles.</li>
-            <li><strong>Data Retention:</strong> We store your drafts and scheduled posts only as long as your workspace account is active.</li>
+            <li><strong>Encryption at Rest &amp; in Transit:</strong> Stored records and authorized credentials are encrypted and transmitted exclusively over HTTPS.</li>
+            <li><strong>Workspace Isolation:</strong> Channel permissions are scoped to your workspace and kept private.</li>
+            <li><strong>Data Retention:</strong> Drafts, scheduled posts, and connected channel records remain stored while your workspace is active and are removed upon disconnection or account deletion.</li>
           </ul>
         </section>
 
@@ -229,25 +169,25 @@ export default function PrivacyPolicyPage() {
         <section id="user-rights" className="space-y-4">
           <div className="flex items-center space-x-2 text-gray-900">
             <span className="font-mono text-xs font-bold text-[#386646]">05</span>
-            <h2 className="text-xl font-bold">Your Privacy Rights &amp; Data Deletion (GDPR / CCPA)</h2>
+            <h2 className="text-xl font-bold">Your Privacy Rights &amp; Data Deletion</h2>
           </div>
 
           <div className="p-4 rounded-2xl bg-[#CAE6D1]/55 border border-[#9CC7A8]/70 text-xs text-[#182B1E]">
             <strong className="block font-bold mb-1">Summary in Plain English:</strong>
-            You have full control over your data. You can export, update, or completely delete your account and all social tokens at any time.
+            You stay in full control of your data. You can update workspace details, disconnect any social channel, or delete your account at any time.
           </div>
 
           <p>
-            Under GDPR, CCPA, and global privacy standards, you have the right to:
+            Under applicable privacy regulations, you have the right to:
           </p>
           <ul className="list-disc pl-5 space-y-1.5 text-xs text-gray-600">
-            <li>Access and receive a copy of your personal data;</li>
-            <li>Rectify inaccurate or outdated workspace details;</li>
-            <li>Request permanent deletion of your account and all associated tokens;</li>
-            <li>Revoke connected social channels at any moment from your Connected Accounts dashboard.</li>
+            <li>Access and review the personal information associated with your account;</li>
+            <li>Correct inaccurate or outdated workspace details;</li>
+            <li>Request permanent deletion of your account and associated channel records;</li>
+            <li>Disconnect social channels at any time from your Connections dashboard.</li>
           </ul>
           <p className="mt-3">
-            For step-by-step instructions on removing permissions directly via Facebook, Google, or our database purge mechanism, visit our dedicated{' '}
+            For instructions on removing permissions or requesting full account deletion, visit our{' '}
             <Link href="/data-deletion" className="text-blue-600 underline font-bold">
               User Data Deletion Instructions
             </Link>.
@@ -261,20 +201,20 @@ export default function PrivacyPolicyPage() {
             <h2 className="text-xl font-bold">Children&apos;s Privacy</h2>
           </div>
           <p className="text-xs text-gray-600">
-            Plan Poster is not directed to individuals under the age of 18. We do not knowingly collect personal data from minors. If you believe a minor has registered an account, contact us immediately and we will promptly purge the data.
+            Plan Poster is not intended for individuals under the age of 18. We do not knowingly collect personal information from minors. If you believe a minor has created an account, please contact us and we will promptly remove the data.
           </p>
         </section>
 
         {/* 7. Contact Us */}
         <section id="contact" className="space-y-2 pt-6 border-t border-gray-100">
-          <h2 className="text-lg font-bold text-gray-900">7. Privacy Officer Contact</h2>
+          <h2 className="text-lg font-bold text-gray-900">7. Privacy Contact</h2>
           <p>
-            If you have questions, concerns, or requests regarding this Privacy Policy or our third-party social integrations, please contact our privacy officer:
+            If you have questions or requests regarding this Privacy Policy or your workspace data, contact us:
           </p>
           <div className="p-4 rounded-2xl bg-gray-50 border border-gray-200 text-xs space-y-1 font-mono">
             <div><strong>Email:</strong> planposter.team@gmail.com</div>
+            <div><strong>Privacy Requests:</strong> privacy@planposter.com</div>
             <div><strong>Support:</strong> support@planposter.com</div>
-            <div><strong>Compliance:</strong> Meta Platform &amp; YouTube API Certified</div>
           </div>
         </section>
       </div>
