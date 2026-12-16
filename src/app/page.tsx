@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -317,142 +316,136 @@ export default function LandingPage() {
         )}
       </div>
 
-      {/* ================= 2. ARCHITECTURAL HERO (MATCHING WHITE + SCULPTED GRAY REFERENCE) ================= */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 sm:pt-28 pb-14">
-        <div className="bg-white rounded-[32px] border border-gray-200/80 shadow-[0_18px_50px_rgba(15,23,42,0.05)] p-5 sm:p-8 lg:p-10">
-          {/* Upper Royal White Row: One-Line Bold Headline + Wide Description (Zero Fake Reviews) */}
-          <div className="pb-6 sm:pb-8">
-            <h1 className="text-2xl sm:text-4xl lg:text-[2.6rem] xl:text-[3.25rem] font-extrabold tracking-tight text-gray-950 leading-tight lg:whitespace-nowrap">
-              All-in-one social media publishing platform.
-            </h1>
-            <p className="mt-3 text-sm sm:text-base text-gray-600 max-w-4xl leading-relaxed">
-              Plan Poster is a modern, all-in-one social media publishing platform designed to perfectly schedule, adapt, and grow across Instagram, Facebook, LinkedIn, and Threads.
-            </p>
+      {/* ================= 2. EDITORIAL TYPOGRAPHIC HERO (MATCHING REFERENCE COMPOSITION) ================= */}
+      <section className="relative bg-white pt-28 sm:pt-36 pb-16 sm:pb-24 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto">
+        {/* Clean Accessible Screen-Reader / SEO H1 + Visual Staggered Display Lockup */}
+        <h1 className="sr-only">
+          All-in-one social media publishing platform.
+        </h1>
+
+        <div aria-hidden="true" className="select-none space-y-3 sm:space-y-5 lg:space-y-6">
+          {/* ROW 1: "All-in-one" + Glossy Dark Capsule with Floating Instagram & Threads Cards */}
+          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-4 sm:gap-7">
+            <span className="text-[2.65rem] sm:text-6xl lg:text-[5rem] xl:text-[5.75rem] font-extrabold tracking-[-0.045em] text-[#1C1E22] leading-[0.96]">
+              All-in-one
+            </span>
+
+            {/* Top Obsidian 3D Capsule Slot */}
+            <div className="relative inline-flex items-center">
+              {/* Floating Top Tilted Instagram Card */}
+              <div
+                className="absolute -top-6 sm:-top-8 left-4 sm:left-7 z-20 w-11 h-11 sm:w-14 sm:h-14 rounded-2xl bg-white border border-gray-100 shadow-[0_12px_28px_rgba(15,23,42,0.12)] flex items-center justify-center -rotate-12"
+              >
+                <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-tr from-amber-500 via-pink-600 to-purple-600 flex items-center justify-center text-white shadow-2xs">
+                  <PlatformLogo platform="instagram" className="w-4 h-4 sm:w-5 sm:h-5" />
+                </div>
+              </div>
+
+              {/* Capsule Well */}
+              <div
+                className="relative w-36 sm:w-52 lg:w-64 h-12 sm:h-16 lg:h-[74px] rounded-full overflow-hidden flex items-center justify-end pr-5 sm:pr-7"
+                style={{
+                  background: 'linear-gradient(180deg, #101214 0%, #24272B 55%, #16181B 100%)',
+                  boxShadow:
+                    'inset 0 6px 14px rgba(0,0,0,0.85), inset 0 -2px 4px rgba(255,255,255,0.12), 0 10px 24px rgba(15,23,42,0.08)',
+                }}
+              >
+                {/* Tucked Glossy Threads Card */}
+                <div className="w-11 h-11 sm:w-14 sm:h-14 rounded-2xl bg-white border border-gray-200 shadow-md flex items-center justify-center rotate-[18deg] translate-y-2">
+                  <PlatformLogo platform="threads" className="w-5 h-5 sm:w-6 sm:h-6 text-gray-950" />
+                </div>
+              </div>
+            </div>
           </div>
 
-          {/* Sculpted Soft Gray Stage with Carved White Corner Notches & Centered Large Bird Mark */}
-          <div className="relative rounded-[28px] bg-[#ECEEF1] border border-gray-200/80 min-h-[380px] sm:min-h-[430px] overflow-hidden flex flex-col justify-between">
-            {/* Subtle Architectural Grid Lines Inside Gray Finish */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 opacity-45"
-              style={{
-                backgroundImage:
-                  'radial-gradient(circle at 50% 48%, rgba(255,255,255,0.85) 0%, rgba(236,238,241,0) 62%)',
-              }}
-            />
+          {/* ROW 2: [Facebook Tile] + "social media" + [LinkedIn Tile] */}
+          <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-6 lg:gap-8">
+            {/* Floating Left Facebook Card */}
+            <div className="w-11 h-11 sm:w-16 sm:h-16 rounded-2xl bg-white border border-gray-100 shadow-[0_14px_32px_rgba(15,23,42,0.09),0_2px_6px_rgba(15,23,42,0.04)] flex items-center justify-center -rotate-6 shrink-0">
+              <PlatformLogo platform="facebook" className="w-5 h-5 sm:w-7 sm:h-7 text-[#1877F2]" />
+            </div>
 
-            {/* Top-Right White Corner Shelf Cutout (Matching Reference Notch Silhouette) */}
-            <div className="relative z-10 flex justify-end">
-              <div className="bg-white rounded-bl-[26px] pl-5 pr-5 pt-3 pb-3 border-b border-l border-gray-200/70 hidden sm:flex items-center gap-3">
-                <span className="w-2 h-2 rounded-full bg-[#386646]" />
-                <span className="text-[11px] font-bold tracking-wide uppercase text-gray-700">
-                  Instagram · Facebook · LinkedIn · Threads
-                </span>
+            <span className="text-[2.65rem] sm:text-6xl lg:text-[5rem] xl:text-[5.75rem] font-extrabold tracking-[-0.045em] text-[#1C1E22] leading-[0.96] text-center">
+              social media
+            </span>
+
+            {/* Floating Right LinkedIn Card */}
+            <div className="w-11 h-11 sm:w-16 sm:h-16 rounded-2xl bg-white border border-gray-100 shadow-[0_14px_32px_rgba(15,23,42,0.09),0_2px_6px_rgba(15,23,42,0.04)] flex items-center justify-center rotate-6 shrink-0">
+              <PlatformLogo platform="linkedin" className="w-5 h-5 sm:w-7 sm:h-7 text-[#0A66C2]" />
+            </div>
+          </div>
+
+          {/* ROW 3: Glossy Dark Capsule 2 with Floating Cards + "publishing platform." */}
+          <div className="flex flex-wrap lg:flex-nowrap items-center justify-center lg:justify-end gap-4 sm:gap-6 pt-1">
+            {/* Bottom Obsidian 3D Capsule Slot */}
+            <div className="relative inline-flex items-center order-2 sm:order-1 shrink-0">
+              <div
+                className="relative w-32 sm:w-48 lg:w-52 h-12 sm:h-16 lg:h-[74px] rounded-full overflow-hidden flex items-center justify-start pl-5 sm:pl-6"
+                style={{
+                  background: 'linear-gradient(180deg, #101214 0%, #24272B 55%, #16181B 100%)',
+                  boxShadow:
+                    'inset 0 6px 14px rgba(0,0,0,0.85), inset 0 -2px 4px rgba(255,255,255,0.12), 0 10px 24px rgba(15,23,42,0.08)',
+                }}
+              >
+                {/* Tucked LinkedIn Card Inside Slot */}
+                <div className="w-10 h-10 sm:w-14 sm:h-14 rounded-2xl bg-white border border-gray-200 shadow-md flex items-center justify-center -rotate-12 -translate-y-1">
+                  <PlatformLogo platform="linkedin" className="w-5 h-5 sm:w-6 sm:h-6 text-[#0A66C2]" />
+                </div>
+              </div>
+
+              {/* Popping Out Foreground Facebook & Threads Cards */}
+              <div className="absolute -bottom-5 sm:-bottom-6 right-5 sm:right-7 z-20 w-11 h-11 sm:w-14 sm:h-14 rounded-2xl bg-white border border-gray-100 shadow-[0_14px_30px_rgba(15,23,42,0.13)] flex items-center justify-center rotate-[-10deg]">
+                <PlatformLogo platform="facebook" className="w-5 h-5 sm:w-6 sm:h-6 text-[#1877F2]" />
+              </div>
+
+              <div className="hidden sm:flex absolute -bottom-10 -right-5 z-10 w-12 h-12 rounded-2xl bg-white border border-gray-100 shadow-[0_14px_28px_rgba(15,23,42,0.11)] items-center justify-center rotate-[14deg]">
+                <PlatformLogo platform="threads" className="w-5 h-5 text-gray-950" />
               </div>
             </div>
 
-            {/* Centerpiece: Large Bold PlanPoster Bird Mark ("our bud") with Clean Space */}
-            <div className="relative z-10 flex-1 flex flex-col items-center justify-center px-6 py-8 sm:py-10">
-              <div className="relative flex items-center justify-center">
-                {/* Clean Soft Architectural Halo Behind Bird */}
-                <div
+            <span className="order-1 sm:order-2 text-[2rem] sm:text-5xl lg:text-[3.85rem] xl:text-[4.65rem] font-extrabold tracking-[-0.045em] text-[#1C1E22] leading-[0.98] text-center sm:text-left lg:whitespace-nowrap">
+              publishing platform
+              <span className="relative inline-block text-[#1C1E22]">
+                .
+                <span
                   aria-hidden="true"
-                  className="absolute w-52 h-52 sm:w-64 sm:h-64 lg:w-72 lg:h-72 rounded-full border border-white/80 bg-white/45 shadow-sm"
+                  className="pointer-events-none absolute -bottom-2 -right-3 w-10 h-10 rounded-full opacity-55"
+                  style={{
+                    background:
+                      'radial-gradient(circle, rgba(202,230,209,0.75) 0%, rgba(255,255,255,0) 72%)',
+                  }}
                 />
-                <Image
-                  src="/images/plan-poster-bird-black.png"
-                  alt="Plan Poster Bird Emblem"
-                  width={260}
-                  height={260}
-                  priority
-                  draggable={false}
-                  className="relative z-10 w-40 h-40 sm:w-52 sm:h-52 lg:w-64 lg:h-64 object-contain select-none drop-shadow-[0_14px_24px_rgba(15,23,42,0.12)]"
-                />
-              </div>
-            </div>
+              </span>
+            </span>
+          </div>
+        </div>
 
-            {/* Bottom Row Inside Sculpted Stage: Left White Cutout Card + Right Channel Switcher Card */}
-            <div className="relative z-20 flex flex-col md:flex-row md:items-end justify-between gap-4">
-              {/* Bottom-Left White Cutout Corner Card (Matching Skot C45 Corner Block) */}
-              <div className="bg-white rounded-tr-[28px] border-t border-r border-gray-200/80 pt-5 pr-6 pb-5 pl-5 sm:pl-6 max-w-sm">
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <div className="text-2xl sm:text-3xl font-extrabold tracking-tight text-gray-950">
-                      Studio
-                    </div>
-                    <div className="text-xs font-medium text-gray-400 mt-0.5">
-                      Unified Workflow
-                    </div>
-                  </div>
-                  <Link
-                    href={isLoggedIn ? '/dashboard' : '/login?mode=signup'}
-                    aria-label="Open Studio"
-                    className="w-10 h-10 rounded-full bg-[#386646] hover:bg-[#23402C] text-white flex items-center justify-center transition-colors shrink-0 shadow-xs"
-                  >
-                    <ArrowRight className="w-4 h-4" />
-                  </Link>
-                </div>
+        {/* Bottom-Left Editorial Copy & Glossy Charcoal CTA Pill (Matching Reference Placement) */}
+        <div className="mt-12 sm:mt-14 flex flex-col sm:flex-row sm:items-end justify-between gap-6">
+          <div className="max-w-xs sm:max-w-sm space-y-5">
+            <p className="text-xs sm:text-sm text-gray-500 leading-relaxed">
+              Experience a focused, fast way to schedule, adapt, and publish content across Instagram, Facebook, LinkedIn, and Threads.
+            </p>
 
-                <p className="mt-3 text-xs text-gray-600 leading-relaxed">
-                  Craft once, preview every format, and publish on exact schedule without switching between social apps.
-                </p>
+            <div className="flex flex-wrap items-center gap-3">
+              <Link
+                href={isLoggedIn ? '/dashboard' : '/login?mode=signup'}
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-xs font-semibold text-white transition-transform hover:scale-[1.02] active:scale-[0.99]"
+                style={{
+                  background: 'linear-gradient(180deg, #3A3D42 0%, #17191C 100%)',
+                  boxShadow: '0 10px 24px rgba(15,23,42,0.18), inset 0 1px 0 rgba(255,255,255,0.22)',
+                }}
+              >
+                <span>{isLoggedIn ? 'Open Dashboard' : 'Start Free'}</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
 
-                <div className="mt-4 flex flex-wrap items-center gap-2">
-                  <Link
-                    href={isLoggedIn ? '/dashboard' : '/login?mode=signup'}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gray-950 hover:bg-black text-white text-xs font-semibold transition-colors"
-                  >
-                    <span>{isLoggedIn ? 'Go to Workspace' : 'Start Publishing Free'}</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
-                  <a
-                    href="#pricing"
-                    className="inline-flex items-center px-3.5 py-2 rounded-full border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-800 transition-colors"
-                  >
-                    View Plans
-                  </a>
-                </div>
-              </div>
-
-              {/* Bottom-Right Compact Interactive Channel Card (Matching Reference Corner Preview Tile) */}
-              <div className="m-4 sm:m-6 bg-white/95 rounded-2xl border border-gray-200/90 shadow-sm p-3.5 sm:p-4 max-w-xs w-full self-start md:self-end">
-                <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-gray-100">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500">
-                    Active Channel
-                  </span>
-                  <div className="flex items-center gap-1">
-                    {SUPPORTED_CHANNELS.map((ch, idx) => (
-                      <button
-                        key={ch.id}
-                        type="button"
-                        onClick={() => setActiveChannelIdx(idx)}
-                        aria-label={`Select ${ch.name}`}
-                        className={`w-7 h-7 rounded-full flex items-center justify-center border transition-colors cursor-pointer ${
-                          activeChannelIdx === idx
-                            ? 'bg-gray-950 text-white border-gray-950'
-                            : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100'
-                        }`}
-                      >
-                        <PlatformLogo
-                          platform={ch.id}
-                          className="w-3.5 h-3.5"
-                        />
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="pt-2.5 flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-gray-100 border border-gray-200 flex items-center justify-center shrink-0">
-                    <PlatformLogo platform={activeChannel.id} className="w-5 h-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-xs font-bold text-gray-950 truncate">{activeChannel.name}</div>
-                    <div className="text-[11px] text-gray-500 truncate">{activeChannel.tag}</div>
-                  </div>
-                </div>
-              </div>
+              <a
+                href="#pricing"
+                className="inline-flex items-center px-5 py-3 rounded-full border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-800 transition-colors"
+              >
+                View Pricing
+              </a>
             </div>
           </div>
         </div>
