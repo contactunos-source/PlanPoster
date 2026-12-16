@@ -420,34 +420,19 @@ export default function LandingPage() {
           </div>
         </div>
 
-        {/* Bottom-Left Editorial Copy & Glossy Charcoal CTA Pill (Matching Reference Placement) */}
-        <div className="mt-12 sm:mt-14 flex flex-col sm:flex-row sm:items-end justify-between gap-6">
-          <div className="max-w-xs sm:max-w-sm space-y-5">
-            <p className="text-xs sm:text-sm text-gray-500 leading-relaxed">
-              Experience a focused, fast way to schedule, adapt, and publish content across Instagram, Facebook, LinkedIn, and Threads.
-            </p>
-
-            <div className="flex flex-wrap items-center gap-3">
-              <Link
-                href={isLoggedIn ? '/dashboard' : '/login?mode=signup'}
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-xs font-semibold text-white transition-transform hover:scale-[1.02] active:scale-[0.99]"
-                style={{
-                  background: 'linear-gradient(180deg, #3A3D42 0%, #17191C 100%)',
-                  boxShadow: '0 10px 24px rgba(15,23,42,0.18), inset 0 1px 0 rgba(255,255,255,0.22)',
-                }}
-              >
-                <span>{isLoggedIn ? 'Open Dashboard' : 'Start Free'}</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-
-              <a
-                href="#pricing"
-                className="inline-flex items-center px-5 py-3 rounded-full border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-800 transition-colors"
-              >
-                View Pricing
-              </a>
-            </div>
-          </div>
+        {/* Centered Primary Hero CTA */}
+        <div className="mt-14 sm:mt-16 flex justify-center">
+          <Link
+            href={isLoggedIn ? '/dashboard' : '/login?mode=signup'}
+            className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full text-xs sm:text-sm font-semibold text-white transition-transform hover:scale-[1.02] active:scale-[0.99]"
+            style={{
+              background: 'linear-gradient(180deg, #3A3D42 0%, #17191C 100%)',
+              boxShadow: '0 10px 24px rgba(15,23,42,0.18), inset 0 1px 0 rgba(255,255,255,0.22)',
+            }}
+          >
+            <span>{isLoggedIn ? 'Open Dashboard' : 'Start Free'}</span>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
         </div>
       </section>
 
