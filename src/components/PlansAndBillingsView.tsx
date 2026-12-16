@@ -19,6 +19,8 @@ import {
   PlanId,
   SubscriptionPlan,
   BillingInterval,
+  BillingCurrency,
+  getPlanDisplayPrice,
 } from '@/lib/pricing-config';
 import { SocialAccount } from '@/types/social';
 import { getAuthHeaders } from '@/lib/supabase';
@@ -116,6 +118,7 @@ export const PlansAndBillingsView: React.FC<PlansAndBillingsViewProps> = ({
   const initialCachedBilling = billingCacheKey ? readCachedBillingSummary(billingCacheKey) : null;
 
   const [billingInterval, setBillingInterval] = useState<BillingInterval>('monthly');
+  const [billingCurrency, setBillingCurrency] = useState<BillingCurrency>('USD');
   const [showYearlyToast, setShowYearlyToast] = useState(false);
   const [subscriptionData, setSubscriptionData] = useState<BillingSubscriptionRecord | null>(
     () => initialCachedBilling?.subscription || null
@@ -310,6 +313,12 @@ export const PlansAndBillingsView: React.FC<PlansAndBillingsViewProps> = ({
     }
   };
 
+  const handleToggleCurrency = (currency: BillingCurrency) => {
+    if (currency === billingCurrency) return;
+    resetCheckout(true);
+    setBillingCurrency(currency);
+  };
+
   const handleUpgradePlan = async (plan: SubscriptionPlan) => {
     if (plan.id === 'free') return;
     setStatusBanner(null);
@@ -480,13 +489,13 @@ export const PlansAndBillingsView: React.FC<PlansAndBillingsViewProps> = ({
 
         {/* Controls Bar: Monthly/Yearly Switcher + Quick-Scroll Plan Pills + Deck Arrows */}
         <div className="flex flex-col md:flex-row items-center justify-between gap-4 bg-white/80 backdrop-blur-md border border-white ring-1 ring-gray-200/70 rounded-3xl px-4 py-3 shadow-[0_8px_24px_-8px_rgba(15,23,42,0.06)]">
-          {/* Monthly / Yearly Toggle */}
+          {/* Monthly / Yearly & INR / USD Toggles */}
           <div className="flex items-center gap-3 flex-wrap justify-center">
             <div className="inline-flex items-center bg-gray-100/90 p-1 rounded-2xl border border-gray-200/80">
               <button
                 type="button"
                 onClick={() => handleToggleInterval('monthly')}
-                className={`px-4 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                className={`px-4 py-1.5 rounded-xl text-xs font-bold transition-all duration-200 ease-out cursor-pointer ${
                   !isYearly
                     ? 'bg-white text-gray-950 shadow-xs'
                     : 'text-gray-600 hover:text-gray-950'
@@ -497,7 +506,7 @@ export const PlansAndBillingsView: React.FC<PlansAndBillingsViewProps> = ({
               <button
                 type="button"
                 onClick={() => handleToggleInterval('yearly')}
-                className={`px-4 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center space-x-1.5 ${
+                className={`px-4 py-1.5 rounded-xl text-xs font-bold transition-all duration-200 ease-out cursor-pointer flex items-center space-x-1.5 ${
                   isYearly
                     ? 'bg-[#CAE6D1] text-[#182B1E] shadow-xs border border-[#9CC7A8]/60'
                     : 'text-gray-600 hover:text-gray-950'
@@ -507,6 +516,37 @@ export const PlansAndBillingsView: React.FC<PlansAndBillingsViewProps> = ({
                 <span className="text-[10px] font-black px-1.5 py-0.5 rounded-full bg-white/80 text-[#386646]">
                   Save up to 20%
                 </span>
+              </button>
+            </div>
+
+            <div
+              role="group"
+              aria-label="Currency selector"
+              className="inline-flex items-center bg-gray-100/90 p-1 rounded-2xl border border-gray-200/80"
+            >
+              <button
+                type="button"
+                onClick={() => handleToggleCurrency('INR')}
+                aria-pressed={billingCurrency === 'INR'}
+                className={`px-4 py-1.5 rounded-xl text-xs font-bold transition-all duration-200 ease-out cursor-pointer ${
+                  billingCurrency === 'INR'
+                    ? 'bg-white text-gray-950 shadow-xs'
+                    : 'text-gray-600 hover:text-gray-950'
+                }`}
+              >
+                INR
+              </button>
+              <button
+                type="button"
+                onClick={() => handleToggleCurrency('USD')}
+                aria-pressed={billingCurrency === 'USD'}
+                className={`px-4 py-1.5 rounded-xl text-xs font-bold transition-all duration-200 ease-out cursor-pointer ${
+                  billingCurrency === 'USD'
+                    ? 'bg-[#CAE6D1] text-[#182B1E] shadow-xs border border-[#9CC7A8]/60'
+                    : 'text-gray-600 hover:text-gray-950'
+                }`}
+              >
+                USD
               </button>
             </div>
 
@@ -591,13 +631,7 @@ export const PlansAndBillingsView: React.FC<PlansAndBillingsViewProps> = ({
               const isPro = Boolean(plan.isPopular);
               const isGrowth = Boolean(plan.isBestValue);
               const isLoading = loadingPlanId === plan.id;
-              const priceFormatted =
-                plan.id === 'free'
-                  ? '₹0'
-                  : isYearly
-                  ? `₹${plan.yearlyPriceInr.toLocaleString('en-IN')}`
-                  : `₹${plan.priceInr.toLocaleString('en-IN')}`;
-              const periodLabel = isYearly ? '/year' : '/month';
+              const displayPrice = getPlanDisplayPrice(plan, billingInterval, billingCurrency);
 
               return (
                 <div
@@ -653,19 +687,21 @@ export const PlansAndBillingsView: React.FC<PlansAndBillingsViewProps> = ({
 
                       {/* Price */}
                       <div className="pt-2 pb-3 border-b border-gray-100">
-                        {isYearly && plan.id !== 'free' && (
-                          <div className="text-xs text-gray-400 font-medium line-through">
-                            ₹{plan.normalAnnualPriceInr.toLocaleString('en-IN')}/year
+                        {isYearly && plan.id !== 'free' && displayPrice.normalAnnualFormatted && (
+                          <div className="text-xs text-gray-400 font-medium line-through tabular-nums transition-colors duration-200">
+                            {displayPrice.normalAnnualFormatted}/year
                           </div>
                         )}
                         <div className="flex items-baseline space-x-1">
-                          <span className="text-3xl font-black text-gray-950">{priceFormatted}</span>
-                          <span className="text-xs font-semibold text-gray-500">{periodLabel}</span>
+                          <span className="text-3xl font-black text-gray-950 tabular-nums transition-colors duration-200">
+                            {displayPrice.priceFormatted}
+                          </span>
+                          <span className="text-xs font-semibold text-gray-500">{displayPrice.periodLabel}</span>
                         </div>
-                        {isYearly && plan.id !== 'free' && (
+                        {isYearly && plan.id !== 'free' && displayPrice.savingsFormatted && (
                           <div className="mt-1.5">
-                            <span className="inline-flex items-center text-[10px] font-black px-2 py-0.5 rounded-full bg-[#CAE6D1]/70 text-[#1F3A28] border border-[#A4CEB0]">
-                              Save ₹{plan.yearlySavingsInr.toLocaleString('en-IN')} yearly
+                            <span className="inline-flex items-center text-[10px] font-black px-2 py-0.5 rounded-full bg-[#CAE6D1]/70 text-[#1F3A28] border border-[#A4CEB0] tabular-nums transition-colors duration-200">
+                              Save {displayPrice.savingsFormatted} yearly
                             </span>
                           </div>
                         )}
@@ -673,8 +709,8 @@ export const PlansAndBillingsView: React.FC<PlansAndBillingsViewProps> = ({
                           {plan.id === 'free'
                             ? 'Free forever • 10 posts / mo'
                             : isYearly
-                            ? 'Billed yearly in INR'
-                            : 'Billed monthly in INR'}
+                            ? `Billed yearly in ${billingCurrency}`
+                            : `Billed monthly in ${billingCurrency}`}
                         </p>
                       </div>
 

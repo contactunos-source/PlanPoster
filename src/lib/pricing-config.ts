@@ -51,11 +51,11 @@ export const FREE_MONTHLY_POST_LIMIT = 10;
 /**
  * 1. OFFICIAL POSTINGTUBE PRICING MATRIX
  * Monthly & Yearly Plans:
- * Free: 3 channels, ₹0/mo, 10 successful or scheduled posts/month (shared across all accounts; failed posts excluded)
- * Starter: 5 channels, ₹999/mo, ₹9,999/yr (Normal: ₹11,988, Save: ₹1,989)
- * Pro: 10 channels, ₹1,999/mo, ₹19,999/yr (Normal: ₹23,988, Save: ₹3,989) [Most Popular]
- * Growth: 15 channels, ₹2,999/mo, ₹29,999/yr (Normal: ₹35,988, Save: ₹5,989) [Best Value]
- * Agency: 30 channels, ₹5,999/mo, ₹63,999/yr (Normal: ₹71,988, Save: ₹7,989)
+ * Free: 3 channels, ₹0/mo ($0/mo), 10 successful or scheduled posts/month (shared across all accounts; failed posts excluded)
+ * Starter: 5 channels, ₹999/mo | ₹9,999/yr — $10/mo | $100/yr (Normal: $120, Save: $20)
+ * Pro: 10 channels, ₹1,999/mo | ₹19,999/yr — $20/mo | $215/yr (Normal: $240, Save: $25) [Most Popular]
+ * Growth: 15 channels, ₹2,999/mo | ₹29,999/yr — $30/mo | $320/yr (Normal: $360, Save: $40) [Best Value]
+ * Agency: 30 channels, ₹5,999/mo | ₹63,999/yr — $60/mo | $690/yr (Normal: $720, Save: $30)
  */
 export const OFFICIAL_PLANS: Record<PlanId, SubscriptionPlan> = {
   free: {
@@ -98,10 +98,10 @@ export const OFFICIAL_PLANS: Record<PlanId, SubscriptionPlan> = {
     yearlyPriceInr: 9999,
     normalAnnualPriceInr: 11988,
     yearlySavingsInr: 1989,
-    priceUsd: 19,
-    yearlyPriceUsd: 199,
-    normalAnnualPriceUsd: 228,
-    yearlySavingsUsd: 29,
+    priceUsd: 10,
+    yearlyPriceUsd: 100,
+    normalAnnualPriceUsd: 120,
+    yearlySavingsUsd: 20,
     channelsLimit: 5,
     monthlyPostsLimit: -1,
     userLimit: 1,
@@ -117,7 +117,7 @@ export const OFFICIAL_PLANS: Record<PlanId, SubscriptionPlan> = {
     ],
     maxChannels: 5,
     pricePerChannelInr: 999 / 5,
-    pricePerChannelUsd: 15,
+    pricePerChannelUsd: 10 / 5,
     monthlyPostsPerChannel: -1,
     maxMonthlyPostsTotal: -1,
     scheduledPostsPerChannel: -1,
@@ -130,10 +130,10 @@ export const OFFICIAL_PLANS: Record<PlanId, SubscriptionPlan> = {
     yearlyPriceInr: 19999,
     normalAnnualPriceInr: 23988,
     yearlySavingsInr: 3989,
-    priceUsd: 39,
-    yearlyPriceUsd: 399,
-    normalAnnualPriceUsd: 468,
-    yearlySavingsUsd: 69,
+    priceUsd: 20,
+    yearlyPriceUsd: 215,
+    normalAnnualPriceUsd: 240,
+    yearlySavingsUsd: 25,
     channelsLimit: 10,
     monthlyPostsLimit: -1,
     userLimit: 1,
@@ -151,7 +151,7 @@ export const OFFICIAL_PLANS: Record<PlanId, SubscriptionPlan> = {
     ],
     maxChannels: 10,
     pricePerChannelInr: 1999 / 10,
-    pricePerChannelUsd: 25,
+    pricePerChannelUsd: 20 / 10,
     monthlyPostsPerChannel: -1,
     maxMonthlyPostsTotal: -1,
     scheduledPostsPerChannel: -1,
@@ -164,10 +164,10 @@ export const OFFICIAL_PLANS: Record<PlanId, SubscriptionPlan> = {
     yearlyPriceInr: 29999,
     normalAnnualPriceInr: 35988,
     yearlySavingsInr: 5989,
-    priceUsd: 59,
-    yearlyPriceUsd: 599,
-    normalAnnualPriceUsd: 708,
-    yearlySavingsUsd: 109,
+    priceUsd: 30,
+    yearlyPriceUsd: 320,
+    normalAnnualPriceUsd: 360,
+    yearlySavingsUsd: 40,
     channelsLimit: 15,
     monthlyPostsLimit: -1,
     userLimit: 1,
@@ -186,7 +186,7 @@ export const OFFICIAL_PLANS: Record<PlanId, SubscriptionPlan> = {
     ],
     maxChannels: 15,
     pricePerChannelInr: 2999 / 15,
-    pricePerChannelUsd: 40,
+    pricePerChannelUsd: 30 / 15,
     monthlyPostsPerChannel: -1,
     maxMonthlyPostsTotal: -1,
     scheduledPostsPerChannel: -1,
@@ -199,10 +199,10 @@ export const OFFICIAL_PLANS: Record<PlanId, SubscriptionPlan> = {
     yearlyPriceInr: 63999,
     normalAnnualPriceInr: 71988,
     yearlySavingsInr: 7989,
-    priceUsd: 119,
-    yearlyPriceUsd: 1199,
-    normalAnnualPriceUsd: 1428,
-    yearlySavingsUsd: 229,
+    priceUsd: 60,
+    yearlyPriceUsd: 690,
+    normalAnnualPriceUsd: 720,
+    yearlySavingsUsd: 30,
     channelsLimit: 30,
     monthlyPostsLimit: -1,
     userLimit: 1,
@@ -220,7 +220,7 @@ export const OFFICIAL_PLANS: Record<PlanId, SubscriptionPlan> = {
     ],
     maxChannels: 30,
     pricePerChannelInr: 5999 / 30,
-    pricePerChannelUsd: 120,
+    pricePerChannelUsd: 60 / 30,
     monthlyPostsPerChannel: -1,
     maxMonthlyPostsTotal: -1,
     scheduledPostsPerChannel: -1,
@@ -299,7 +299,7 @@ export const PRICING_CONFIG = {
     id: 'starter',
     name: 'Starter',
     pricePerChannelInr: 999,
-    pricePerChannelUsd: 15,
+    pricePerChannelUsd: 10,
     maxChannels: 5,
     monthlyPostsPerChannel: -1,
     maxMonthlyPostsTotal: -1,
@@ -311,7 +311,7 @@ export const PRICING_CONFIG = {
     id: 'pro',
     name: 'Pro',
     pricePerChannelInr: 1999,
-    pricePerChannelUsd: 25,
+    pricePerChannelUsd: 20,
     minChannels: 1,
     maxChannels: 10,
     monthlyPostsPerChannel: -1,
@@ -324,7 +324,7 @@ export const PRICING_CONFIG = {
     id: 'growth',
     name: 'Growth',
     pricePerChannelInr: 2999,
-    pricePerChannelUsd: 40,
+    pricePerChannelUsd: 30,
     maxChannels: 15,
     monthlyPostsPerChannel: -1,
     maxMonthlyPostsTotal: -1,
@@ -336,7 +336,7 @@ export const PRICING_CONFIG = {
     id: 'agency',
     name: 'Agency',
     pricePerChannelInr: 5999,
-    pricePerChannelUsd: 119,
+    pricePerChannelUsd: 60,
     maxChannels: 30,
     monthlyPostsPerChannel: -1,
     maxMonthlyPostsTotal: -1,

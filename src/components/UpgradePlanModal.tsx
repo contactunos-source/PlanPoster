@@ -15,6 +15,8 @@ import {
   PlanId,
   SubscriptionPlan,
   BillingInterval,
+  BillingCurrency,
+  getPlanDisplayPrice,
 } from '@/lib/pricing-config';
 import { useRazorpayCheckout } from '@/lib/razorpayCheckout';
 
@@ -34,6 +36,7 @@ export const UpgradePlanModal: React.FC<UpgradePlanModalProps> = ({
 }) => {
   const [selectedPlanId, setSelectedPlanId] = useState<PlanId>('pro');
   const [billingInterval, setBillingInterval] = useState<BillingInterval>('monthly');
+  const [billingCurrency, setBillingCurrency] = useState<BillingCurrency>('USD');
   const [showYearlyToast, setShowYearlyToast] = useState(false);
 
   const {
@@ -72,6 +75,12 @@ export const UpgradePlanModal: React.FC<UpgradePlanModalProps> = ({
     }
   };
 
+  const handleToggleCurrency = (currency: BillingCurrency) => {
+    if (currency === billingCurrency) return;
+    resetCheckout(true);
+    setBillingCurrency(currency);
+  };
+
   const handleSelectPlan = (planId: PlanId) => {
     if (currentNormalized === planId) return;
     setSelectedPlanId(planId);
@@ -92,10 +101,9 @@ export const UpgradePlanModal: React.FC<UpgradePlanModalProps> = ({
 
   const activePlanConfig = OFFICIAL_PLANS[selectedPlanId];
   const isYearly = billingInterval === 'yearly';
-  const activePriceFormatted = isYearly
-    ? `₹${activePlanConfig.yearlyPriceInr.toLocaleString('en-IN')}`
-    : `₹${activePlanConfig.priceInr.toLocaleString('en-IN')}`;
-  const activePeriodLabel = isYearly ? '/year' : '/month';
+  const activeDisplayPrice = getPlanDisplayPrice(activePlanConfig, billingInterval, billingCurrency);
+  const activePriceFormatted = activeDisplayPrice.priceFormatted;
+  const activePeriodLabel = activeDisplayPrice.periodLabel;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
@@ -130,31 +138,64 @@ export const UpgradePlanModal: React.FC<UpgradePlanModalProps> = ({
             </div>
           )}
 
-          {/* Monthly / Yearly Billing Toggle */}
+          {/* Monthly / Yearly & INR / USD Toggles */}
           <div className="flex flex-col items-center justify-center space-y-2.5">
-            <div className="inline-flex items-center bg-gray-100 p-1 rounded-xl border border-gray-200 shadow-2xs">
-              <button
-                type="button"
-                onClick={() => handleToggleInterval('monthly')}
-                className={`px-5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                  billingInterval === 'monthly'
-                    ? 'bg-gray-900 text-white shadow-xs'
-                    : 'text-gray-600 hover:text-gray-950'
-                }`}
+            <div className="flex flex-wrap items-center justify-center gap-2.5">
+              <div className="inline-flex items-center bg-gray-100 p-1 rounded-xl border border-gray-200 shadow-2xs">
+                <button
+                  type="button"
+                  onClick={() => handleToggleInterval('monthly')}
+                  className={`px-5 py-2 rounded-lg text-xs font-bold transition-all duration-200 ease-out cursor-pointer ${
+                    billingInterval === 'monthly'
+                      ? 'bg-white text-gray-950 shadow-xs'
+                      : 'text-gray-600 hover:text-gray-950'
+                  }`}
+                >
+                  Monthly
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleToggleInterval('yearly')}
+                  className={`px-5 py-2 rounded-lg text-xs font-bold transition-all duration-200 ease-out cursor-pointer ${
+                    billingInterval === 'yearly'
+                      ? 'bg-[#CAE6D1] text-[#182B1E] shadow-xs'
+                      : 'text-gray-600 hover:text-gray-950'
+                  }`}
+                >
+                  Yearly
+                </button>
+              </div>
+
+              <div
+                role="group"
+                aria-label="Currency selector"
+                className="inline-flex items-center bg-gray-100 p-1 rounded-xl border border-gray-200 shadow-2xs"
               >
-                Monthly
-              </button>
-              <button
-                type="button"
-                onClick={() => handleToggleInterval('yearly')}
-                className={`px-5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                  billingInterval === 'yearly'
-                    ? 'bg-[#CAE6D1] text-[#182B1E] shadow-xs'
-                    : 'text-gray-600 hover:text-gray-950'
-                }`}
-              >
-                Yearly
-              </button>
+                <button
+                  type="button"
+                  onClick={() => handleToggleCurrency('INR')}
+                  aria-pressed={billingCurrency === 'INR'}
+                  className={`px-5 py-2 rounded-lg text-xs font-bold transition-all duration-200 ease-out cursor-pointer ${
+                    billingCurrency === 'INR'
+                      ? 'bg-white text-gray-950 shadow-xs'
+                      : 'text-gray-600 hover:text-gray-950'
+                  }`}
+                >
+                  INR
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleToggleCurrency('USD')}
+                  aria-pressed={billingCurrency === 'USD'}
+                  className={`px-5 py-2 rounded-lg text-xs font-bold transition-all duration-200 ease-out cursor-pointer ${
+                    billingCurrency === 'USD'
+                      ? 'bg-[#CAE6D1] text-[#182B1E] shadow-xs'
+                      : 'text-gray-600 hover:text-gray-950'
+                  }`}
+                >
+                  USD
+                </button>
+              </div>
             </div>
 
             {/* Toast when yearly selected (positioned under toggle so it is never clipped) */}
@@ -178,10 +219,7 @@ export const UpgradePlanModal: React.FC<UpgradePlanModalProps> = ({
             {paidPlans.map((plan) => {
               const isSelected = selectedPlanId === plan.id;
               const isCurrent = currentNormalized === plan.id;
-              const priceFormatted = isYearly
-                ? `₹${plan.yearlyPriceInr.toLocaleString('en-IN')}`
-                : `₹${plan.priceInr.toLocaleString('en-IN')}`;
-              const periodLabel = isYearly ? '/year' : '/month';
+              const displayPrice = getPlanDisplayPrice(plan, billingInterval, billingCurrency);
 
               return (
                 <div
@@ -212,19 +250,19 @@ export const UpgradePlanModal: React.FC<UpgradePlanModalProps> = ({
                     </div>
 
                     <div className="pt-1">
-                      {isYearly && (
-                        <div className="text-[11px] text-gray-400 line-through font-medium">
-                          ₹{plan.normalAnnualPriceInr.toLocaleString('en-IN')}/year
+                      {isYearly && displayPrice.normalAnnualFormatted && (
+                        <div className="text-[11px] text-gray-400 line-through font-medium tabular-nums">
+                          {displayPrice.normalAnnualFormatted}/year
                         </div>
                       )}
-                      <div className="text-2xl font-black text-gray-950">
-                        {priceFormatted}
-                        <span className="text-xs font-semibold text-gray-500">{periodLabel}</span>
+                      <div className="text-2xl font-black text-gray-950 tabular-nums">
+                        {displayPrice.priceFormatted}
+                        <span className="text-xs font-semibold text-gray-500">{displayPrice.periodLabel}</span>
                       </div>
-                      {isYearly && (
+                      {isYearly && displayPrice.savingsFormatted && (
                         <div className="mt-1">
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#CAE6D1]/65 text-[#1F3A28] border border-[#A4CEB0]">
-                            Save ₹{plan.yearlySavingsInr.toLocaleString('en-IN')} yearly
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#CAE6D1]/65 text-[#1F3A28] border border-[#A4CEB0] tabular-nums">
+                            Save {displayPrice.savingsFormatted} yearly
                           </span>
                         </div>
                       )}
@@ -274,9 +312,9 @@ export const UpgradePlanModal: React.FC<UpgradePlanModalProps> = ({
                 <span className="text-xs font-bold text-[#1F3A28] bg-[#CAE6D1]/65 border border-[#A4CEB0] px-2 py-0.5 rounded-full">
                   {activePriceFormatted} {activePeriodLabel}
                 </span>
-                {isYearly && (
-                  <span className="text-[10px] font-bold text-[#1F3A28] bg-[#CAE6D1]/90 px-2 py-0.5 rounded-full">
-                    Save ₹{activePlanConfig.yearlySavingsInr.toLocaleString('en-IN')}
+                {isYearly && activeDisplayPrice.savingsFormatted && (
+                  <span className="text-[10px] font-bold text-[#1F3A28] bg-[#CAE6D1]/90 px-2 py-0.5 rounded-full tabular-nums">
+                    Save {activeDisplayPrice.savingsFormatted}
                   </span>
                 )}
               </div>

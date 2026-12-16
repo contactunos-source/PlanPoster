@@ -16,12 +16,20 @@ import {
   X,
 } from 'lucide-react';
 import { PlanPosterLogo } from '@/components/PlanPosterLogo';
-import { OFFICIAL_PLANS, PlanId, SubscriptionPlan, BillingInterval } from '@/lib/pricing-config';
+import {
+  OFFICIAL_PLANS,
+  PlanId,
+  SubscriptionPlan,
+  BillingInterval,
+  BillingCurrency,
+  getPlanDisplayPrice,
+} from '@/lib/pricing-config';
 import { useRazorpayCheckout } from '@/lib/razorpayCheckout';
 
 export default function PricingPage() {
   const router = useRouter();
   const [billingInterval, setBillingInterval] = useState<BillingInterval>('monthly');
+  const [billingCurrency, setBillingCurrency] = useState<BillingCurrency>('USD');
   const [showYearlyToast, setShowYearlyToast] = useState(false);
   const [authUser, setAuthUser] = useState<{ id?: string; email?: string } | null>(null);
   const [currentPlan, setCurrentPlan] = useState<PlanId>('free');
@@ -72,6 +80,13 @@ export default function PricingPage() {
     } else {
       setShowYearlyToast(false);
     }
+  };
+
+  // Handle switching currency
+  const handleToggleCurrency = (currency: BillingCurrency) => {
+    if (currency === billingCurrency) return;
+    resetCheckout(true);
+    setBillingCurrency(currency);
   };
 
   // Launch Checkout for the selected plan
@@ -168,31 +183,64 @@ export default function PricingPage() {
           </div>
         )}
 
-        {/* Interactive Controls Bar: Monthly / Yearly Toggle Only */}
+        {/* Interactive Controls Bar: Monthly / Yearly & INR / USD Toggles */}
         <div className="flex flex-col items-center justify-center space-y-3">
-          <div className="inline-flex items-center bg-gray-100 p-1.5 rounded-2xl border border-gray-200/90 shadow-2xs">
-            <button
-              type="button"
-              onClick={() => handleToggleInterval('monthly')}
-              className={`px-5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                billingInterval === 'monthly'
-                  ? 'bg-white text-gray-950 shadow-xs'
-                  : 'text-gray-600 hover:text-gray-950'
-              }`}
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <div className="inline-flex items-center bg-gray-100 p-1.5 rounded-2xl border border-gray-200/90 shadow-2xs">
+              <button
+                type="button"
+                onClick={() => handleToggleInterval('monthly')}
+                className={`px-5 py-2 rounded-xl text-xs font-bold transition-all duration-200 ease-out cursor-pointer ${
+                  billingInterval === 'monthly'
+                    ? 'bg-white text-gray-950 shadow-xs'
+                    : 'text-gray-600 hover:text-gray-950'
+                }`}
+              >
+                Monthly
+              </button>
+              <button
+                type="button"
+                onClick={() => handleToggleInterval('yearly')}
+                className={`px-5 py-2 rounded-xl text-xs font-bold transition-all duration-200 ease-out cursor-pointer ${
+                  billingInterval === 'yearly'
+                    ? 'bg-[#CAE6D1] text-[#182B1E] shadow-xs'
+                    : 'text-gray-600 hover:text-gray-950'
+                }`}
+              >
+                Yearly
+              </button>
+            </div>
+
+            <div
+              role="group"
+              aria-label="Currency selector"
+              className="inline-flex items-center bg-gray-100 p-1.5 rounded-2xl border border-gray-200/90 shadow-2xs"
             >
-              Monthly
-            </button>
-            <button
-              type="button"
-              onClick={() => handleToggleInterval('yearly')}
-              className={`px-5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                billingInterval === 'yearly'
-                  ? 'bg-[#CAE6D1] text-[#182B1E] shadow-xs'
-                  : 'text-gray-600 hover:text-gray-950'
-              }`}
-            >
-              Yearly
-            </button>
+              <button
+                type="button"
+                onClick={() => handleToggleCurrency('INR')}
+                aria-pressed={billingCurrency === 'INR'}
+                className={`px-5 py-2 rounded-xl text-xs font-bold transition-all duration-200 ease-out cursor-pointer ${
+                  billingCurrency === 'INR'
+                    ? 'bg-white text-gray-950 shadow-xs'
+                    : 'text-gray-600 hover:text-gray-950'
+                }`}
+              >
+                INR
+              </button>
+              <button
+                type="button"
+                onClick={() => handleToggleCurrency('USD')}
+                aria-pressed={billingCurrency === 'USD'}
+                className={`px-5 py-2 rounded-xl text-xs font-bold transition-all duration-200 ease-out cursor-pointer ${
+                  billingCurrency === 'USD'
+                    ? 'bg-[#CAE6D1] text-[#182B1E] shadow-xs'
+                    : 'text-gray-600 hover:text-gray-950'
+                }`}
+              >
+                USD
+              </button>
+            </div>
           </div>
 
           {/* Confirmation Toast near Billing Toggle when Yearly Selected */}
@@ -218,12 +266,7 @@ export default function PricingPage() {
             const isLoading = loadingPlanId === plan.id;
             const isPro = plan.isPopular;
             const isGrowth = plan.isBestValue;
-            const priceFormatted = plan.id === 'free'
-              ? '₹0'
-              : isYearly
-              ? `₹${plan.yearlyPriceInr.toLocaleString('en-IN')}`
-              : `₹${plan.priceInr.toLocaleString('en-IN')}`;
-            const periodLabel = plan.id === 'free' ? (isYearly ? '/year' : '/month') : (isYearly ? '/year' : '/month');
+            const displayPrice = getPlanDisplayPrice(plan, billingInterval, billingCurrency);
 
             return (
               <div
@@ -260,24 +303,24 @@ export default function PricingPage() {
                   {/* Price Display */}
                   <div className="pt-2 pb-2 border-b border-gray-100">
                     {/* Normal annual price strikethrough in yearly mode */}
-                    {isYearly && plan.id !== 'free' && (
-                      <div className="text-xs text-gray-400 font-medium line-through">
-                        ₹{plan.normalAnnualPriceInr.toLocaleString('en-IN')}/year
+                    {isYearly && plan.id !== 'free' && displayPrice.normalAnnualFormatted && (
+                      <div className="text-xs text-gray-400 font-medium line-through tabular-nums transition-colors duration-200">
+                        {displayPrice.normalAnnualFormatted}/year
                       </div>
                     )}
 
                     <div className="flex items-baseline space-x-1">
-                      <span className="text-3xl sm:text-4xl font-black text-gray-950">
-                        {priceFormatted}
+                      <span className="text-3xl sm:text-4xl font-black text-gray-950 tabular-nums transition-colors duration-200">
+                        {displayPrice.priceFormatted}
                       </span>
-                      <span className="text-xs font-semibold text-gray-500">{periodLabel}</span>
+                      <span className="text-xs font-semibold text-gray-500">{displayPrice.periodLabel}</span>
                     </div>
 
                     {/* Actual Yearly Savings Badge */}
-                    {isYearly && plan.id !== 'free' && (
+                    {isYearly && plan.id !== 'free' && displayPrice.savingsFormatted && (
                       <div className="mt-1.5">
-                        <span className="inline-flex items-center text-[10px] font-black px-2 py-0.5 rounded-full bg-[#CAE6D1]/65 text-[#1F3A28] border border-[#A4CEB0]">
-                          Save ₹{plan.yearlySavingsInr.toLocaleString('en-IN')} yearly
+                        <span className="inline-flex items-center text-[10px] font-black px-2 py-0.5 rounded-full bg-[#CAE6D1]/65 text-[#1F3A28] border border-[#A4CEB0] tabular-nums transition-colors duration-200">
+                          Save {displayPrice.savingsFormatted} yearly
                         </span>
                       </div>
                     )}
@@ -286,8 +329,8 @@ export default function PricingPage() {
                       {plan.id === 'free'
                         ? 'Free forever'
                         : isYearly
-                        ? 'Billed yearly in INR'
-                        : 'Billed monthly in INR'}
+                        ? `Billed yearly in ${billingCurrency}`
+                        : `Billed monthly in ${billingCurrency}`}
                     </p>
                   </div>
 
