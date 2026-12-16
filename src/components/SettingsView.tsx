@@ -20,8 +20,6 @@ import {
   Zap,
   Sparkles,
   Check,
-  Minus,
-  Plus,
   RefreshCw,
   Calendar,
   ArrowRight,
@@ -39,7 +37,6 @@ import {
 import { DeleteChannelModal } from '@/components/DeleteChannelModal';
 import { DeleteAccountModal } from '@/components/DeleteAccountModal';
 import { UpgradePlanModal } from '@/components/UpgradePlanModal';
-import { PRICING_CONFIG } from '@/lib/pricing-config';
 import { useUserTimezone, formatTimeSafe, setUserTimezone, useUserTimeFormat, TimeFormat } from '@/lib/dateUtils';
 import { TimezoneSelectorModal } from '@/components/TimezoneSelectorModal';
 
@@ -105,8 +102,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [billingTransactions, setBillingTransactions] = useState<any[]>([]);
   const [isLoadingBilling, setIsLoadingBilling] = useState<boolean>(false);
   const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState<boolean>(false);
-  const [channelsAdjustCount, setChannelsAdjustCount] = useState<number>(3);
-  const [isUpdatingChannels, setIsUpdatingChannels] = useState<boolean>(false);
   const [isCancellingSub, setIsCancellingSub] = useState<boolean>(false);
 
   // Fetch verified subscription & usage (only once isolated userId & workspaceId are resolved)
@@ -128,9 +123,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         if (data.success) {
           setSubscriptionData(data.subscription);
           setUsageData(data.usage);
-          if (data.subscription?.channelsCount) {
-            setChannelsAdjustCount(data.subscription.channelsCount);
-          }
         }
       }
     } catch (err) {
@@ -457,32 +449,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   };
   const passwordStrength = getPasswordStrength();
 
-  const handleUpdateChannelCapacity = async () => {
-    setIsUpdatingChannels(true);
-    try {
-      const res = await fetch('/api/billing/change-channels', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          userId: authUser?.id || subscriptionData?.userId,
-          email: authUser?.email || email,
-          newChannelsCount: channelsAdjustCount,
-        }),
-      });
-      const data = await res.json();
-      if (res.ok && data.success) {
-        showToast(data.message || 'Channel capacity updated');
-        loadBillingDetails();
-      } else {
-        alert(data.error || 'Failed to update channel capacity');
-      }
-    } catch (err: any) {
-      alert(err?.message || 'Error updating capacity');
-    } finally {
-      setIsUpdatingChannels(false);
-    }
-  };
-
   const handleCancelPlan = async () => {
     if (
       !confirm(
@@ -515,10 +481,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     }
   };
 
-  const isPaidPlan = subscriptionData?.planId && subscriptionData.planId !== 'free' && subscriptionData.status === 'active'; const isProPlan = isPaidPlan;
-  const currencySymbol = subscriptionData?.currency === 'USD' ? '$' : '₹';
-  const pricePerChannel = subscriptionData?.pricePerChannel || (subscriptionData?.currency === 'USD' ? 3 : 199);
-  const totalAmount = subscriptionData?.amount || (subscriptionData?.channelsCount || 3) * pricePerChannel;
+  const isPaidPlan = Boolean(
+    subscriptionData?.planId && subscriptionData.planId !== 'free' && subscriptionData.status === 'active'
+  );
+  const isProPlan = isPaidPlan;
 
   return (
     <div className="p-3 sm:p-6 md:p-8 max-w-4xl mx-auto font-sans space-y-6">
@@ -590,7 +556,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   </span>
                 </div>
                 <p className="text-xs text-gray-500">
-                  {isPaidPlan ? `Configured for up to ${subscriptionData?.channelsCount || 5} connected social channels with unlimited scheduling.` : 'Free starter tier with 3 social accounts and 10 successful/scheduled posts per month (failed posts excluded).'}
+                  {isPaidPlan
+                    ? 'Your paid workspace subscription is active with full scheduling and insights.'
+                    : 'You are currently on the Free plan. Upgrade anytime when you are ready to scale.'}
                 </p>
               </div>
 
@@ -617,117 +585,37 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </div>
             </div>
 
-            {/* Metrics Breakdown Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {/* Channel Capacity */}
-              <div className="p-4 bg-gray-50 rounded-2xl border border-gray-200/80 space-y-1">
-                <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider block">
-                  Channels Connected
-                </span>
-                <div className="text-2xl font-black text-gray-900">
-                  {usageData?.channels?.connected ?? accounts.length} /{' '}
-                  <span className="text-gray-500 text-base">
-                    {usageData?.channels?.limit || (isProPlan ? subscriptionData?.channelsCount : 3)}
+            {/* Clean Plan Status & Conditional Renewal Strip */}
+            <div className="rounded-2xl bg-gradient-to-r from-[#F4FAF6] via-white to-[#F7FAF8] border border-[#D4E7DA] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-[#CAE6D1]/75 border border-[#9CC7A8] text-[#182B1E] flex items-center justify-center shrink-0">
+                  <Sparkles className="w-4 h-4 text-[#386646]" />
+                </div>
+                <div>
+                  <div className="text-xs font-extrabold text-gray-950">
+                    {subscriptionData?.planName || (isPaidPlan ? 'Paid Plan' : 'Free Plan')} Workspace
+                  </div>
+                  <div className="text-[11px] text-gray-500 mt-0.5">
+                    {isPaidPlan && subscriptionData?.currentPeriodEnd
+                      ? `Next renewal: ${new Date(subscriptionData.currentPeriodEnd).toLocaleDateString()}`
+                      : 'Active workspace • Ready for Instagram, Facebook, LinkedIn & Threads'}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {isPaidPlan && subscriptionData?.currentPeriodEnd && (
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-[#BBD8C4] text-[11px] font-bold text-[#182B1E]">
+                    <Calendar className="w-3.5 h-3.5 text-[#386646]" />
+                    <span>Renews {new Date(subscriptionData.currentPeriodEnd).toLocaleDateString()}</span>
                   </span>
-                </div>
-                <span className="text-[11px] text-gray-500 block">
-                  {isProPlan ? 'Purchased capacity' : 'Max 3 channels on Free'}
-                </span>
-              </div>
-
-              {/* Scheduled Posts */}
-              <div className="p-4 bg-gray-50 rounded-2xl border border-gray-200/80 space-y-1">
-                <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider block">
-                  Scheduled Posts
-                </span>
-                <div className="text-2xl font-black text-gray-900">
-                  {isPaidPlan ? 'Unlimited' : `${usageData?.monthlyPosts?.totalUsed ?? usageData?.scheduledPosts?.total ?? 0} / 10`}
-                </div>
-                <span className="text-[11px] text-gray-500 block">
-                  {isPaidPlan ? 'Unlimited scheduled posts' : 'Max 10 shared successful/scheduled posts/mo'}
-                </span>
-              </div>
-
-              {/* Price Per Channel */}
-              <div className="p-4 bg-gray-50 rounded-2xl border border-gray-200/80 space-y-1">
-                <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider block">
-                  Price Per Channel
-                </span>
-                <div className="text-2xl font-black text-gray-900">
-                  {isProPlan ? `${currencySymbol}${pricePerChannel}` : `${currencySymbol}0`}
-                  <span className="text-xs text-gray-400 font-normal"> / mo</span>
-                </div>
-                <span className="text-[11px] text-gray-500 block">
-                  {isProPlan ? 'Monthly recurring' : 'Free forever'}
-                </span>
-              </div>
-
-              {/* Monthly Total */}
-              <div className="p-4 bg-gray-50 rounded-2xl border border-gray-200/80 space-y-1">
-                <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider block">
-                  Monthly Total
-                </span>
-                <div className="text-2xl font-black text-[#1F3A28]">
-                  {isProPlan ? `${currencySymbol}${totalAmount}` : `${currencySymbol}0`}
-                  <span className="text-xs text-gray-400 font-normal"> / mo</span>
-                </div>
-                <span className="text-[11px] text-gray-500 block">
-                  {subscriptionData?.currentPeriodEnd
-                    ? `Next renewal: ${new Date(subscriptionData.currentPeriodEnd).toLocaleDateString()}`
-                    : 'Active'}
+                )}
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-gray-200 text-[11px] font-semibold text-gray-700">
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#386646]" />
+                  <span>Direct Official Auth</span>
                 </span>
               </div>
             </div>
-
-            {/* Channel Quantity Adjuster for Pro Plan Users */}
-            {isProPlan && (
-              <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="text-sm font-bold text-gray-950">Modify Channel Quantity</h3>
-                    <p className="text-xs text-gray-500">
-                      Add or remove connected channels anytime. Your total updates automatically.
-                    </p>
-                  </div>
-                  <span className="text-xs font-bold text-[#1F3A28] bg-white px-3 py-1 rounded-lg border border-gray-200">
-                    {currencySymbol}{pricePerChannel} × {channelsAdjustCount} = {currencySymbol}{channelsAdjustCount * pricePerChannel}/mo
-                  </span>
-                </div>
-
-                <div className="flex items-center space-x-3 max-w-sm">
-                  <button
-                    type="button"
-                    onClick={() => setChannelsAdjustCount((c) => Math.max(1, c - 1))}
-                    disabled={channelsAdjustCount <= 1}
-                    className="w-10 h-10 rounded-xl border border-gray-300 bg-white hover:bg-gray-100 disabled:opacity-40 text-gray-800 flex items-center justify-center transition-all cursor-pointer shadow-xs"
-                  >
-                    <Minus className="w-4 h-4 stroke-[2.5]" />
-                  </button>
-
-                  <div className="flex-1 text-center font-black text-lg text-gray-950 bg-white border border-gray-300 rounded-xl py-1.5 shadow-inner">
-                    {channelsAdjustCount} <span className="text-xs font-normal text-gray-400">channels</span>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => setChannelsAdjustCount((c) => Math.min(100, c + 1))}
-                    disabled={channelsAdjustCount >= 100}
-                    className="w-10 h-10 rounded-xl border border-[#9CC7A8] bg-[#CAE6D1] hover:bg-[#B5D9BF] disabled:opacity-40 text-[#182B1E] flex items-center justify-center transition-all cursor-pointer shadow-xs"
-                  >
-                    <Plus className="w-4 h-4 stroke-[2.5]" />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handleUpdateChannelCapacity}
-                    disabled={isUpdatingChannels || channelsAdjustCount === subscriptionData?.channelsCount}
-                    className="px-4 py-2.5 rounded-xl bg-gray-900 hover:bg-black text-white font-bold text-xs transition-colors cursor-pointer disabled:opacity-50 shrink-0"
-                  >
-                    {isUpdatingChannels ? 'Saving...' : 'Apply Changes'}
-                  </button>
-                </div>
-              </div>
-            )}
           </div>
 
           {/* Payment & Invoicing History */}
