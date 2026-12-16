@@ -343,11 +343,11 @@ export default function LandingPage() {
 
               {/* Capsule Well */}
               <div
-                className="relative w-36 sm:w-52 lg:w-64 h-12 sm:h-16 lg:h-[74px] rounded-full overflow-hidden flex items-center justify-end pr-5 sm:pr-7"
+                className="relative w-36 sm:w-52 lg:w-64 h-12 sm:h-16 lg:h-[74px] rounded-full overflow-hidden flex items-center justify-end pr-5 sm:pr-7 border border-[#2B5237]/60"
                 style={{
-                  background: 'linear-gradient(180deg, #101214 0%, #24272B 55%, #16181B 100%)',
+                  background: 'linear-gradient(180deg, #21402B 0%, #386646 54%, #274D33 100%)',
                   boxShadow:
-                    'inset 0 6px 14px rgba(0,0,0,0.85), inset 0 -2px 4px rgba(255,255,255,0.12), 0 10px 24px rgba(15,23,42,0.08)',
+                    'inset 0 6px 14px rgba(10,26,15,0.52), inset 0 -2px 5px rgba(202,230,209,0.28), 0 12px 26px rgba(56,102,70,0.18)',
                 }}
               >
                 {/* Tucked Glossy Threads Card */}
@@ -377,14 +377,14 @@ export default function LandingPage() {
 
           {/* ROW 3: Glossy Dark Capsule 2 with Floating Cards + "publishing platform." */}
           <div className="flex flex-wrap lg:flex-nowrap items-center justify-center lg:justify-end gap-4 sm:gap-6 pt-1">
-            {/* Bottom Obsidian 3D Capsule Slot */}
+            {/* Bottom Emerald Green 3D Capsule Slot */}
             <div className="relative inline-flex items-center order-2 sm:order-1 shrink-0">
               <div
-                className="relative w-32 sm:w-48 lg:w-52 h-12 sm:h-16 lg:h-[74px] rounded-full overflow-hidden flex items-center justify-start pl-5 sm:pl-6"
+                className="relative w-32 sm:w-48 lg:w-52 h-12 sm:h-16 lg:h-[74px] rounded-full overflow-hidden flex items-center justify-start pl-5 sm:pl-6 border border-[#2B5237]/60"
                 style={{
-                  background: 'linear-gradient(180deg, #101214 0%, #24272B 55%, #16181B 100%)',
+                  background: 'linear-gradient(180deg, #21402B 0%, #386646 54%, #274D33 100%)',
                   boxShadow:
-                    'inset 0 6px 14px rgba(0,0,0,0.85), inset 0 -2px 4px rgba(255,255,255,0.12), 0 10px 24px rgba(15,23,42,0.08)',
+                    'inset 0 6px 14px rgba(10,26,15,0.52), inset 0 -2px 5px rgba(202,230,209,0.28), 0 12px 26px rgba(56,102,70,0.18)',
                 }}
               >
                 {/* Tucked LinkedIn Card Inside Slot */}
@@ -424,14 +424,14 @@ export default function LandingPage() {
         <div className="mt-14 sm:mt-16 flex justify-center">
           <Link
             href={isLoggedIn ? '/dashboard' : '/login?mode=signup'}
-            className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full text-xs sm:text-sm font-semibold text-white transition-transform hover:scale-[1.02] active:scale-[0.99]"
+            className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full text-xs sm:text-sm font-bold text-white border border-[#2D5539]/70 transition-all hover:brightness-105 hover:scale-[1.02] active:scale-[0.99]"
             style={{
-              background: 'linear-gradient(180deg, #3A3D42 0%, #17191C 100%)',
-              boxShadow: '0 10px 24px rgba(15,23,42,0.18), inset 0 1px 0 rgba(255,255,255,0.22)',
+              background: 'linear-gradient(180deg, #4B885F 0%, #2E593C 100%)',
+              boxShadow: '0 12px 28px rgba(56,102,70,0.28), inset 0 1px 0 rgba(202,230,209,0.42)',
             }}
           >
             <span>{isLoggedIn ? 'Open Dashboard' : 'Start Free'}</span>
-            <ArrowRight className="w-4 h-4" />
+            <ArrowRight className="w-4 h-4 stroke-[2.5]" />
           </Link>
         </div>
       </section>
