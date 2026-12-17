@@ -45,7 +45,9 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const client = getServerSupabaseClient();
+    const authHeader = req.headers.get('authorization') || '';
+    const jwt = authHeader.replace(/^Bearer\s+/i, '').trim() || undefined;
+    const client = getServerSupabaseClient(jwt);
     if (!client) {
       return NextResponse.json(
         { success: false, message: 'Database unavailable.' },
