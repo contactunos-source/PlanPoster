@@ -173,6 +173,27 @@ export async function resolveAndAuthorizeWorkspace(
     return { ok: true, workspaceId: ownedWs.id, ownerUserId: auth.userId };
   }
 
+  // Provision an isolated personal workspace if the user does not have one yet
+  if (UUID_REGEX.test(auth.userId)) {
+    const newWsId = crypto.randomUUID();
+    const { data: createdWs } = await client
+      .from('workspaces')
+      .insert({
+        id: newWsId,
+        user_id: auth.userId,
+        name: 'Personal Workspace',
+        slug: `ws-${auth.userId.slice(0, 8)}-${crypto.randomUUID().slice(0, 4)}`,
+        role: 'owner',
+        created_at: new Date().toISOString(),
+      })
+      .select('id')
+      .maybeSingle();
+
+    if (createdWs?.id) {
+      return { ok: true, workspaceId: createdWs.id, ownerUserId: auth.userId };
+    }
+  }
+
   return { ok: true, workspaceId: null, ownerUserId: auth.userId };
 }
 

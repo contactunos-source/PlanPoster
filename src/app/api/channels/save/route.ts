@@ -140,8 +140,28 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // 3. Encrypt OAuth tokens strictly on the server with AES-256-GCM before persisting
-    const dbAcc = mapAccountToDbAccount(effectiveAccount, matchedExistingId ? matchedWorkspaceId : targetWsId);
+    // 3. Ensure target workspace exists in public.workspaces (prevents connected_accounts_workspace_id_fkey)
+    const effectiveWsId = matchedExistingId ? matchedWorkspaceId : targetWsId;
+    if (effectiveWsId && ownerUserId) {
+      const { data: wsExists } = await client
+        .from('workspaces')
+        .select('id')
+        .eq('id', effectiveWsId)
+        .maybeSingle();
+      if (!wsExists?.id) {
+        await client.from('workspaces').insert({
+          id: effectiveWsId,
+          user_id: ownerUserId,
+          name: 'Personal Workspace',
+          slug: `ws-${ownerUserId.slice(0, 8)}-${effectiveWsId.slice(0, 4)}`,
+          role: 'owner',
+          created_at: new Date().toISOString(),
+        });
+      }
+    }
+
+    // 4. Encrypt OAuth tokens strictly on the server with AES-256-GCM before persisting
+    const dbAcc = mapAccountToDbAccount(effectiveAccount, effectiveWsId);
     let { data: savedRow, error: upsertErr } = await client
       .from('connected_accounts')
       .upsert(dbAcc)
