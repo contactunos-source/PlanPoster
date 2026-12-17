@@ -32,8 +32,8 @@ export interface AuthFailureContext {
  * Uses service role when configured, otherwise anon client under Postgres SECURITY DEFINER triggers/RPCs.
  */
 export function getServerSupabaseClient(jwt?: string) {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+  const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '';
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY || '';
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
   const key = serviceKey || anonKey;
   if (!url || !key) return null;

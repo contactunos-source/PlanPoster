@@ -324,43 +324,45 @@ export async function getUserWorkspaceId(userId?: string, clientOverride?: typeo
           .order('created_at', { ascending: true })
           .limit(1);
 
-        if (!wsErr && wsRows && wsRows.length > 0 && wsRows[0]?.id) {
-          userPrimaryWorkspaceCache.set(resolvedUser, { value: wsRows[0].id, expiresAt: Date.now() + CACHE_TTL_MS });
-          return wsRows[0].id;
-        }
-
-        // 2. If user is a valid UUID, provision a brand-new isolated workspace
-        if (UUID_REGEX.test(resolvedUser)) {
-          const newWsId = crypto.randomUUID();
-          const { data: newWs, error: insertErr } = await dbClient
-            .from('workspaces')
-            .insert({
-              id: newWsId,
-              user_id: resolvedUser,
-              name: 'Personal Workspace',
-              slug: `ws-${resolvedUser.slice(0, 8)}-${crypto.randomUUID().slice(0, 4)}`,
-              role: 'owner',
-              created_at: new Date().toISOString(),
-            })
-            .select('id')
-            .maybeSingle();
-
-          if (!insertErr && newWs?.id) {
-            userPrimaryWorkspaceCache.set(resolvedUser, { value: newWs.id, expiresAt: Date.now() + CACHE_TTL_MS });
-            return newWs.id;
+          if (!wsErr && wsRows && wsRows.length > 0 && wsRows[0]?.id) {
+            userPrimaryWorkspaceCache.set(resolvedUser, { value: wsRows[0].id, expiresAt: Date.now() + CACHE_TTL_MS });
+            return wsRows[0].id;
           }
-        }
-      } catch (e) {
-        console.warn('[DatabaseService] getUserWorkspaceId error:', e);
-      }
-    }
+          if (wsErr) {
+            console.warn('[DatabaseService] getUserWorkspaceId select error:', wsErr.message);
+          }
 
-    // Never fall back to DEFAULT_WORKSPACE_ID for non-owners; keep isolated to user UUID
-    const isolatedFallback = UUID_REGEX.test(resolvedUser) ? resolvedUser : '';
-    if (isolatedFallback) {
-      userPrimaryWorkspaceCache.set(resolvedUser, { value: isolatedFallback, expiresAt: Date.now() + CACHE_TTL_MS });
-    }
-    return isolatedFallback;
+          // 2. If user is a valid UUID, provision a brand-new isolated workspace
+          if (UUID_REGEX.test(resolvedUser)) {
+            const newWsId = crypto.randomUUID();
+            const { data: newWs, error: insertErr } = await dbClient
+              .from('workspaces')
+              .insert({
+                id: newWsId,
+                user_id: resolvedUser,
+                name: 'Personal Workspace',
+                slug: `ws-${resolvedUser.slice(0, 8)}-${crypto.randomUUID().slice(0, 4)}`,
+                role: 'owner',
+                created_at: new Date().toISOString(),
+              })
+              .select('id')
+              .maybeSingle();
+
+            if (!insertErr && newWs?.id) {
+              userPrimaryWorkspaceCache.set(resolvedUser, { value: newWs.id, expiresAt: Date.now() + CACHE_TTL_MS });
+              return newWs.id;
+            }
+            if (insertErr) {
+              console.warn('[DatabaseService] getUserWorkspaceId insert error:', insertErr.message);
+            }
+          }
+        } catch (e) {
+          console.warn('[DatabaseService] getUserWorkspaceId error:', e);
+        }
+      }
+
+      // Never return userId as a fake workspace_id (violates workspaces FK); return '' if unavailable
+      return '';
   })().finally(() => {
     inflightPrimaryWorkspace.delete(resolvedUser);
   });
@@ -980,15 +982,89 @@ export function createDatabaseModule(codec?: ServerTokenCodec) {
         account.userId = resolvedUser;
       }
 
-      const targetWsId = await resolveAuthorizedWorkspaceId(resolvedUser, workspaceId, dbClient);
-      if (!targetWsId) {
+      let targetWsId = await resolveAuthorizedWorkspaceId(resolvedUser, workspaceId, dbClient);
+
+      // Guarantee targetWsId actually exists in public.workspaces before connected_accounts upsert
+      if (dbClient && resolvedUser && (!targetWsId || targetWsId === resolvedUser)) {
+        const { data: existingWs } = await dbClient
+          .from('workspaces')
+          .select('id')
+          .eq('user_id', resolvedUser)
+          .order('created_at', { ascending: true })
+          .limit(1)
+          .maybeSingle();
+
+        if (existingWs?.id) {
+          targetWsId = existingWs.id;
+        } else if (UUID_REGEX.test(resolvedUser)) {
+          const { data: createdWs, error: createWsErr } = await dbClient
+            .from('workspaces')
+            .insert({
+              id: crypto.randomUUID(),
+              user_id: resolvedUser,
+              name: 'Personal Workspace',
+              slug: `ws-${resolvedUser.slice(0, 8)}-${crypto.randomUUID().slice(0, 4)}`,
+              role: 'owner',
+              created_at: new Date().toISOString(),
+            })
+            .select('id')
+            .maybeSingle();
+          if (createdWs?.id) {
+            targetWsId = createdWs.id;
+          } else if (createWsErr) {
+            console.error('[DatabaseService] saveAccount workspace create error:', createWsErr.message);
+          }
+        }
+      }
+
+      if (!targetWsId || !UUID_REGEX.test(targetWsId)) {
         return {
           success: false,
           message: 'Unable to resolve workspace for your account. Please sign in again and retry.',
         };
       }
 
-      await this.ensureDefaultWorkspace();
+      // Final foreign-key safety check: verify targetWsId row exists in public.workspaces
+      if (dbClient) {
+        const { data: verifiedWs } = await dbClient
+          .from('workspaces')
+          .select('id')
+          .eq('id', targetWsId)
+          .maybeSingle();
+        if (!verifiedWs?.id && resolvedUser && UUID_REGEX.test(resolvedUser)) {
+          const { data: fallbackWs } = await dbClient
+            .from('workspaces')
+            .select('id')
+            .eq('user_id', resolvedUser)
+            .order('created_at', { ascending: true })
+            .limit(1)
+            .maybeSingle();
+          if (fallbackWs?.id) {
+            targetWsId = fallbackWs.id;
+          } else {
+            const { data: provisionedWs, error: provErr } = await dbClient
+              .from('workspaces')
+              .insert({
+                id: crypto.randomUUID(),
+                user_id: resolvedUser,
+                name: 'Personal Workspace',
+                slug: `ws-${resolvedUser.slice(0, 8)}-${crypto.randomUUID().slice(0, 4)}`,
+                role: 'owner',
+                created_at: new Date().toISOString(),
+              })
+              .select('id')
+              .maybeSingle();
+            if (provisionedWs?.id) {
+              targetWsId = provisionedWs.id;
+            } else if (provErr) {
+              return {
+                success: false,
+                message: `Database workspace error: ${provErr.message}`,
+              };
+            }
+          }
+        }
+      }
 
       const wsIds = resolvedUser
         ? await getUserAccessibleWorkspaceIds(resolvedUser, targetWsId, dbClient)

@@ -264,6 +264,9 @@ function LoginContent() {
     }
 
     if (supabase) {
+      try {
+        router.prefetch(redirectTo);
+      } catch {}
       supabase.auth.getSession().then(({ data: { session } }) => {
         if (session?.user && !isRecovery) {
           syncUserProfile(session.user).catch(() => {});
@@ -271,7 +274,7 @@ function LoginContent() {
         }
       });
     }
-  }, [redirectTo, router, mode, urlMode]);
+  }, [redirectTo, router, urlMode]);
 
   const handleGoogleSignIn = async () => {
     setIsGoogleLoading(true);
