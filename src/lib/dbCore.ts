@@ -271,11 +271,9 @@ interface CacheEntry<T> {
 }
 const userPrimaryWorkspaceCache = new Map<string, CacheEntry<string>>();
 const userAllWorkspacesCache = new Map<string, CacheEntry<string[]>>();
-const userOwnerStatusCache = new Map<string, CacheEntry<boolean>>();
 
 const inflightPrimaryWorkspace = new Map<string, Promise<string>>();
 const inflightAllWorkspaces = new Map<string, Promise<string[]>>();
-const inflightOwnerStatus = new Map<string, Promise<boolean>>();
 
 /**
  * Invalidates cached workspace metadata for a user or globally.
@@ -288,98 +286,14 @@ export function invalidateUserWorkspaceCaches(userId?: string): void {
         userAllWorkspacesCache.delete(key);
       }
     }
-    userOwnerStatusCache.delete(userId);
   } else {
     userPrimaryWorkspaceCache.clear();
     userAllWorkspacesCache.clear();
-    userOwnerStatusCache.clear();
   }
 }
 
 /**
- * Determines whether a resolved user ID belongs to a designated platform owner.
- * Cached in-memory and deduplicated across concurrent callers to avoid repeated profile lookups.
- */
-async function isPlatformOwner(resolvedUser: string, clientOverride?: typeof supabase | null): Promise<boolean> {
-  if (!resolvedUser) return false;
-  const dbClient = clientOverride || supabase;
-
-  const ownerCached = userOwnerStatusCache.get(resolvedUser);
-  if (ownerCached && Date.now() < ownerCached.expiresAt) {
-    return ownerCached.value;
-  }
-
-  const inflight = inflightOwnerStatus.get(resolvedUser);
-  if (inflight) {
-    return inflight;
-  }
-
-  const promise = (async () => {
-    let userEmail = '';
-    if (dbClient) {
-      try {
-        const { data: { session } } = await dbClient.auth.getSession();
-        if (session?.user?.id === resolvedUser) {
-          userEmail = session.user.email || '';
-        }
-      } catch {}
-
-      if (!userEmail) {
-        try {
-          const { data: profile } = await dbClient
-            .from('user_profiles')
-            .select('email')
-            .eq('id', resolvedUser)
-            .maybeSingle();
-          if (profile?.email) {
-            userEmail = profile.email;
-          }
-        } catch {}
-      }
-
-      if (!userEmail) {
-        try {
-          const { data: ownerWs } = await dbClient
-            .from('workspaces')
-            .select('id')
-            .eq('id', DEFAULT_WORKSPACE_ID)
-            .eq('user_id', resolvedUser)
-            .maybeSingle();
-          if (ownerWs?.id) {
-            userOwnerStatusCache.set(resolvedUser, { value: true, expiresAt: Date.now() + CACHE_TTL_MS });
-            return true;
-          }
-        } catch {}
-      }
-    }
-
-    const ownerEmails = [
-      process.env.OWNER_EMAIL || '',
-      'planposter.team@gmail.com',
-      'noobsonu001@gmail.com',
-      'onmansonu@gmail.com',
-      'admin@postingtube.com',
-      ...(process.env.OWNER_EMAILS ? process.env.OWNER_EMAILS.split(',') : []),
-      ...(process.env.NEXT_PUBLIC_OWNER_EMAIL ? [process.env.NEXT_PUBLIC_OWNER_EMAIL] : []),
-    ]
-      .map((e) => e.trim().toLowerCase())
-      .filter(Boolean);
-
-    const isOwner = Boolean(userEmail && ownerEmails.includes(userEmail.toLowerCase()));
-    if (isOwner || userEmail) {
-      userOwnerStatusCache.set(resolvedUser, { value: isOwner, expiresAt: Date.now() + CACHE_TTL_MS });
-    }
-    return isOwner;
-  })().finally(() => {
-    inflightOwnerStatus.delete(resolvedUser);
-  });
-
-  inflightOwnerStatus.set(resolvedUser, promise);
-  return promise;
-}
-
-/**
- * Resolves or creates a dedicated workspace for the active user.
+ * Resolves or creates a dedicated workspace strictly owned by the active user.
  * Ensures complete multi-tenant database isolation with 0ms in-memory cache hits and request coalescing.
  */
 export async function getUserWorkspaceId(userId?: string, clientOverride?: typeof supabase | null): Promise<string> {
@@ -400,20 +314,14 @@ export async function getUserWorkspaceId(userId?: string, clientOverride?: typeo
   }
 
   const promise = (async () => {
-    const isOwner = await isPlatformOwner(resolvedUser, dbClient);
-    if (isOwner) {
-      userPrimaryWorkspaceCache.set(resolvedUser, { value: DEFAULT_WORKSPACE_ID, expiresAt: Date.now() + CACHE_TTL_MS });
-      return DEFAULT_WORKSPACE_ID;
-    }
-
     if (dbClient) {
       try {
-        // 1. Check if this user already has an assigned personal workspace (strictly excluding shared DEFAULT_WORKSPACE_ID)
+        // 1. Resolve this user's own primary workspace strictly by user_id
         const { data: wsRows, error: wsErr } = await dbClient
           .from('workspaces')
           .select('id, user_id, role')
           .eq('user_id', resolvedUser)
-          .neq('id', DEFAULT_WORKSPACE_ID)
+          .order('created_at', { ascending: true })
           .limit(1);
 
         if (!wsErr && wsRows && wsRows.length > 0 && wsRows[0]?.id) {
@@ -462,9 +370,8 @@ export async function getUserWorkspaceId(userId?: string, clientOverride?: typeo
 }
 
 /**
- * Resolves all workspace IDs strictly owned by the user (plus DEFAULT_WORKSPACE_ID for verified platform owners).
- * Always includes every owned workspace so channels saved into a personal workspace alongside
- * a primary/owner workspace are never hidden from the owner's own dashboard.
+ * Resolves all workspace IDs strictly owned by the active user (workspaces.user_id === resolvedUser).
+ * Never shares another user's workspace across different accounts.
  */
 export async function getUserAccessibleWorkspaceIds(
   resolvedUser: string,
@@ -489,11 +396,6 @@ export async function getUserAccessibleWorkspaceIds(
 
   const promise = (async () => {
     const ownedWsSet = new Set<string>();
-    const isOwner = await isPlatformOwner(resolvedUser, dbClient);
-
-    if (isOwner) {
-      ownedWsSet.add(DEFAULT_WORKSPACE_ID);
-    }
 
     if (dbClient) {
       try {
@@ -504,7 +406,7 @@ export async function getUserAccessibleWorkspaceIds(
 
         if (userWsList && Array.isArray(userWsList)) {
           for (const w of userWsList) {
-            if (w.id && (w.id !== DEFAULT_WORKSPACE_ID || isOwner)) {
+            if (w.id) {
               ownedWsSet.add(w.id);
             }
           }
@@ -778,8 +680,6 @@ export function createDatabaseModule(codec?: ServerTokenCodec) {
 
       const targetWsId = await resolveAuthorizedWorkspaceId(resolvedUser, workspaceId || post.workspaceId, dbClient);
       post.workspaceId = targetWsId;
-
-      await this.ensureDefaultWorkspace();
 
       if (dbClient) {
         try {

@@ -11,7 +11,7 @@ import {
   INITIAL_WORKSPACES,
   StorageService,
 } from '@/lib/storage';
-import { DatabaseService, DEFAULT_WORKSPACE_ID, getUserWorkspaceId } from '@/lib/dbClient';
+import { DatabaseService, DEFAULT_WORKSPACE_ID, getUserWorkspaceId, invalidateUserWorkspaceCaches } from '@/lib/dbClient';
 import { Post, SocialAccount, Workspace, PostMedia, PostType, SocialPlatform } from '@/types/social';
 import { supabase, signInWithGoogle, signOutUser, getGuestUser, signInAsGuest, getAuthHeaders } from '@/lib/supabase';
 import type { PublishProgressCallback } from '@/lib/publisher';
@@ -241,6 +241,14 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
     const isDifferentUser = currentUserIdRef.current !== null && currentUserIdRef.current !== user.id;
     const isInitialLoad = currentUserIdRef.current === null;
     currentUserIdRef.current = user.id;
+
+    if (isDifferentUser) {
+      invalidateUserWorkspaceCaches();
+      setAccounts([]);
+      setPosts([]);
+      setMediaItems([]);
+      setCurrentWorkspaceId('');
+    }
 
     // 0ms Instant Cache Hydration for returning devices (eliminates blank spinner on mobile & laptop)
     const hasWarmCache = !isDifferentUser && StorageService.hasUserCache(user.id);
@@ -522,6 +530,7 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
           } else if (event === 'SIGNED_OUT') {
             currentUserIdRef.current = null;
             initializingUserIdRef.current = null;
+            invalidateUserWorkspaceCaches();
             StorageService.clearAllUserCaches();
             import('@/lib/subscription')
               .then(({ SubscriptionService }) => {

@@ -10,7 +10,6 @@ import { FREE_MONTHLY_POST_LIMIT } from '@/lib/pricing-config';
 import { SubscriptionService } from '@/lib/subscription';
 
 export const INTERNAL_DISPATCH_HEADER = 'x-planposter-internal';
-const DEFAULT_WORKSPACE_ID = '00000000-0000-0000-0000-000000000001';
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export interface AuthenticatedRequestContext {
@@ -148,24 +147,17 @@ export async function resolveAndAuthorizeWorkspace(
   }
 
   if (cleanWs) {
-    if (cleanWs === DEFAULT_WORKSPACE_ID) {
-      if (!auth.isOwner) {
-        return { ok: false, status: 403, error: 'Access denied to restricted owner workspace.' };
-      }
-      return { ok: true, workspaceId: DEFAULT_WORKSPACE_ID, ownerUserId: auth.userId };
-    }
-
     const { data: ws } = await client
       .from('workspaces')
       .select('id, user_id')
       .eq('id', cleanWs)
       .maybeSingle();
 
-    if (!ws || (ws.user_id && ws.user_id !== auth.userId)) {
+    if (!ws || ws.user_id !== auth.userId) {
       return { ok: false, status: 403, error: 'Workspace ownership verification failed.' };
     }
 
-    return { ok: true, workspaceId: ws.id, ownerUserId: ws.user_id || auth.userId };
+    return { ok: true, workspaceId: ws.id, ownerUserId: ws.user_id };
   }
 
   // No workspace passed: resolve caller's own primary workspace
@@ -179,10 +171,6 @@ export async function resolveAndAuthorizeWorkspace(
 
   if (ownedWs?.id) {
     return { ok: true, workspaceId: ownedWs.id, ownerUserId: auth.userId };
-  }
-
-  if (auth.isOwner) {
-    return { ok: true, workspaceId: DEFAULT_WORKSPACE_ID, ownerUserId: auth.userId };
   }
 
   return { ok: true, workspaceId: null, ownerUserId: auth.userId };
