@@ -190,53 +190,9 @@ export async function GET(req: NextRequest) {
 
     const detectedChannels: DetectedChannel[] = Array.from(channelMap.values());
 
-    // 4. Fallback to configured target Page if accounts list was empty
-    const targetPageId = process.env.FACEBOOK_PAGE_ID || '868941086292404';
-    if (detectedChannels.length === 0 && targetPageId) {
-      try {
-        const pRes = await fetch(
-          `https://graph.facebook.com/v20.0/${targetPageId}?fields=id,name,picture.type(large),access_token&access_token=${encodeURIComponent(
-            userToken
-          )}`
-        );
-        const pData = await pRes.json();
-        if (pData.id && pData.name) {
-          detectedChannels.push({
-            id: pData.id,
-            name: pData.name,
-            avatarUrl: pData.picture?.data?.url || '',
-            accessToken: pData.access_token || userToken,
-            platform: 'facebook',
-          });
-        }
-      } catch (e) {
-        console.warn('Target page direct check error:', e);
-      }
-    }
-
-    // 5. Final fallback with verified server token if no user pages found yet
-    if (detectedChannels.length === 0 && process.env.FACEBOOK_PAGE_ACCESS_TOKEN) {
-      let pageAvatar = '';
-      try {
-        const picRes = await fetch(
-          `https://graph.facebook.com/v20.0/${targetPageId}/picture?type=large&redirect=false&access_token=${encodeURIComponent(
-            process.env.FACEBOOK_PAGE_ACCESS_TOKEN
-          )}`
-        );
-        const picData = await picRes.json();
-        if (picData?.data?.url) {
-          pageAvatar = picData.data.url;
-        }
-      } catch (e) {
-        console.warn('Could not fetch server page picture:', e);
-      }
-
-      detectedChannels.push({
-        id: targetPageId,
-        name: process.env.FACEBOOK_PAGE_NAME || 'U NOS Digital marketing',
-        avatarUrl: pageAvatar || `https://graph.facebook.com/${targetPageId}/picture?type=large`,
-        accessToken: process.env.FACEBOOK_PAGE_ACCESS_TOKEN,
-        platform: 'facebook',
+    if (detectedChannels.length === 0) {
+      return makeRedirect({
+        error: 'No Facebook Pages were found on this account. Please ensure you have an active Facebook Page and grant Page access during login.',
       });
     }
 

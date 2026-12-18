@@ -25,7 +25,8 @@ const CORE_FACEBOOK_SCOPES = [
   'email',
   'pages_show_list',
   'pages_read_engagement',
-  'pages_manage_posts',
+  'read_insights',
+  'business_management',
 ];
 
 export async function GET(req: NextRequest) {
