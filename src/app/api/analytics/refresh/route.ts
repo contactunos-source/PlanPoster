@@ -1,13 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { DatabaseService, mapDbPostToPost, mapDbAccountToAccount, DEFAULT_WORKSPACE_ID } from '@/lib/db';
 import { fetchAllMetricsForPost } from '@/lib/analytics';
-import { supabase } from '@/lib/supabase';
+import { getServerSupabaseClient } from '@/lib/publishGuard';
 import { Post, SocialAccount } from '@/types/social';
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json().catch(() => ({}));
     const { postId, workspaceId } = body;
+    const authHeader = req.headers.get('authorization') || '';
+    const jwt = authHeader.replace(/^Bearer\s+/i, '').trim() || undefined;
+    const db = getServerSupabaseClient(jwt);
 
     if (!workspaceId && !postId) {
       return NextResponse.json(
@@ -18,9 +21,9 @@ export async function POST(req: NextRequest) {
 
     // 1. Resilient Account Loader: Query connected accounts strictly scoped to workspaceId
     let accounts: SocialAccount[] = [];
-    if (supabase && workspaceId) {
+    if (db && workspaceId) {
       try {
-        const { data: accRows } = await supabase
+        const { data: accRows } = await db
           .from('connected_accounts')
           .select('*')
           .eq('workspace_id', workspaceId);
@@ -30,7 +33,7 @@ export async function POST(req: NextRequest) {
       } catch (accErr) {
         console.warn('[Analytics API] DB account query error:', accErr);
       }
-    } else if (!supabase && workspaceId) {
+    } else if (!db && workspaceId) {
       accounts = await DatabaseService.getAccounts(undefined, workspaceId);
     }
 
@@ -39,8 +42,8 @@ export async function POST(req: NextRequest) {
       let targetPost: Post | null = null;
       let effectiveWsId = workspaceId || DEFAULT_WORKSPACE_ID;
 
-      if (supabase) {
-        const { data: postRow, error } = await supabase
+      if (db) {
+        const { data: postRow, error } = await db
           .from('posts')
           .select('*')
           .eq('id', postId)
@@ -55,7 +58,7 @@ export async function POST(req: NextRequest) {
         }
       }
 
-      if (!targetPost && !supabase) {
+      if (!targetPost && !db) {
         const cached = await DatabaseService.getPosts(undefined, effectiveWsId);
         targetPost = cached.find((p) => p.id === postId) || null;
       }
@@ -96,9 +99,9 @@ export async function POST(req: NextRequest) {
     }
     let publishedPosts: Post[] = [];
 
-    if (supabase) {
+    if (db) {
       try {
-        const { data: postRows } = await supabase
+        const { data: postRows } = await db
           .from('posts')
           .select('*')
           .eq('status', 'published')

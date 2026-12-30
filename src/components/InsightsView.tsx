@@ -4,6 +4,7 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Post, SocialAccount, SocialPlatform, PlatformPostMetrics } from '@/types/social';
 import { PlatformLogo } from './SocialIcons';
 import { useClickOutside } from '@/hooks/useClickOutside';
+import { getAuthHeaders } from '@/lib/supabase';
 import {
   TrendingUp,
   Eye,
@@ -421,9 +422,10 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
         await onRefreshData();
       }
 
+      const headers = await getAuthHeaders({ 'Content-Type': 'application/json' });
       const res = await fetch('/api/analytics/refresh', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({
           workspaceId: workspaceId || undefined,
         }),

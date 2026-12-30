@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { SocialAccount, Post } from '@/types/social';
 import { PlatformLogo } from './SocialIcons';
+import { getAuthHeaders } from '@/lib/supabase';
 import {
   TrendingUp,
   Users,
@@ -109,9 +110,10 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
       }
 
       // 2. Fetch official live analytics from social media platform APIs
+      const headers = await getAuthHeaders({ 'Content-Type': 'application/json' });
       const res = await fetch('/api/analytics/refresh', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({
           workspaceId: workspaceId || undefined,
         }),

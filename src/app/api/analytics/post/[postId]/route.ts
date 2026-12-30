@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { DatabaseService, mapDbPostToPost, mapDbAccountToAccount } from '@/lib/db';
 import { fetchAllMetricsForPost } from '@/lib/analytics';
-import { supabase } from '@/lib/supabase';
+import { getServerSupabaseClient } from '@/lib/publishGuard';
 import { Post, SocialAccount } from '@/types/social';
 
 export async function GET(
@@ -13,12 +13,15 @@ export async function GET(
     const url = new URL(req.url);
     const workspaceIdParam = url.searchParams.get('workspaceId');
     const refresh = url.searchParams.get('refresh') === 'true';
+    const authHeader = req.headers.get('authorization') || '';
+    const jwt = authHeader.replace(/^Bearer\s+/i, '').trim() || undefined;
+    const db = getServerSupabaseClient(jwt);
 
     let targetPost: Post | null = null;
     let effectiveWsId = workspaceIdParam || '';
 
-    if (supabase) {
-      const { data: postRow } = await supabase
+    if (db) {
+      const { data: postRow } = await db
         .from('posts')
         .select('*')
         .eq('id', postId)
@@ -42,8 +45,8 @@ export async function GET(
 
     if (refresh && targetPost.status === 'published') {
       let accounts: SocialAccount[] = [];
-      if (supabase) {
-        const { data: dbAccs } = await supabase
+      if (db) {
+        const { data: dbAccs } = await db
           .from('connected_accounts')
           .select('*')
           .eq('workspace_id', effectiveWsId);
