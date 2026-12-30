@@ -207,8 +207,8 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
   const mergeUpdatedPostsIntoState = (updatedSubset: Post[]) => {
     if (!Array.isArray(updatedSubset) || updatedSubset.length === 0) return;
     const updatedById = new Map(updatedSubset.map((p) => [p.id, p]));
-    setPosts((prev) =>
-      prev.map((existing) => {
+    setPosts((prev) => {
+      const next = prev.map((existing) => {
         const fresh = updatedById.get(existing.id);
         if (!fresh) return existing;
         return {
@@ -216,8 +216,12 @@ export default function DashboardPage({ initialTab }: { initialTab?: ActiveTab }
           analytics: fresh.analytics ?? existing.analytics,
           results: fresh.results ?? existing.results,
         };
-      })
-    );
+      });
+      if (currentUserIdRef.current) {
+        StorageService.savePosts(next, currentUserIdRef.current);
+      }
+      return next;
+    });
   };
 
   // User Initialization: cache-first 0ms boot + silent Supabase sync

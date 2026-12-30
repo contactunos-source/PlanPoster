@@ -1323,10 +1323,11 @@ export function createDatabaseModule(codec?: ServerTokenCodec) {
       workspaceId: string = DEFAULT_WORKSPACE_ID
     ): Promise<Post | null> {
       void workspaceId;
+      const dbClient = getActiveClient();
       let currentPost: Post | null = null;
-      if (supabase) {
+      if (dbClient) {
         try {
-          const { data: row, error: selErr } = await supabase
+          const { data: row, error: selErr } = await dbClient
             .from('posts')
             .select('*')
             .eq('id', postId)
@@ -1385,9 +1386,9 @@ export function createDatabaseModule(codec?: ServerTokenCodec) {
         updatedAt: metricsChanged ? new Date().toISOString() : currentPost.updatedAt,
       };
 
-      if (supabase && metricsChanged) {
+      if (dbClient && metricsChanged) {
         try {
-          const { error: updErr } = await supabase
+          const { error: updErr } = await dbClient
             .from('posts')
             .update({
               results: updatedResults,
@@ -1403,16 +1404,14 @@ export function createDatabaseModule(codec?: ServerTokenCodec) {
         }
       }
 
-      if (!supabase) {
+      if (currentPost.userId) {
         try {
           const curPosts = StorageService.getPosts(currentPost.userId);
           const idx = curPosts.findIndex((p) => p.id === postId);
           if (idx >= 0) {
             curPosts[idx] = updatedPost;
-          } else {
-            curPosts.unshift(updatedPost);
+            StorageService.savePosts(curPosts, currentPost.userId);
           }
-          StorageService.savePosts(curPosts, currentPost.userId);
         } catch (cacheErr) {
           console.warn('[Analytics DB] StorageService update warning:', cacheErr);
         }

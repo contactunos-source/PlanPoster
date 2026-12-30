@@ -447,7 +447,18 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
     }
   };
 
-  // Background auto-refresh: trigger sync after mount (rate-limited across tabs) and every 5 minutes when visible
+  // Trigger sync whenever published posts have no synced metrics yet, otherwise rate-limit to 3m + 5m poll
+  const hasPendingMetrics = useMemo(() => {
+    return publishedPosts.some((p) => {
+      if (!p.results) return false;
+      return Object.entries(p.results).some(([accId, r]) => {
+        if (r?.status !== 'success' || !r?.externalPostId) return false;
+        const m = r.analytics || (p.analytics ? p.analytics[accId] : undefined);
+        return !m || (!m.lastFetchedAt && typeof m.views !== 'number');
+      });
+    });
+  }, [publishedPosts]);
+
   useEffect(() => {
     const syncKey = `pb_insights_sync_at_${workspaceId || 'default'}`;
     let recentlySynced = false;
@@ -465,7 +476,9 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
       handleRefreshAnalytics();
     };
 
-    const timer = !recentlySynced ? setTimeout(runSync, 1500) : null;
+    const timer = hasPendingMetrics || !recentlySynced
+      ? setTimeout(runSync, hasPendingMetrics ? 400 : 1500)
+      : null;
 
     const interval = setInterval(() => {
       if (typeof document === 'undefined' || document.visibilityState === 'visible') {
@@ -477,7 +490,7 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
       if (timer) clearTimeout(timer);
       clearInterval(interval);
     };
-  }, [workspaceId]);
+  }, [workspaceId, hasPendingMetrics]);
 
   // Sort and Filter Table Posts (precomputing metrics & timestamps for deterministic sorting)
   const sortedTablePosts = useMemo(() => {
