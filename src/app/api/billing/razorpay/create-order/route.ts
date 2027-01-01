@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
           success: false,
           code: 'RAZORPAY_NOT_CONFIGURED',
           error:
-            'Razorpay checkout is not active yet. Add live Razorpay credentials to enable instant plan upgrades.',
+            'Self-serve paid upgrades are rolling out shortly. Your Free Plan (3 connected channels and 10 monthly posts) is active — reach out to our team for early Pro access.',
         },
         { status: 503 }
       );

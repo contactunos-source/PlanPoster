@@ -26,7 +26,7 @@ function parseMetaErrorMessage(err: any): string {
     return "Instagram Collaborator Notice: Meta rejected one of the collaborator usernames ('Invalid user id'). Meta only accepts exact lowercase usernames of public Instagram Professional (Business or Creator) accounts with collaborator tagging enabled, and does not allow collaborators on Stories.";
   }
   if (lower.includes('unsupported request') || lower.includes('method type')) {
-    return "Meta Authorization Notice: Meta restricts direct publishing for newly connected accounts until 'instagram_business_content_publish' has completed Meta App Review, or until the account is added under App Roles > Instagram Testers in your Meta Developer Console. Please add this account as a tester or reconnect.";
+    return "Instagram Publishing Notice: Please ensure your Instagram account is switched to a Professional (Business or Creator) account and click 'Reconnect' in Connections.";
   }
   if (lower.includes('session has expired') || lower.includes('error validating access token') || err?.code === 190) {
     return "Instagram session has expired. Please go to the Connections tab and click 'Reconnect' on your Instagram account to renew authorization.";

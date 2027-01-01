@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { supabase } from '@/lib/supabase';
+import { getServerSupabaseClient } from '@/lib/publishGuard';
 import { getSafeAccessToken } from '@/lib/encryption';
-import { DEFAULT_WORKSPACE_ID, mapDbAccountToAccount } from '@/lib/db';
+import { mapDbAccountToAccount } from '@/lib/db';
 
 export interface CollaboratorProfileResult {
   id: string;
@@ -100,19 +100,23 @@ export async function GET(req: NextRequest) {
     const workspaceIdParam = (url.searchParams.get('workspaceId') || '').trim();
     const sourceAccountId = (url.searchParams.get('sourceAccountId') || '').trim();
 
-    if (!supabase) {
+    const authHeader = req.headers.get('authorization') || '';
+    const jwt = authHeader.replace(/^Bearer\s+/i, '').trim() || undefined;
+    const db = getServerSupabaseClient(jwt);
+
+    if (!db) {
       return NextResponse.json({
         results: [],
         query: cleanQuery,
         lookupMode: 'offline',
-        lookupNote: 'Supabase is not configured for live account lookup.',
+        lookupNote: 'Database service unavailable for live account lookup.',
       });
     }
 
     // Resolve workspace safely from parameter or sourceAccountId
-    let effectiveWorkspaceId = workspaceIdParam || DEFAULT_WORKSPACE_ID;
+    let effectiveWorkspaceId = workspaceIdParam;
     if (!workspaceIdParam && sourceAccountId) {
-      const { data: srcRow } = await supabase
+      const { data: srcRow } = await db
         .from('connected_accounts')
         .select('workspace_id')
         .eq('id', sourceAccountId)
@@ -122,7 +126,15 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    const { data: wsAccountsRows, error: accErr } = await supabase
+    if (!effectiveWorkspaceId) {
+      return NextResponse.json({
+        results: [],
+        query: cleanQuery,
+        lookupMode: 'unscoped',
+      });
+    }
+
+    const { data: wsAccountsRows, error: accErr } = await db
       .from('connected_accounts')
       .select('*')
       .eq('workspace_id', effectiveWorkspaceId);

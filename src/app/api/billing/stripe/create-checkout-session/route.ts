@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         {
           success: false,
-          error: 'Stripe payments are not configured. Please use Razorpay (INR) or configure STRIPE_SECRET_KEY in server environment.',
+          error: 'Self-serve card checkout is rolling out shortly. Your Free Plan is active, or contact our team for early Pro access.',
         },
         { status: 503 }
       );
@@ -78,10 +78,10 @@ export async function POST(req: NextRequest) {
         { status: 500 }
       );
     }
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error('[StripeCheckout] Error:', err);
     return NextResponse.json(
-      { success: false, error: err?.message || 'Failed to initialize Stripe checkout' },
+      { success: false, error: err instanceof Error ? err.message : 'Failed to initialize Stripe checkout' },
       { status: 500 }
     );
   }

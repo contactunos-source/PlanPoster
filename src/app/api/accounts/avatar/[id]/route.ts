@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { supabase } from '@/lib/supabase';
+import { getServerSupabaseClient } from '@/lib/publishGuard';
+import { getSafeAccessToken } from '@/lib/encryption';
 import { mirrorAvatarToPermanentStorage } from '@/lib/avatarStorage';
 
 const BUCKET_NAME = 'postingtube-media';
@@ -26,12 +27,12 @@ export async function GET(
   }
 
   const filename = `avatars/${id}.jpg`;
-  let matchedAccount: any = null;
+  const db = getServerSupabaseClient();
 
-  if (supabase) {
+  if (db) {
     try {
       // 1. Check if already present in Supabase Storage
-      const { data: pubData } = supabase.storage.from(BUCKET_NAME).getPublicUrl(filename);
+      const { data: pubData } = db.storage.from(BUCKET_NAME).getPublicUrl(filename);
       if (pubData?.publicUrl) {
         // Quick HEAD check if file exists in bucket
         const headRes = await fetch(pubData.publicUrl, { method: 'HEAD' });
@@ -45,17 +46,15 @@ export async function GET(
         }
       }
 
-      // 2. Query database for account details & access tokens
-      const { data: account } = await supabase
+      // 2. Query database for account details & decrypt access token
+      const { data: account } = await db
         .from('connected_accounts')
         .select('*')
         .eq('id', id)
         .maybeSingle();
 
-      matchedAccount = account;
-
       if (account) {
-        let token = account.access_token;
+        let token = account.access_token ? getSafeAccessToken(account.access_token) : '';
         if (token && token.startsWith('{') && token.includes('access_token')) {
           try {
             token = JSON.parse(token).access_token || token;

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { supabase } from '@/lib/supabase';
+import { getServerSupabaseClient } from '@/lib/publishGuard';
 import { getSafeAccessToken } from '@/lib/encryption';
-import { DEFAULT_WORKSPACE_ID, mapDbAccountToAccount } from '@/lib/db';
+import { mapDbAccountToAccount } from '@/lib/db';
 
 export interface MetaAudioSearchResult {
   audioId: string;
@@ -32,13 +32,16 @@ export async function GET(req: NextRequest) {
     const workspaceIdParam = (url.searchParams.get('workspaceId') || '').trim();
     const q = (url.searchParams.get('q') || '').trim();
 
-    if (!supabase) {
+    const authHeader = req.headers.get('authorization') || '';
+    const jwt = authHeader.replace(/^Bearer\s+/i, '').trim() || undefined;
+    const db = getServerSupabaseClient(jwt);
+    if (!db) {
       return NextResponse.json({ available: false, tracks: [] });
     }
 
-    let effectiveWsId = workspaceIdParam || DEFAULT_WORKSPACE_ID;
+    let effectiveWsId = workspaceIdParam;
     if (!workspaceIdParam && accountId) {
-      const { data: srcRow } = await supabase
+      const { data: srcRow } = await db
         .from('connected_accounts')
         .select('workspace_id')
         .eq('id', accountId)
@@ -48,7 +51,15 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    const { data: rows } = await supabase
+    if (!effectiveWsId) {
+      return NextResponse.json({
+        available: false,
+        tracks: [],
+        note: 'Connect an Instagram account to inspect Meta audio capabilities.',
+      });
+    }
+
+    const { data: rows } = await db
       .from('connected_accounts')
       .select('*')
       .eq('workspace_id', effectiveWsId);

@@ -104,7 +104,7 @@ export async function POST(req: NextRequest) {
 
       // 2. Facebook Live Page Avatar Fetch
       if (platform === 'facebook' && pageId) {
-        const tokenToUse = accessToken || process.env.FACEBOOK_PAGE_ACCESS_TOKEN;
+        const tokenToUse = accessToken;
         const cleanId = String(pageId).replace(/^fb_/, '');
         if (tokenToUse && cleanId) {
           try {
@@ -132,7 +132,7 @@ export async function POST(req: NextRequest) {
 
       // 3. Instagram Live Profile Picture Fetch
       if (platform === 'instagram') {
-        const tokenToUse = accessToken || process.env.FACEBOOK_PAGE_ACCESS_TOKEN;
+        const tokenToUse = accessToken;
         const cleanId = String(pageId || row.id).replace(/^ig_/, '');
         if (tokenToUse) {
           try {
