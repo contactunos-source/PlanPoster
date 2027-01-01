@@ -784,6 +784,7 @@ export function createDatabaseModule(codec?: ServerTokenCodec) {
 
       interface DeleteCandidate {
         status?: string | null;
+        media?: DbMediaRow[] | null;
         scheduled_for?: string | null;
         scheduledFor?: string | null;
         published_at?: string | null;
@@ -799,6 +800,14 @@ export function createDatabaseModule(codec?: ServerTokenCodec) {
       if (!postToDelete && supabase && targetWsId) {
         try {
           const { data } = await supabase.from('posts').select('*').eq('id', id).eq('workspace_id', targetWsId).single();
+          if (data) postToDelete = data;
+        } catch {}
+      }
+
+      const dbClient = getActiveClient();
+      if (!postToDelete && dbClient && targetWsId) {
+        try {
+          const { data } = await dbClient.from('posts').select('*').eq('id', id).eq('workspace_id', targetWsId).single();
           if (data) postToDelete = data;
         } catch {}
       }
@@ -821,9 +830,9 @@ export function createDatabaseModule(codec?: ServerTokenCodec) {
         } catch {}
       }
 
-      if (isCommittedQuotaPost && supabase && ledgerOwner && targetWsId) {
+      if (isCommittedQuotaPost && dbClient && ledgerOwner && targetWsId) {
         try {
-          await supabase.from('post_usage_ledger').upsert(
+          await dbClient.from('post_usage_ledger').upsert(
             [
               {
                 post_id: id,
@@ -842,10 +851,42 @@ export function createDatabaseModule(codec?: ServerTokenCodec) {
         }
       }
 
-      if (supabase) {
+      if (dbClient) {
         try {
-          await supabase.from('scheduled_jobs').delete().eq('post_id', id);
-          await supabase.from('posts').delete().eq('id', id).eq('workspace_id', targetWsId);
+          await dbClient.from('scheduled_jobs').delete().eq('post_id', id);
+          await dbClient.from('posts').delete().eq('id', id).eq('workspace_id', targetWsId);
+
+          // Clean up unreferenced Supabase Storage media belonging solely to the deleted post
+          const candidateNames = new Set<string>();
+          const mediaList = Array.isArray(postToDelete?.media) ? postToDelete.media : [];
+          for (const item of mediaList) {
+            for (const rawUrl of [item?.url, item?.thumbnailUrl]) {
+              if (typeof rawUrl === 'string' && rawUrl.includes('/postingtube-media/')) {
+                const keyPart = rawUrl.split('/postingtube-media/')[1]?.split('?')[0];
+                if (keyPart && !keyPart.startsWith('avatars/')) {
+                  try {
+                    candidateNames.add(decodeURIComponent(keyPart));
+                  } catch {
+                    candidateNames.add(keyPart);
+                  }
+                }
+              }
+            }
+          }
+
+          if (candidateNames.size > 0 && targetWsId) {
+            const { data: remainingPosts } = await dbClient
+              .from('posts')
+              .select('media')
+              .eq('workspace_id', targetWsId);
+            const stillReferencedJson = JSON.stringify(remainingPosts || []);
+            const unusedKeys = Array.from(candidateNames).filter(
+              (name) => !stillReferencedJson.includes(name)
+            );
+            if (unusedKeys.length > 0) {
+              await dbClient.storage.from('postingtube-media').remove(unusedKeys);
+            }
+          }
         } catch (err) {
           console.error('Failed to delete post from Supabase:', err);
         }
